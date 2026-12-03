@@ -39,7 +39,8 @@ Solo te mueves. Tu personaje ataca por su cuenta, y lo que hace depende de una f
 - Modo infinito: al ganar puedes seguir bajando con lo que llevas, y cada piso es peor que el anterior.
 - Se puede jugar en el móvil, con un joystick que aparece donde pones el dedo.
 - Se puede jugar con mando, con vibración y ayudas con los botones de cada marca.
-- En español, inglés, portugués de Brasil, francés, alemán e italiano.
+- En español, inglés, portugués de Brasil, francés, alemán, italiano y ruso (el ruso, a falta
+  de que lo revise alguien nativo).
 
 | | |
 |---|---|
@@ -99,7 +100,7 @@ Con mando: stick o cruceta para moverte, A/Cruz o RB para la voltereta, X/Cuadra
 
 Cooperativo: en la selección de personaje, el segundo jugador se une con Start en otro mando o con el 5 en el teclado (flechas para moverse, Intro para la voltereta, Mayús derecha para el órdago y Fin para interactuar).
 
-Con teclado: WASD o flechas para moverte, Espacio o Shift (o clic derecho) para la voltereta, Q o F para el órdago, E para volcar una mesa o comprar, ratón para arrastrar cartas cuando la sala está limpia y Esc para pausar. En el móvil, desliza el dedo por la sala para andar; la voltereta y el órdago tienen su propio botón y las cartas se arrastran igual.
+Con teclado: WASD o flechas para moverte, Espacio o Shift (o clic derecho) para la voltereta, Q o F para el órdago, E para volcar una mesa o comprar, ratón para arrastrar cartas cuando la sala está limpia y Esc para pausar. Las teclas y los botones de jugar se cambian en Opciones → Controles → Cambiar teclas y botones. En el móvil, desliza el dedo por la sala para andar; la voltereta y el órdago tienen su propio botón y las cartas se arrastran igual.
 
 ## Cómo abrirlo
 
