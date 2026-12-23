@@ -9,6 +9,9 @@ const VERSIONES := [
 	# La 2.8 es la que viene: al publicarla, subir también version/name y las versiones de Windows
 	# en export_presets.cfg.
 	{"version": "2.8", "lineas": [
+		"CADA PISO ES UN SITIO DISTINTO, DEL GRAN SALÓN A UN SÓTANO DE LAVA.",
+		"LA CASA HACE TRAMPAS: SI VES EL GUANTE BLANCO, ACÚSALA.",
+		"LA ÚLTIMA APUESTA: AL CAER, TE JUEGAS LA VIDA A UNA CARTA.",
 		"DOS MINUTOS PARA APRENDER A JUGAR, LA PRIMERA VEZ.",
 		"DIEZ MANOS SECRETAS: CARTAS QUE JUNTAS HACEN MUCHO MÁS.",
 		"UN TABLÓN DE TRATOS EN CADA PISO, Y ENCUENTROS MUY RAROS.",

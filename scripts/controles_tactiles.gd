@@ -13,6 +13,7 @@ const BOTON_RODAR := Vector2(596, 250)
 const RADIO_RODAR := 22.0
 const BOTON_ORDAGO := Vector2(548, 272)
 const RADIO_ORDAGO := 15.0
+const BOTON_TRAMPA := Vector2(604, 204)  # encima de rodar: para acusar a la casa
 const CREMA := Color8(247, 236, 210)
 
 var principal: Node
@@ -94,6 +95,10 @@ func _toque(evento: InputEventScreenTouch) -> void:
 		principal.lanzar_ordago()
 		_pulsado_t["ordago"] = 0.15
 		get_viewport().set_input_as_handled()
+	elif _hay_botones() and _en_boton(p, BOTON_TRAMPA, RADIO_ORDAGO):
+		principal.acusar()
+		_pulsado_t["trampa"] = 0.15
+		get_viewport().set_input_as_handled()
 	elif _dedo == -1 and p.y < 304.0:
 		_dedo = evento.index
 		_centro = p
@@ -149,3 +154,8 @@ func _dibujar_botones() -> void:
 				Color(1, 1, 1, 1.0 if hay_ordagos else 0.4))
 	draw_string(Juego.fuente, BOTON_ORDAGO + Vector2(-RADIO_ORDAGO, RADIO_ORDAGO - 1), str(Juego.ordagos),
 			HORIZONTAL_ALIGNMENT_CENTER, RADIO_ORDAGO * 2.0, 8, CREMA)
+	var brillo_trampa: float = _pulsado_t.get("trampa", 0.0) / 0.15
+	draw_circle(BOTON_TRAMPA, RADIO_ORDAGO, Color(0.97, 0.93, 0.82, 0.25 + 0.4 * brillo_trampa))
+	draw_arc(BOTON_TRAMPA, RADIO_ORDAGO, 0.0, TAU, 28, Color(CREMA, 0.6), 1.5)
+	draw_string(Juego.fuente_grande, BOTON_TRAMPA + Vector2(-RADIO_ORDAGO, 6), "!", HORIZONTAL_ALIGNMENT_CENTER,
+			RADIO_ORDAGO * 2.0, 16, CREMA)

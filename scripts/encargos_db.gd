@@ -23,6 +23,7 @@ const ENCARGOS := {
 	"monedas": {"texto": "RECOGE %d MONEDAS", "metas": [120, 300, 700]},
 	"tratos": {"texto": "CUMPLE TRATOS DEL TABLÓN: %d", "metas": [1, 3, 6]},
 	"manos": {"texto": "SACA MANOS SECRETAS: %d", "metas": [1, 2, 4]},
+	"trampas": {"texto": "PILLA A LA CASA HACIENDO TRAMPA: %d", "metas": [1, 3, 8]},
 	"ordagos": {"texto": "LANZA %d ÓRDAGOS", "metas": [4, 12, 30]},
 }
 const CATEGORIAS := ["CLIENTE NUEVO", "CLIENTE HABITUAL", "CLIENTE DE CONFIANZA", "CLIENTE DISTINGUIDO",

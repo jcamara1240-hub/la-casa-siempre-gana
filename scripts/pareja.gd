@@ -46,6 +46,9 @@ const CICLO := 12  # [_, plan, fila]
 const PASO := 13  # [_, paso, fila]
 const CICLO_FIN := 14  # [_, fila]
 const DUENO := 15  # [_, [ids de frases del Dueño]]
+const TRAMPA := 17  # [_, tipo, dónde, si entra por arriba]: el guante de la casa
+const SELLO := 18  # [_, texto, si la han pillado]
+const ASCENSOR := 19  # [_, piso]
 const MANO := 16  # [_, id de una mano secreta]: el invitado también la descubre
 
 ## Lo que puede llegar en cada efecto del jugo (Jugo.REENVIABLES), argumento a argumento: su
@@ -512,6 +515,8 @@ func _del_invitado(tipo: int, m: Array) -> void:
 					p._interactuar(j2)
 				elif m[1] == "ordago":
 					p.lanzar_ordago(j2)
+				elif m[1] == "trampa":
+					p.acusar(j2)
 		I_ELEGIR:
 			if m.size() >= 2 and m[1] is String and p._dueno_panel == j2 and p._selector.visible:
 				if m[1] == "":
@@ -985,6 +990,17 @@ func _aplicar_evento(ev: Variant) -> void:
 			if ev.size() >= 2 and ev[1] is Array and ev[1].size() <= 12 \
 					and ev[1].all(func(id): return id is String and FrasesDB.texto_historia(id) != ""):
 				p._rotulo.decir(ev[1])
+		TRAMPA:
+			if (ev.size() >= 4 and ev[1] is String and ev[2] is Vector2 and _finito(ev[2]) and ev[3] is bool
+					and ["cartas", "monedas", "bote", "oleada", "precio"].has(ev[1])):
+				p._trampas.mostrar_espejo(ev[1], ev[2].clamp(Vector2.ZERO, Vector2(640, 360)), ev[3])
+		SELLO:
+			if ev.size() >= 3 and ev[1] is String and ev[2] is bool:
+				p._trampas.sellar(ev[1].left(48), ev[2])
+		ASCENSOR:
+			if ev.size() >= 2 and ev[1] is int:
+				var piso := clampi(ev[1], 1, 999)
+				p._ascensor.viajar(maxi(piso - 1, 1), piso, Idioma.t(Sala.nombre_escenario(piso)))
 		MANO:
 			if ev.size() >= 2 and ev[1] is String and ManosDB.MANOS.has(ev[1]):
 				Juego.manos_partida.append(ev[1])

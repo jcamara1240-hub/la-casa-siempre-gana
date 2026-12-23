@@ -64,8 +64,6 @@ const VIDA_JEFE_NORMAL := 2.0  # hardcore: antes 1,4
 const BOTIN_ELITE_CARTA := 0.2
 const BOTIN_ELITE_CORAZON := 0.3
 const PRESUPUESTO_MAX := 320
-const TINTE_PISO := [Color.WHITE, Color(0.8, 0.9, 1.1), Color(0.8, 1.05, 0.85), Color(1.1, 0.9, 0.75),
-		Color(1.15, 0.75, 0.8)]
 # tipo, coste en el presupuesto, piso mínimo, salas limpiadas mínimas, peso
 const CATALOGO := [
 	["ficha", 1, 1, 0, 50.0],
@@ -187,6 +185,9 @@ var _hint_mesa := ""
 var _panel_apuestas: PanelApuestas
 var _hint_maquina := ""
 var _cinematica: CinematicaJefe
+var _trampas: Trampas  # las que hace la casa, y cómo se la pilla
+var _apuesta: UltimaApuesta
+var _ascensor: Ascensor
 var _tablon: Tablon  # los tratos del piso y los encuentros raros
 var _ensayo: Ensayo  # la sala donde se aprende a jugar
 var _record_t := 0.0  # lo que falta para que otro récord de combo pueda volver a celebrarse
@@ -231,6 +232,11 @@ func _ready() -> void:
 	_hud.barra = _barra
 	_cartel.add_theme_font_override("font", Juego.fuente_grande)
 	_cartel.add_theme_font_size_override("font_size", 16)
+	var placa := StyleBoxFlat.new()
+	placa.bg_color = Color(0.07, 0.05, 0.1, 0.82)
+	for letrero in [_cartel, _cartel_sub]:
+		letrero.add_theme_stylebox_override("normal", placa)
+		letrero.modulate.a = 0.0
 	_crear_segunda_fila()
 	_crear_jugo()
 	_horda.enemigo_muerto.connect(_al_morir_enemigo)
@@ -308,6 +314,17 @@ func _crear_pantallas_extra() -> void:
 	_tablon.p = self
 	_tablon.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_tablon)
+	_trampas = Trampas.new()
+	_trampas.p = self
+	$UI.add_child(_trampas)
+	$UI.move_child(_trampas, $UI/Fundido.get_index())  # por delante de la barra y del HUD: hay que ver el guante
+	_ascensor = Ascensor.new()
+	$UI.add_child(_ascensor)
+	$UI.move_child(_ascensor, _pantalla.get_index())
+	_apuesta = UltimaApuesta.new()
+	$UI.add_child(_apuesta)
+	$UI.move_child(_apuesta, _pantalla.get_index())
+	_apuesta.terminada.connect(_al_acabar_apuesta)
 	_ensayo = Ensayo.new()
 	_ensayo.p = self
 	$UI.add_child(_ensayo)
@@ -383,6 +400,9 @@ func _recoger_partida() -> void:
 	_jugo.limpiar()
 	_subtitulos.limpiar()
 	_pantalla.visible = false
+	_apuesta.visible = false
+	_ascensor.visible = false
+	_trampas.limpiar()
 	_parar_combate()
 	_selector.cerrar()
 	_quitar_sustituir()
@@ -535,7 +555,8 @@ func _guardar_punto() -> void:
 
 
 func _pintar_piso() -> void:
-	_sala.modulate = TINTE_PISO[clampi(Juego.piso - 1, 0, TINTE_PISO.size() - 1)]
+	_sala.tranquilo = not Juego.sacudida or Juego.sacudida_suave
+	_sala.ambientar(Juego.piso)
 
 
 ## Cada jugador lleva el color de su última transformación (la de su inventario).
@@ -617,7 +638,9 @@ func _generar_piso() -> void:
 	_hud.salas = salas
 	_pintar_piso()
 	entrar_sala(GeneradorMazmorra.INICIO, Vector2i.ZERO)
-	mostrar_cartel(Idioma.t("PISO %d") % Juego.piso,
+	_ascensor.viajar(maxi(Juego.piso - 1, 1), Juego.piso, Idioma.t(Sala.nombre_escenario(Juego.piso)))
+	Pareja.evento([Pareja.ASCENSOR, Juego.piso])
+	mostrar_cartel(Idioma.t(Sala.nombre_escenario(Juego.piso)),
 			Idioma.t("AL FONDO TE ESPERA %s") % Idioma.t(Jefe.NOMBRES[Juego.jefe_del_piso()]))
 
 
@@ -655,8 +678,8 @@ func _repartir_eventos() -> void:
 
 func mostrar_cartel(titulo: String, subtitulo: String, segundos := 1.3) -> void:
 	Pareja.evento([Pareja.CARTEL, titulo, subtitulo])
-	_cartel.text = titulo
-	_cartel_sub.text = subtitulo
+	_poner_letrero(_cartel, titulo, Juego.fuente_grande, 16)
+	_poner_letrero(_cartel_sub, subtitulo, Juego.fuente, 8)
 	if _cartel_tween != null:
 		_cartel_tween.kill()
 	_cartel.modulate.a = 1.0
@@ -665,6 +688,18 @@ func mostrar_cartel(titulo: String, subtitulo: String, segundos := 1.3) -> void:
 	_cartel_tween.tween_interval(segundos)  # de normal 1,3 s: que no tape la pelea
 	_cartel_tween.tween_property(_cartel, "modulate:a", 0.0, 0.3)
 	_cartel_tween.parallel().tween_property(_cartel_sub, "modulate:a", 0.0, 0.3)
+
+
+## Ajusta el letrero a su texto, con una placa oscura: los pisos tienen mucho dibujo y no se leería.
+func _poner_letrero(letrero: Label, texto: String, fuente: Font, cuerpo: int) -> void:
+	letrero.text = texto
+	letrero.visible = texto != ""
+	var ancho := 0.0
+	for linea in texto.split("\n"):
+		ancho = maxf(ancho, fuente.get_string_size(linea, HORIZONTAL_ALIGNMENT_LEFT, -1, cuerpo).x)
+	ancho = minf(ceilf(ancho) + 16.0, 640.0)
+	letrero.size.x = ancho
+	letrero.position.x = roundf(320.0 - ancho * 0.5)
 
 
 func entrar_sala(c: Vector2i, venimos: Vector2i) -> void:
@@ -676,6 +711,7 @@ func entrar_sala(c: Vector2i, venimos: Vector2i) -> void:
 	_ataques.limpiar()
 	_jugo.limpiar()
 	_tablon.limpiar()
+	_trampas.limpiar()
 	_por_nacer.clear()
 	_propina_t = 0.0
 	_crono.visible = false
@@ -813,6 +849,8 @@ func _empezar_combate() -> void:
 	_propina_t = PROPINA_BASE + PROPINA_POR_OLEADA * _oleadas_total
 	if Juego.clausula("propina"):
 		_propina_t *= 0.6
+	if actual.get("raro", "") == "" and actual.tipo == TIPO.NORMAL:
+		_trampas.al_empezar_combate(Juego.azar_para(int(actual.semilla), "trampa"))
 	_arrancar_filas()
 
 
@@ -883,11 +921,77 @@ func _actualizar_combate(delta: float) -> void:
 		return
 	_contar_cierre(delta)
 	if _oleadas.is_empty() and vivos == 0:
+		if _trampas.cuela_oleada():
+			_colar_oleada()
+			return
 		_terminar_combate()
 	elif (_oleadas.is_empty() and _por_nacer.is_empty() and vivos <= (COOP_ULTIMOS if Juego.coop else ULTIMOS)
 			and _horda.jefe == null):
 		for e in _horda.enemigos:
 			e.desesperar()
+
+
+## La trampa de la oleada: el marcador decía que ya estaba, y la casa mete otra. "OLEADA 4/3".
+func _colar_oleada() -> void:
+	var grupo: Array = []
+	for i in 6 + Juego.piso * 2:
+		grupo.append("dado" if i % 3 == 0 else "ficha")
+	_soltar_oleada(grupo)
+	_oleada_base = _por_nacer.size()
+	_jugo.oleada(_oleadas_total + 1, _oleadas_total)
+
+
+## Te han pillado: los de la oleada de más se van por donde han venido.
+func retirar_oleada() -> void:
+	_por_nacer.clear()
+	for e in _horda.enemigos.duplicate():
+		_jugo.trozos(e.position, 6)
+		_jugo.humo(e.position, 2)
+	_horda.limpiar()
+
+
+## La casa cazada: todo se para, los suyos se quedan de piedra y sus balas desaparecen.
+func al_pillar_trampa(quien: Node2D, disculpa: bool) -> void:
+	if quien == null:
+		quien = jugador
+	_ataques.borrar_balas_enemigas()
+	_horda.empujar_todos(quien.position, 260.0, 2.0)
+	_jugo.camara_lenta(0.7, 0.2)
+	_jugo.destello(Color(1, 1, 1, 0.45), 0.3)
+	_jugo.onda_color(quien.position, 120.0, COLOR_CRITICO)
+	_jugo.lluvia_monedas(quien.position)
+	sacudir(7.0)
+	Sonido.tocar("premio_gordo")
+	if not disculpa:
+		return
+	var id := Juego.robar_objeto([], Juego.azar_para(int(actual.semilla), "disculpa"))
+	if id != "":
+		mostrar_cartel(Idioma.t("LA CASA PIDE DISCULPAS"),
+				Idioma.t("TRES TRAMPAS PILLADAS: UN OBJETO, Y AQUÍ NO HA PASADO NADA"), 2.4)
+		_crear_objeto_suelo(id, Bote.sitio(Sala.CENTRO + Vector2(0, -20), _sala.solidos + _sala.cajas_mesas),
+				0 if Juego.coop else -1, true)
+
+
+## ¡TRAMPA! En el invitado viaja como petición: lo decide quien lleva la partida.
+func acusar(quien: Node2D = null) -> void:
+	if Red.espejo:
+		_pareja.pedir([Pareja.I_ACCION, "trampa"])
+		return
+	_trampas.acusar(quien)
+
+
+func tecla_trampa() -> String:
+	return Idioma.t("EL BOTÓN") if Juego.tactil else Mando.nombre("trampa") if Mando.activo else Teclas.nombre("trampa")
+
+
+func repintar_tienda() -> void:
+	if actual.get("tipo") != TIPO.TIENDA:
+		return
+	for r in _recogibles.get_children():
+		if r.clase == Recogible.Clase.ARTICULO:
+			r.queue_free()
+	_articulo_mostrado = ["", ""]
+	_pintar_tienda()
 
 
 ## Una sala no puede eternizarse: con todo ya dentro, pasado un rato la casa se cansa y
@@ -2032,6 +2136,8 @@ func _actualizar_hint_tienda() -> void:
 					_aviso.text = ""
 			continue
 		var id: String = articulo.datos.id
+		if i == 0:
+			_trampas.al_mirar_articulo(articulo)
 		if id != _articulo_mostrado[i]:
 			_articulo_mostrado[i] = id
 			_aviso.text = "" if Juego.tactil else Idioma.t("%s: COMPRAR") % _tecla_interactuar()
@@ -2100,12 +2206,17 @@ func _unhandled_input(evento: InputEvent) -> void:
 		"ordago":
 			lanzar_ordago()
 			return
+		"trampa":
+			acusar()
+			return
 	if not (evento is InputEventKey) or not evento.pressed or evento.echo:
 		return
 	if Teclas.es("interactuar", evento.physical_keycode):
 		_interactuar()
 	elif Teclas.es("ordago", evento.physical_keycode):
 		lanzar_ordago()
+	elif Teclas.es("trampa", evento.physical_keycode):
+		acusar()
 
 
 ## Lo que hay que pulsar para interactuar, para las ayudas: el botón del mando si es lo último
@@ -2174,7 +2285,7 @@ func _al_cambiar_superposicion(activa: bool) -> void:
 
 ## Algo de este ordenador tiene la partida parada: el menú, un panel, el final...
 func algo_pausa() -> bool:
-	return _menu.visible or _panel_abierto() or _pantalla.visible or not _espera_j2.is_empty()
+	return _apuesta.visible or _menu.visible or _panel_abierto() or _pantalla.visible or not _espera_j2.is_empty()
 
 
 func panel_a_la_vista() -> bool:
@@ -2464,7 +2575,41 @@ func _cerrar_selector() -> void:
 		_entregar_carta_apuestas.call_deferred()  # la carta pendiente del otro, si la hay
 
 
+## Has caído, pero queda una carta por jugar: la última apuesta, una por partida.
 func _perder() -> void:
+	if _apuesta.visible:
+		return  # otro golpe en el mismo fotograma: ya se está jugando la vida
+	if UltimaApuesta.se_puede() and not _red.en_pareja():
+		get_tree().paused = true
+		Sonido.musica("")
+		_apuesta.abrir()
+		return
+	_caer_del_todo()
+
+
+func _al_acabar_apuesta(gana: bool) -> void:
+	if not gana:
+		_caer_del_todo()
+		return
+	# De vuelta con medio corazón, sin una bala cerca y con un momento para respirar.
+	for j in jugadores:
+		if j.caido:
+			_levantar(j, 1)
+		else:
+			Juego.poner_vida(j.indice, 1, Juego.vida_max_de(j.indice))
+		j.proteger(3.0)
+	_ataques.borrar_balas_enemigas()
+	_horda.empujar_todos(jugador.position, ORDAGO_EMPUJE, 2.0)
+	get_tree().paused = false
+	Sonido.musica("jefe" if actual.get("tipo") == TIPO.JEFE else "piso")
+	_jugo.destello(Color(1, 0.85, 0.4, 0.5), 0.6)
+	for k in 3:
+		_jugo.onda_color(jugador.position, 70.0 + 60.0 * k, COLOR_CRITICO)
+	mostrar_cartel(Idioma.t("SIGUES EN LA PARTIDA"), Idioma.t("MEDIO CORAZÓN Y NI UNA APUESTA MÁS"), 2.0)
+	Sonido.tocar("desatado")
+
+
+func _caer_del_todo() -> void:
 	Sonido.tocar("derrota")
 	_acabar(false)
 
@@ -2962,6 +3107,9 @@ func _acciones_coop(evento: InputEvent, del_mando: String) -> void:
 		"ordago":
 			lanzar_ordago(quien)
 			return
+		"trampa":
+			acusar(quien)
+			return
 	if not (evento is InputEventKey) or not evento.pressed or evento.echo:
 		return
 	var k: Key = evento.physical_keycode
@@ -2977,6 +3125,8 @@ func _acciones_coop(evento: InputEvent, del_mando: String) -> void:
 		_interactuar(quien)
 	elif (k in [KEY_Q, KEY_F]) if repartido else Teclas.es("ordago", k):
 		lanzar_ordago(quien)
+	elif k == KEY_T if repartido else Teclas.es("trampa", k):
+		acusar(quien)
 
 
 ## Un mando de la partida cooperativa se ha desconectado: pausa y aviso.

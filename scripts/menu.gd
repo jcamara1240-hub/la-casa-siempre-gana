@@ -28,7 +28,8 @@ const PANEL_CLIENTE := Rect2(8, 122, 172, 176)
 const PANEL_ENCARGOS := Rect2(460, 122, 172, 176)
 const NOMBRES_ACCION := {
 	"arriba": "ARRIBA", "abajo": "ABAJO", "izquierda": "IZQUIERDA", "derecha": "DERECHA",
-	"voltereta": "RODAR", "ordago": "ÓRDAGO", "interactuar": "INTERACTUAR", "cartas": "ORDENAR CARTAS",
+	"voltereta": "RODAR", "ordago": "ÓRDAGO", "trampa": "¡TRAMPA!", "interactuar": "INTERACTUAR",
+			"cartas": "ORDENAR CARTAS",
 }
 
 var solo_titulo := false  # para el final del tráiler
@@ -39,6 +40,7 @@ var _desde_pausa := false
 var _items: Array = []
 var _indice := 0
 var _caen: Array = []
+var _portada: Portada
 var _cartas_fondo: Array = []
 var _tex_premio: Texture2D  # lo que abre la categoría de cliente siguiente
 var _objetivo: Dictionary = {}  # Progreso.siguiente_objetivo()
@@ -50,7 +52,8 @@ func _ready() -> void:
 	size = Vector2(640, 360)
 	for id in CartasDB.CARTAS:
 		_cartas_fondo.append(CartasDB.textura(id))
-	for i in 16:
+	_portada = Portada.new()
+	for i in 7:
 		_caen.append(_nueva_carta(randf_range(-60.0, 360.0)))
 
 
@@ -118,6 +121,7 @@ func _nueva_carta(y: float) -> Dictionary:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	_portada.avanzar(delta)
 	for i in _caen.size():
 		var c: Dictionary = _caen[i]
 		c.pos.y += c.vel * delta
@@ -412,18 +416,22 @@ func _draw() -> void:
 
 
 func _dibujar_fondo() -> void:
-	draw_rect(Rect2(0, 0, 640, 360), COLOR_FONDO)
+	_portada.pintar(self)
 	for c in _caen:
 		draw_set_transform(c.pos, c.ang)
-		draw_texture(c.tex, Vector2(-16, -22), Color(0.42, 0.38, 0.5))
+		draw_texture(c.tex, Vector2(-16, -22), Color(0.6, 0.55, 0.68))
 	draw_set_transform(Vector2.ZERO)
+	if _vista != Vista.PRINCIPAL:  # en las opciones, el casino se queda de fondo y a oscuras
+		draw_rect(Rect2(0, 0, 640, 360), Color(COLOR_FONDO, 0.84))
 
 
 func _dibujar_titulo() -> void:
 	var titulo := Idioma.t("LA CASA SIEMPRE GANA")
 	var ancho := Juego.fuente_grande.get_string_size(titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x * 2.0
+	_portada.pintar_marquesina(self, ancho)
 	var origen := Vector2(320.0 - ancho * 0.5, 92)
-	for capa in [[Vector2(2, 2), Color8(143, 35, 64)], [Vector2.ZERO, COLOR_ORO]]:
+	var neon := COLOR_ORO.darkened(1.0 - _portada.brillo())
+	for capa in [[Vector2(2, 2), Color8(143, 35, 64)], [Vector2.ZERO, neon]]:
 		draw_set_transform(origen + capa[0], 0.0, Vector2(2, 2))
 		draw_string(Juego.fuente_grande, Vector2.ZERO, titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, capa[1])
 	draw_set_transform(Vector2.ZERO)
@@ -506,6 +514,7 @@ func _barra_progreso(caja: Rect2, actual: int, meta: int) -> void:
 
 func _dibujar_instrucciones() -> void:
 	var lineas := instrucciones()
+	draw_rect(Rect2(100, 300, 440, 50), Color(COLOR_FONDO, 0.82))
 	for i in lineas.size():
 		draw_string(Juego.fuente, Vector2(0, 306 + i * 12), lineas[i], HORIZONTAL_ALIGNMENT_CENTER, 640, 8,
 				COLOR_GRIS)
@@ -518,7 +527,7 @@ func _dibujar_controles() -> void:
 		draw_string(Juego.fuente, Vector2(COLUMNAS[c][0], y), [Idioma.t("TECLADO"), Idioma.t("MANDO")][c - 1],
 				HORIZONTAL_ALIGNMENT_LEFT, COLUMNAS[c][1], 8, COLOR_ORO)
 	for fila in filas_controles():
-		y += 16.0
+		y += 14.0
 		for c in 3:
 			draw_string(Juego.fuente, Vector2(COLUMNAS[c][0], y), fila[c], HORIZONTAL_ALIGNMENT_LEFT, COLUMNAS[c][1],
 					8, COLOR_CREMA if c == 0 else COLOR_GRIS)
@@ -557,6 +566,7 @@ func filas_controles() -> Array:
 		[Idioma.t("MOVERSE"), Teclas.texto_mover(), Idioma.t("STICK O CRUCETA")],
 		[Idioma.t("RODAR (ESQUIVAS TODO)"), Teclas.texto("voltereta"), Mando.nombre("voltereta")],
 		[Idioma.t("ÓRDAGO (BORRA LAS BALAS)"), Teclas.texto("ordago"), Mando.nombre("ordago")],
+		[Idioma.t("ACUSAR A LA CASA DE TRAMPA"), Teclas.texto("trampa"), Mando.nombre("trampa")],
 		[Idioma.t("VOLCAR MESAS, COMPRAR Y JUGAR"), Teclas.texto("interactuar"), Mando.nombre("interactuar")],
 		[Idioma.t("ORDENAR LAS CARTAS"), Idioma.t("ARRASTRARLAS CON EL RATÓN"), Mando.nombre("cartas")],
 		[Idioma.t("PAUSAR"), "ESC", Mando.nombre("pausa")],

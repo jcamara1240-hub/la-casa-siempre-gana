@@ -101,7 +101,7 @@ const CAMPOS_PARTIDA := ["vida", "vida_max", "oro", "piso", "enemigos_eliminados
 	"cartas2", "objetos2", "stats2", "oro2", "transformaciones2", "deudor", "bote",
 	"pagado", "mesas_volcadas", "golpes_piso", "desfile", "ronda",
 	"dano_cartas", "dano_total", "mejor_fila", "salas_total", "volteretas", "ordagos_lanzados", "manos_partida",
-	"trato", "golpes_enemigos"]
+	"trato", "golpes_enemigos", "trampas_hechas", "trampas_pilladas", "apuesta_jugada"]
 
 var vida := VIDA_INICIAL
 var vida_max := VIDA_INICIAL
@@ -173,6 +173,13 @@ var golpes_enemigos: Dictionary = {}
 var manos_partida: Array = []
 ## El trato firmado en el tablón de este piso (ver TratosDB), o vacío.
 var trato: Dictionary = {}
+## Las trampas de la casa en esta partida, y las que le has pillado (ver Trampas).
+var trampas_hechas := 0
+var trampas_pilladas := 0
+var trampas_activas := true  # las pruebas sueltas las apagan
+## Ya se ha jugado la última apuesta (UltimaApuesta): solo hay una por partida.
+var apuesta_jugada := false
+var ultima_apuesta_activa := true  # las pruebas sueltas la apagan: suponen que morir es morir
 ## El ensayo: la sala donde se aprende a jugar. No cuenta para nada ni se guarda.
 var ensayo := false
 var fiebre := 0.0  # de 0 a 3: el nivel es la parte entera
@@ -243,6 +250,8 @@ func _ready() -> void:
 	# _empezar_jefe() es síncrono. En el juego de verdad no se puede apagar: siempre sale.
 	if OS.get_cmdline_args().has("-s"):
 		cinematica_jefe = false
+		trampas_activas = false
+		ultima_apuesta_activa = false
 	Progreso.cargar()
 	nueva_partida()
 
@@ -562,6 +571,9 @@ func _reiniciar_parte() -> void:
 	golpes_enemigos = {}
 	manos_partida = []
 	trato = {}
+	trampas_hechas = 0
+	trampas_pilladas = 0
+	apuesta_jugada = false
 
 
 ## Daño que ha entrado de verdad (sin lo que sobra al rematar). carta: "" si no es de la fila.

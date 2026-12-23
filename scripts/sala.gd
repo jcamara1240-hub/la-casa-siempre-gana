@@ -36,22 +36,20 @@ const MESAS_POSIBLES := [0, 1, 1, 2, 2]
 # Donde aparece el jugador al entrar por cada puerta: ahí no se pone ninguna mesa.
 const ENTRADAS := [Vector2(320, 272), Vector2(320, 50), Vector2(606, 160), Vector2(34, 160)]
 
-# Cada piso con su estilo: la luz de los apliques, qué cuelga de la pared (celdas de
-# adornos.png), la alfombra (fondo y borde), el zócalo y lo que se gasta el suelo. El tinte
-# tiñe suelo y muros: cada piso se reconoce de un vistazo (azul, verde, oro, granate).
+# Cada piso es otro sitio (tools/generar_pisos.py hace los dibujos y Decorado lo que se mueve). Aquí,
+# lo que cambia por encima: la luz de la pared, el color de las alfombras y lo que se gasta el suelo.
+# "suelo": tinte de los suelos de las salas especiales, para que no desentonen con sus muros.
 const ESTILOS_PISO := [
-	{"tinte": Color(1.0, 1.0, 1.0), "luz": Color(1.0, 0.78, 0.42), "aplique": 7, "pared": [8, 0, 3, 8],
-		"alfombra": [Color8(58, 40, 78), Color8(122, 90, 160)], "zocalo": Color8(20, 16, 30), "desgaste": 18},
-	{"tinte": Color(0.62, 0.84, 1.0), "luz": Color(0.42, 0.85, 1.0), "aplique": 5, "pared": [1, 2, 0],
-		"alfombra": [Color8(30, 40, 80), Color8(46, 111, 176)], "zocalo": Color8(46, 111, 176), "desgaste": 9},
-	{"tinte": Color(0.66, 0.95, 0.78), "luz": Color(1.0, 0.88, 0.55), "aplique": 4, "pared": [3, 0, 2],
-		"alfombra": [Color8(24, 72, 62), Color8(47, 138, 107)], "zocalo": Color8(31, 92, 80), "desgaste": 9},
-	{"tinte": Color(1.0, 0.86, 0.64), "luz": Color(1.0, 0.8, 0.45), "aplique": 4, "pared": [2, 1, 3, 0],
-		"alfombra": [Color8(84, 44, 34), Color8(247, 198, 74)], "zocalo": Color8(240, 129, 60), "desgaste": 6,
-		"aranas": true},
-	{"tinte": Color(1.0, 0.7, 0.66), "luz": Color(1.0, 0.55, 0.4), "aplique": 6, "pared": [1, 2],
-		"alfombra": [Color8(84, 24, 46), Color8(214, 61, 79)], "zocalo": Color8(143, 35, 64), "desgaste": 6,
-		"cortinas": Color8(143, 35, 64)},
+	{"nombre": "EL GRAN SALÓN", "luz": Color(1.0, 0.72, 0.42), "suelo": Color(1.0, 0.95, 1.0), "desgaste": 6,
+		"alfombra": [Color8(58, 24, 54), Color8(240, 129, 60)]},
+	{"nombre": "EL ACUARIO", "luz": Color(0.35, 0.85, 1.0), "suelo": Color(0.7, 0.9, 1.1), "desgaste": 0,
+		"alfombra": [Color8(20, 50, 80), Color8(111, 195, 232)]},
+	{"nombre": "EL INVERNADERO", "luz": Color(0.6, 1.0, 0.7), "suelo": Color(0.8, 1.05, 0.85), "desgaste": 4,
+		"alfombra": [Color8(24, 72, 52), Color8(108, 207, 148)]},
+	{"nombre": "LA CÁMARA DEL ORO", "luz": Color(1.0, 0.82, 0.4), "suelo": Color(1.1, 1.0, 0.75), "desgaste": 4,
+		"alfombra": [Color8(74, 50, 24), Color8(247, 198, 74)]},
+	{"nombre": "EL SÓTANO DEL DUEÑO", "luz": Color(1.0, 0.45, 0.25), "suelo": Color(0.9, 0.62, 0.62), "desgaste": 0,
+		"alfombra": [Color8(60, 16, 26), Color8(214, 61, 79)]},
 ]
 # El rótulo de neón de las salas especiales: celda de adornos.png y color.
 const ROTULOS := {
@@ -66,14 +64,9 @@ const ROTULOS := {
 const MAQUINAS := {"tragaperras": Vector2(176, 50), "ruleta": Vector2(472, 96)}
 const CAJAS_MAQUINAS := [Rect2(162, 36, 28, 37), Rect2(440, 80, 64, 30)]
 const COLOR_SOMBRA := Color(0.03, 0.02, 0.07, 0.42)
-# El contorno del rombo de la moqueta, píxel a píxel.
-const ROMBO_MOQUETA := [Vector2i(-3, 0), Vector2i(3, 0), Vector2i(0, -3), Vector2i(0, 3),
-	Vector2i(-2, -1), Vector2i(-1, -2), Vector2i(1, -2), Vector2i(2, -1),
-	Vector2i(-2, 1), Vector2i(-1, 2), Vector2i(1, 2), Vector2i(2, 1)]
 const COLOR_HOLLIN := Color(0.05, 0.03, 0.09)
 
-static var _tex_moqueta: ImageTexture  # la misma para todas las salas
-
+var tranquilo := false  # accesibilidad: el decorado, despacio
 var solidos: Array = []  # Rect2 de las columnas: los enemigos las esquivan empujándose.
 var mesas: Array = []  # Mesa
 var cajas_mesas: Array = []  # Rect2 de las mesas que aún chocan (de pie o volcadas)
@@ -92,18 +85,18 @@ var _vecinas: Dictionary
 var _puertas_abiertas := true
 var _cuerpos_puerta: Dictionary = {}
 var _casillas_suelo: Array = []
-var _pared: Array = []  # [celda, x] de lo que cuelga en la pared de arriba
 var _esquinas: Array = []  # [celda, posición] en el suelo, solo en salas sin pelea
 var _alfombras: Array = []  # [Rect2, fondo, borde, redonda]
 var _manchas: Array = []  # [posición, radio, alfa]
 var _motas: Array = []  # [posición, color]
 var _cortinas: Color = Color.TRANSPARENT
+var _decorado: Decorado
+var _suelo_piso: Texture2D
+var _marco: Texture2D
+var _columna: Texture2D
 
 @onready var _suelos: Texture2D = load("res://assets/baldosas/suelos.png")
-@onready var _tapa: Texture2D = load("res://assets/baldosas/muro_tapa.png")
-@onready var _cara: Texture2D = load("res://assets/baldosas/muro_cara.png")
 @onready var _puertas: Texture2D = load("res://assets/baldosas/puertas.png")
-@onready var _columna: Texture2D = load("res://assets/baldosas/columna.png")
 @onready var _adornos: Texture2D = (load("res://assets/baldosas/adornos.png")
 		if ResourceLoader.exists("res://assets/baldosas/adornos.png") else null)
 
@@ -116,7 +109,8 @@ func construir(datos: Dictionary, salas: Dictionary) -> void:
 		if salas.has(c):
 			_vecinas[d] = salas[c]
 	for hijo in get_children():
-		hijo.queue_free()
+		if hijo != _decorado:
+			hijo.queue_free()
 	solidos.clear()
 	mesas.clear()
 	cajas_mesas.clear()
@@ -147,6 +141,7 @@ func construir(datos: Dictionary, salas: Dictionary) -> void:
 	poner_puertas(true)
 	version += 1
 	_preparar_adornos()
+	_preparar_decorado()
 	queue_redraw()
 
 
@@ -155,7 +150,39 @@ func ambientar(nuevo_piso: int) -> void:
 	piso = maxi(nuevo_piso, 1)
 	if not _datos.is_empty():
 		_preparar_adornos()
+		_preparar_decorado()
 	queue_redraw()
+
+
+## Los pisos del modo infinito vuelven a empezar por el salón.
+static func escenario(de_piso: int) -> int:
+	return (maxi(de_piso, 1) - 1) % ESTILOS_PISO.size() + 1
+
+
+static func nombre_escenario(de_piso: int) -> String:
+	return ESTILOS_PISO[escenario(de_piso) - 1].nombre
+
+
+func _preparar_decorado() -> void:
+	if _decorado == null:
+		_decorado = Decorado.new()
+		add_child(_decorado)
+		move_child(_decorado, 0)
+	var n := escenario(piso)
+	_suelo_piso = load("res://assets/pisos/%d_suelo.png" % n)
+	_marco = load("res://assets/pisos/%d_marco.png" % n)
+	_columna = load("res://assets/pisos/%d_columna.png" % n)
+	_decorado.tranquilo = tranquilo
+	_decorado.preparar(n, _suelo_propio() < 0, _vecinas.has(Vector2i.UP))
+
+
+## La fila de suelos.png de las salas con suelo suyo (tienda, tesoro, evento, apuestas), o -1.
+func _suelo_propio() -> int:
+	match tipo_sala():
+		GeneradorMazmorra.Tipo.TIENDA, GeneradorMazmorra.Tipo.EVENTO: return 1
+		GeneradorMazmorra.Tipo.TESORO: return 3
+		GeneradorMazmorra.Tipo.APUESTAS: return 4
+	return -1
 
 
 func tipo_sala() -> int:
@@ -163,7 +190,7 @@ func tipo_sala() -> int:
 
 
 func _estilo() -> Dictionary:
-	return ESTILOS_PISO[(piso - 1) % ESTILOS_PISO.size()]
+	return ESTILOS_PISO[escenario(piso) - 1]
 
 
 # ------------------------------------------------------------ mesas de póker
@@ -378,12 +405,11 @@ func _preparar_adornos() -> void:
 	var t := GeneradorMazmorra.Tipo
 	luces.clear()
 	rotulo = []
-	_pared.clear()
 	_esquinas.clear()
 	_alfombras.clear()
 	_manchas.clear()
 	_motas.clear()
-	_cortinas = estilo.get("cortinas", Color.TRANSPARENT)
+	_cortinas = Color.TRANSPARENT
 	if tipo == t.JEFE:
 		_cortinas = Color8(143, 35, 64)
 	elif tipo == t.TIENDA:
@@ -405,31 +431,18 @@ func _preparar_adornos() -> void:
 		if tipo == t.APUESTAS and absf(x - MAQUINAS.tragaperras.x) < 28.0:
 			continue  # ahí está la tragaperras, pegada a la pared
 		if i % 2 == 0:
-			_pared.append([int(estilo.aplique), x])
-			var parpadeo := 0.45 if piso == 1 or int(estilo.aplique) == 5 else 0.12
-			luces.append([Vector2(x, 30), Vector2(120, 92), Color(luz, 0.26), parpadeo, azar.randf() * TAU])
-		elif azar.randf() < 0.8:
-			var lista: Array = estilo.pared
-			_pared.append([int(lista[azar.randi() % lista.size()]), x])
-	if estilo.get("aranas", false):
-		for x in [200.0, 440.0]:
-			luces.append([Vector2(x, 150), Vector2(230, 150), Color(luz, 0.13), 0.04, azar.randf() * TAU])
+			luces.append([Vector2(x, 30), Vector2(130, 96), Color(luz, 0.24), 0.1, azar.randf() * TAU])
 	# El suelo: alfombras, desgaste y alguna ficha perdida.
 	var fondo: Color = estilo.alfombra[0]
 	var borde: Color = estilo.alfombra[1]
 	var oro := Color8(247, 198, 74)
 	match tipo:
-		t.NORMAL:
-			if azar.randf() < 0.6:
-				var an := float(azar.randi_range(9, 17)) * 16.0
-				var al := float(azar.randi_range(4, 7)) * 16.0
-				var c := (CENTRO
-						+ Vector2(azar.randf_range(-90.0, 90.0), azar.randf_range(-20.0, 20.0))).snapped(Vector2(8, 8))
-				var caja := Rect2(c - Vector2(an, al) * 0.5, Vector2(an, al)).intersection(INTERIOR.grow(-14.0))
-				_alfombras.append([caja, fondo, borde, false])
+		t.NORMAL, t.INICIO:
+			pass  # el suelo del piso ya tiene su dibujo
 		t.JEFE:
-			_alfombras.append([Rect2(300, 168, 40, 120), Color8(96, 22, 44), oro, false])
-			_alfombras.append([Rect2(262, 62, 116, 112), Color8(96, 22, 44), oro, true])
+			if escenario(piso) != 5:  # en el sótano, el sello de la casa ya está en el suelo
+				_alfombras.append([Rect2(300, 168, 40, 120), fondo, oro, false])
+				_alfombras.append([Rect2(262, 62, 116, 112), fondo, oro, true])
 			for x in [276.0, 364.0]:
 				luces.append([Vector2(x, 30), Vector2(110, 120), Color(1.0, 0.3, 0.3, 0.3), 0.2, azar.randf() * TAU])
 			luces.append([Vector2(320, 118), Vector2(150, 110), Color(1.0, 0.45, 0.4, 0.16), 0.0, 0.0])
@@ -467,6 +480,8 @@ func _preparar_adornos() -> void:
 		var p := Vector2(azar.randf_range(INTERIOR.position.x + 8, INTERIOR.end.x - 8),
 				azar.randf_range(INTERIOR.position.y + 8, INTERIOR.end.y - 8))
 		_manchas.append([p, azar.randf_range(4.0, 13.0), azar.randf_range(0.05, 0.11)])
+	if tipo == t.NORMAL or tipo == t.JEFE:
+		return
 	var colores_ficha := [Color8(214, 61, 79), Color8(47, 138, 107), Color8(46, 111, 176), Color8(247, 198, 74)]
 	for _i in azar.randi_range(4, 9):
 		var p := Vector2(azar.randf_range(INTERIOR.position.x + 6, INTERIOR.end.x - 6),
@@ -477,29 +492,18 @@ func _preparar_adornos() -> void:
 func _draw() -> void:
 	if _datos.is_empty():
 		return
-	var fila_suelo := 0
-	match _datos.tipo:
-		GeneradorMazmorra.Tipo.TIENDA, GeneradorMazmorra.Tipo.EVENTO: fila_suelo = 1
-		GeneradorMazmorra.Tipo.JEFE: fila_suelo = 2
-		GeneradorMazmorra.Tipo.TESORO: fila_suelo = 3
-		GeneradorMazmorra.Tipo.APUESTAS: fila_suelo = 4
-	# Los muros siempre llevan el tinte del piso; el suelo, solo el normal y el del jefe
-	# (la tienda, el tesoro y el evento tienen su propio color).
-	var tinte: Color = _estilo().get("tinte", Color.WHITE)
-	var tinte_suelo: Color = tinte if fila_suelo == 0 or fila_suelo == 2 else Color.WHITE
-	if fila_suelo == 4:
-		tinte_suelo = Color(0.8, 0.74, 0.8)  # el granate de la sala de apuestas, algo apagado: que no grite
-	for y in 19:
-		for x in 40:
-			var destino := Rect2(x * 16, y * 16, 16, 16)
-			if y == 1 and x > 0 and x < 39:
-				draw_texture_rect(_cara, destino, false, tinte)
-			elif y < 2 or y == 18 or x == 0 or x == 39:
-				draw_texture_rect(_tapa, destino, false, tinte)
-			else:
+	var fila := _suelo_propio()
+	if fila < 0:
+		draw_texture(_suelo_piso, INTERIOR.position)
+	else:
+		var tinte: Color = _estilo().suelo
+		for y in range(2, 18):
+			for x in range(1, 39):
 				var variante: int = _casillas_suelo[y * 40 + x]
-				draw_texture_rect_region(_suelos, destino, Rect2(variante * 16, fila_suelo * 16, 16, 16), tinte_suelo)
+				draw_texture_rect_region(_suelos, Rect2(x * 16, y * 16, 16, 16),
+						Rect2(variante * 16, fila * 16, 16, 16), tinte)
 	_dibujar_suelo()
+	draw_texture(_marco, Vector2.ZERO)
 	_dibujar_sombras()
 	for caja in solidos:
 		draw_texture(_columna, Vector2(caja.position.x, caja.position.y - 12))
@@ -517,7 +521,6 @@ func _dibujar_suelo() -> void:
 		draw_rect(Rect2(16 + i * 2, 32, 2, 256), Color(COLOR_HOLLIN, a * 0.7))
 		draw_rect(Rect2(622 - i * 2, 32, 2, 256), Color(COLOR_HOLLIN, a * 0.7))
 		draw_rect(Rect2(16, 286 - i, 608, 1), Color(COLOR_HOLLIN, a * 0.6))
-	_dibujar_moqueta()
 	for alfombra in _alfombras:
 		_dibujar_alfombra(alfombra[0], alfombra[1], alfombra[2], alfombra[3])
 	for m in _manchas:
@@ -526,32 +529,6 @@ func _dibujar_suelo() -> void:
 	for mota in _motas:
 		draw_rect(Rect2(mota[0], Vector2(2, 1)), mota[1])
 		draw_rect(Rect2(mota[0] + Vector2(0, 1), Vector2(2, 1)), Color(mota[1].darkened(0.4), mota[1].a))
-
-
-## La moqueta de casino: un rombo hueco cada 32 píxeles, al tresbolillo, casi del color
-## del suelo. Da textura sin competir con nada que se mueva. Es una sola textura (se hace
-## una vez) pintada de una vez con el color del piso: no cuesta nada por fotograma.
-func _dibujar_moqueta() -> void:
-	if tipo_sala() != GeneradorMazmorra.Tipo.NORMAL and tipo_sala() != GeneradorMazmorra.Tipo.INICIO:
-		return
-	if _tex_moqueta == null:
-		_tex_moqueta = _hacer_moqueta()
-	draw_texture(_tex_moqueta, INTERIOR.position, Color(_estilo().alfombra[1], 0.14))
-
-
-static func _hacer_moqueta() -> ImageTexture:
-	var img := Image.create(int(INTERIOR.size.x), int(INTERIOR.size.y), false, Image.FORMAT_RGBA8)
-	for fila in 8:
-		var y := 16 + fila * 32
-		var desfase := 16 if fila % 2 == 1 else 0
-		for columna in 19:
-			var x := 16 + desfase + columna * 32
-			if x > int(INTERIOR.size.x) - 8:
-				continue
-			for o: Vector2i in ROMBO_MOQUETA:
-				img.set_pixel(x + o.x, y + o.y, Color.WHITE)
-			img.set_pixel(x, y, Color(1, 1, 1, 0.6))
-	return ImageTexture.create_from_image(img)
 
 
 func _dibujar_alfombra(caja: Rect2, fondo: Color, borde: Color, redonda: bool) -> void:
@@ -608,19 +585,12 @@ func _dibujar_sombras() -> void:
 		draw_texture_rect_region(_adornos, Rect2(e[1] - Vector2(8, 8), Vector2(16, 16)), Rect2(e[0] * 16, 0, 16, 16))
 
 
-## Zócalo, cortinas, cuadros y apliques en la cara del muro de arriba.
+## Las cortinas de las salas especiales, en la cara del muro de arriba.
 func _dibujar_pared() -> void:
-	var zocalo: Color = _estilo().zocalo
-	draw_rect(Rect2(16, 29, 608, 3), zocalo.darkened(0.45))
-	draw_rect(Rect2(16, 29, 608, 1), zocalo.lightened(0.1))
 	if _cortinas.a > 0.0:
 		var centro_x := 320.0
 		for x in [centro_x - 52.0, centro_x + 32.0, 100.0, 520.0]:
 			_cortina(x, _cortinas)
-	if _adornos == null:
-		return
-	for cosa in _pared:
-		draw_texture_rect_region(_adornos, Rect2(cosa[1] - 8.0, 16, 16, 16), Rect2(cosa[0] * 16, 0, 16, 16))
 
 
 func _cortina(x: float, color: Color) -> void:
