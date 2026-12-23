@@ -348,7 +348,7 @@ func _tablon() -> void:
 	_ok(J.oro == oro + TratosDB.monedas(1), "una sola vez")
 	J.trato = {"id": "polvora", "premio": "carta", "hecho": false}
 	m._tablon.limpiar()
-	for _i in 40:
+	for _i in 400:
 		m._tablon.al_morir(Sala.CENTRO, "ficha")
 	_ok(m._tablon._polvora.size() == 12, "la pólvora tiene tope (%d)" % m._tablon._polvora.size())
 	await _esperar(60)
