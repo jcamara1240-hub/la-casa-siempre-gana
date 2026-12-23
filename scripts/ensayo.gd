@@ -9,7 +9,7 @@ extends Control
 
 signal terminado
 
-enum Paso { MOVER, ATACAR, RODAR, MEJORA, MULTIPLICA, PELEA, ORDAGO, FIN }
+enum Paso { MOVER, ATACAR, RODAR, MEJORA, MULTIPLICA, PELEA, ORDAGO, TRAMPA, FIN }
 
 const COLOR_CREMA := Color8(247, 236, 210)
 const COLOR_ORO := Color8(247, 198, 74)
@@ -19,6 +19,7 @@ const CAJA := Rect2(90, 30, 460, 46)
 const CAJA_SALTAR := Rect2(552, 30, 82, 16)
 const ANDAR := 90.0  # lo que hay que moverse para pasar del primer paso
 const RESPIRO := 0.9  # entre un paso y el siguiente: que se vea lo que ha pasado
+const LEER := 2.0  # antes de que entre el guante: que dé tiempo a leer qué hay que hacer
 const BALAS_ORDAGO := 26
 const VIDA_MUNECO := 2.2
 
@@ -57,6 +58,8 @@ func saltar() -> void:
 
 func _acabar() -> void:
 	visible = false
+	p._trampas.de_ensayo = false
+	p._trampas.limpiar()
 	p._parar_filas()
 	Progreso.contadores = _contadores
 	terminado.emit()
@@ -64,6 +67,7 @@ func _acabar() -> void:
 
 func _ir_a(paso: Paso) -> void:
 	_paso = paso
+	p._trampas.de_ensayo = paso == Paso.TRAMPA
 	_t = 0.0
 	_respiro = 0.0
 	_hecho = false
@@ -84,6 +88,8 @@ func _ir_a(paso: Paso) -> void:
 			Juego.ordagos_lanzados = 0
 			_soltar(["ficha", "ficha", "ficha", "ficha"], true)
 			_lanzar_balas()
+		Paso.TRAMPA:
+			Juego.trampas_pilladas = 0
 		Paso.FIN:
 			Sonido.tocar("premio_gordo")
 	queue_redraw()
@@ -134,6 +140,8 @@ func _physics_process(delta: float) -> void:
 	if (_paso == Paso.ORDAGO and Juego.ordagos_lanzados == 0
 			and p._ataques.balas_enemigas_cerca(p.jugador.position, 700.0) < 8):
 		_lanzar_balas()  # si las deja pasar todas, vienen otras: hay que probarlo
+	if _paso == Paso.TRAMPA and _t > LEER:
+		p._trampas.ensenar()
 	if _cumplido():
 		_hecho = true
 		_respiro = RESPIRO if _paso != Paso.FIN else 0.0
@@ -160,6 +168,8 @@ func _cumplido() -> bool:
 			return _total() >= 16
 		Paso.ORDAGO:
 			return Juego.ordagos_lanzados > 0
+		Paso.TRAMPA:
+			return Juego.trampas_pilladas > 0
 		Paso.FIN:
 			return _t > 4.5
 	return false
@@ -199,11 +209,17 @@ func textos() -> Array:
 				Idioma.t("ESE ES EL JUEGO: QUÉ CARTAS COGES Y EN QUÉ ORDEN LAS PONES.")]
 		Paso.ORDAGO:
 			return [Idioma.t("EL ÓRDAGO"), Idioma.t("%s: BORRA TODAS LAS BALAS. TIENES POCOS.") % _boton("ordago")]
+		Paso.TRAMPA:
+			return [Idioma.t("LA CASA HACE TRAMPA"),
+				Idioma.t("PULSA %s AL VER EL GUANTE BLANCO: LO DESHACE Y TE PAGA. SI ACUSAS POR ACUSAR, PAGAS TÚ.")
+						% _boton("trampa")]
 	return [Idioma.t("YA SABES JUGAR"), Idioma.t("LO DEMÁS YA TE LO ENSEÑARÁ LA CASA. A SU MANERA.")]
 
 
 func _boton(accion: String) -> String:
 	if Juego.tactil and not Mando.activo:
+		if accion == "trampa":
+			return Idioma.t("EL BOTÓN") + " !"
 		return Idioma.t("RODAR") if accion == "voltereta" else Idioma.t("ÓRDAGO")
 	return Mando.nombre(accion) if Mando.activo else Teclas.nombre(accion)
 
@@ -232,6 +248,10 @@ func _draw() -> void:
 	draw_string(Juego.fuente, CAJA_SALTAR.position + Vector2(0, 11),
 			Idioma.t("SALTAR") if Juego.tactil else "%s: %s" % [Mando.nombre("pausa") if Mando.activo else "ESC",
 			Idioma.t("SALTAR")], HORIZONTAL_ALIGNMENT_CENTER, CAJA_SALTAR.size.x, 8, COLOR_GRIS)
+	if _paso == Paso.TRAMPA and not _hecho and p._trampas.se_puede_acusar():
+		var hacia := Vector2(52.0 + absf(sin(_t * 6.0)) * 6.0, 18.0)  # ahí está el guante
+		draw_colored_polygon(PackedVector2Array([hacia, hacia + Vector2(10, -8), hacia + Vector2(10, 8)]), COLOR_ORO)
+		draw_rect(Rect2(hacia + Vector2(9, -3), Vector2(11, 6)), COLOR_ORO)
 	if [Paso.ATACAR, Paso.MEJORA, Paso.MULTIPLICA].has(_paso) and not _hecho:
 		# La flecha que señala la fila de cartas: ahí es donde pasa todo.
 		var salto := absf(sin(_t * 4.0)) * 6.0

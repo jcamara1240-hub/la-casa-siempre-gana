@@ -31,6 +31,7 @@ const COLOR_CREMA := Color8(247, 236, 210)
 var p  # main.gd (sin tipo: no tiene class_name)
 
 var fase := Fase.NADA
+var de_ensayo := false  # el paso del ensayo que enseña a pillarla: ahí sí hay, y sin consecuencias
 var tipo := ""
 var _t := 0.0
 var _reloj := 0.0
@@ -184,6 +185,15 @@ func _empezar() -> void:
 			pass  # esta espera a que la sala esté casi limpia
 
 
+## El ensayo: el guante va a por tus monedas, y vuelve las veces que haga falta hasta que lo pilles.
+func ensenar() -> void:
+	if fase != Fase.NADA:
+		return
+	Juego.oro = maxi(Juego.oro, 20)
+	tipo = "monedas"
+	_empezar()
+
+
 func _x_ranura(i: float) -> float:
 	var b = p.barra_de(0)
 	return b.position.x + b._origen.x + i * b._ancho + 16.0 if b != null else 100.0
@@ -240,7 +250,7 @@ func _deshacer() -> void:
 # ------------------------------------------------------------ acusar
 ## Lo pide quien juega. Devuelve true si había trampa.
 func acusar(quien: Node2D = null) -> bool:
-	if get_tree().paused or not hay() or fase == Fase.CAZADO:
+	if get_tree().paused or not (hay() or de_ensayo) or fase == Fase.CAZADO:
 		return false
 	if _ventana > 0.0:
 		_cazar(quien)
@@ -331,7 +341,7 @@ func _process(delta: float) -> void:
 ## Se acabó el tiempo: la trampa se queda. La primera vez de la vida, el Dueño se delata para que se
 ## aprenda que se le puede pillar.
 func _se_salio_con_la_suya() -> void:
-	if Red.espejo or Progreso.visto("trampas", "explicada"):
+	if de_ensayo or Red.espejo or Progreso.visto("trampas", "explicada"):
 		return
 	Progreso.ver("trampas", "explicada")
 	Progreso.guardar()

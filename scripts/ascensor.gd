@@ -104,7 +104,7 @@ func _puerta(caja: Rect2, lado: int, viaje: float) -> void:
 		draw_rect(Rect2(caja.position.x, y, caja.size.x, 1), Color8(122, 78, 42))
 	for i in 7:
 		var x := borde + hacia * (18.0 + i * 46.0)
-		if caja.grow(-2.0).has_point(Vector2(x, 10)):
+		if x > caja.position.x + 2.0 and x < caja.end.x - 2.0:
 			draw_rect(Rect2(x - 3, 0, 6, 360), Color8(104, 64, 36))
 			draw_rect(Rect2(x - 3, 0, 1, 360), Color8(168, 112, 56))
 	for r in [40.0, 70.0, 104.0, 142.0]:

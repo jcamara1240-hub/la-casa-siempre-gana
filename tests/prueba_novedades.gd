@@ -265,7 +265,24 @@ func _ensayo() -> void:
 	_ok(m._ataques.balas_enemigas_cerca(m.jugador.position, 700.0) > 10, "llegan balas")
 	m.lanzar_ordago()
 	await _esperar(70)
-	_ok(e._paso == e.Paso.FIN and J.vida == J.vida_max, "el órdago las borra, y no se ha perdido vida")
+	_ok(e._paso == e.Paso.TRAMPA and J.vida == J.vida_max, "el órdago las borra, y no se ha perdido vida")
+	t = 0
+	while not m._trampas.se_puede_acusar() and t < 300:
+		await physics_frame
+		t += 1
+	_ok(m._trampas.se_puede_acusar(), "entra el guante a por las monedas")
+	t = 0
+	while m._trampas.se_puede_acusar() and t < 600:
+		await physics_frame
+		t += 1
+	await _esperar(90)
+	_ok(e._paso == e.Paso.TRAMPA and m._trampas.se_puede_acusar(), "si se le escapa, vuelve")
+	await _tecla(KEY_T)
+	t = 0
+	while e._paso == e.Paso.TRAMPA and t < 200:
+		await physics_frame
+		t += 1
+	_ok(e._paso == e.Paso.FIN and not m._trampas.de_ensayo, "con la T se la pilla y se acaba")
 	await _esperar(320)
 	_ok(not e.visible and not J.ensayo and m._seleccion.visible and Progreso.visto("ensayo", "hecho"), "al acabar, a elegir personaje")
 	_ok(Progreso.contadores == contadores and Progreso.partidas == 0, "y no ha contado para nada")
