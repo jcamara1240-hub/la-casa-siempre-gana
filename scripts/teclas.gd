@@ -13,15 +13,15 @@ extends RefCounted
 ## Se guardan en ajustes.cfg (lo hace Juego). Son teclas físicas: la W es la misma en AZERTY.
 
 ## Las acciones que se pueden cambiar, en el orden de la pantalla.
-const ACCIONES := ["arriba", "abajo", "izquierda", "derecha", "voltereta", "ordago", "interactuar", "cartas"]
+const ACCIONES := ["arriba", "abajo", "izquierda", "derecha", "voltereta", "ordago", "trampa", "interactuar", "cartas"]
 const TECLAS_FABRICA := {
 	"arriba": [KEY_W, KEY_UP], "abajo": [KEY_S, KEY_DOWN],
 	"izquierda": [KEY_A, KEY_LEFT], "derecha": [KEY_D, KEY_RIGHT],
-	"voltereta": [KEY_SPACE, KEY_SHIFT], "ordago": [KEY_Q, KEY_F], "interactuar": [KEY_E],
+	"voltereta": [KEY_SPACE, KEY_SHIFT], "ordago": [KEY_Q, KEY_F], "trampa": [KEY_T], "interactuar": [KEY_E],
 }
 const BOTONES_FABRICA := {
 	"voltereta": [JOY_BUTTON_A, JOY_BUTTON_RIGHT_SHOULDER], "ordago": [JOY_BUTTON_X, JOY_BUTTON_LEFT_SHOULDER],
-	"interactuar": [JOY_BUTTON_Y], "cartas": [JOY_BUTTON_BACK],
+	"trampa": [JOY_BUTTON_B], "interactuar": [JOY_BUTTON_Y], "cartas": [JOY_BUTTON_BACK],
 }
 ## Lo que no se puede asignar: Esc pausa y cancela; Start pausa; la cruceta mueve.
 const TECLAS_PROHIBIDAS := [KEY_ESCAPE]

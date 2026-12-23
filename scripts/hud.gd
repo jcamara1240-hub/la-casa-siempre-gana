@@ -284,6 +284,7 @@ func _dibujar_sala() -> void:
 	# La presión de la casa: una muesca por cada décima por encima de lo normal.
 	for i in clampi(roundi((Juego.presion - 1.0) * 10.0), 0, 7):
 		draw_rect(Rect2(270 + i * 4, 10, 3, 2), Color8(214, 61, 79))
+	draw_rect(Rect2(374, 2, _ancho_texto(Idioma.t("SALA %d%%") % 100) + 4.0, 10), Color(0.08, 0.06, 0.12, 0.8))
 	draw_string(Juego.fuente, Vector2(376, 10), Idioma.t("SALA %d%%") % roundi(parte * 100.0),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color8(247, 236, 210))
 
@@ -592,6 +593,7 @@ func _dibujar_jefe() -> void:
 	var k := _vida_jefe()
 	var nombre: String = Idioma.t(String(jefe_espejo[0]) if not jefe_espejo.is_empty() else horda.jefe.nombre)
 	var x_nombre := roundf(320.0 - _ancho_texto(nombre) * 0.5)
+	draw_rect(Rect2(x_nombre - 4.0, 0, _ancho_texto(nombre) + 8.0, 11), Color(0.08, 0.06, 0.12, 0.8))
 	draw_string(Juego.fuente, Vector2(x_nombre + 1, 10), nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, COLOR_FONDO)
 	draw_string(Juego.fuente, Vector2(x_nombre, 9), nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color8(247, 198, 74))
 	var marco := Rect2(x - 1, 11, ancho + 2, 8)

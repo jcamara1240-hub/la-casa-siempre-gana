@@ -404,14 +404,15 @@ func _aplicar_zoom() -> void:
 ## La primera sale pequeña (la sala acaba de empezar y quizá esté el cartel del piso);
 ## las siguientes, grandes; la última, en oro y con su nombre.
 func oleada(numero: int, total: int) -> void:
-	_oleada_ultima = total > 1 and numero >= total
+	_oleada_ultima = total > 1 and numero == total
 	_oleada_grande = numero > 1
 	if _oleada_ultima:
 		_oleada_texto = Idioma.t("ÚLTIMA OLEADA")
 	elif total <= 0:
 		_oleada_texto = Idioma.t("OLEADA %d") % maxi(numero, 1)
 	else:
-		_oleada_texto = Idioma.t("OLEADA %d/%d") % [clampi(numero, 1, total), total]
+		# Si pasa del total, es que la casa hace trampa
+		_oleada_texto = Idioma.t("OLEADA %d/%d") % [maxi(numero, 1), total]
 	_oleada_t = OLEADA_DURA
 	if numero > 1:
 		pulso(1.0 if _oleada_ultima else 0.6)

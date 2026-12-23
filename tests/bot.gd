@@ -7,6 +7,7 @@ extends "res://tests/base.gd"
 ##   esquiva, rueda y lanza órdagos. desfile=1: el desfile de jefes. pisos=N para en cuanto llega al piso N+1.
 ## Con capturas=DIRECTORIO guarda imágenes (necesita pantalla).
 ##   cinematica=1: con la presentación de los jefes, como en el juego (las pruebas la apagan).
+##   trampas=N: la casa hace trampas y el bot pilla N de cada 100. apuesta=1: juega la última apuesta.
 ##   caos=1: pausa y reanuda a ratos, sobre todo al cruzar puertas y en plena presentación,
 ##   para buscar estados de los que el juego no sale (el bot lo cuenta como sala interminable
 ##   o puerta que no se cruza). semilla=N fija el azar del caos. mirar=1: sin tocar nada mientras
@@ -36,6 +37,9 @@ var _golpes := {"contacto": 0, "bala": 0, "otro": 0}  # qué te ha dado, en toda
 var _peligro := "otro"  # lo que tenía encima en el último fotograma (si el golpe mata, ya no está)
 var _coop := false
 var _stick := Vector2(9, 9)  # lo último que se mandó al stick del J2 (para no repetir eventos)
+var _casa := {"trampas": 0, "pilladas": 0, "apuestas": 0, "ganadas": 0}
+var _trampa_vista := false
+var _apuesta_vista := false
 var _caos := RandomNumberGenerator.new()
 var _caos_pausa := 0  # fotogramas que le quedan a la pausa que ha puesto el caos (0: ninguna)
 var _caos_veces := {"puerta": 0, "presentacion": 0, "otra": 0}
@@ -52,9 +56,39 @@ func _initialize() -> void:
 		_caos.seed = int(_args.get("semilla", str(randi())))
 		print("caos con semilla ", _caos.seed)
 		physics_frame.connect(_hacer_caos)
+	if _args.has("trampas") or _args.has("apuesta"):
+		physics_frame.connect(_vigilar_casa)
 	Engine.max_physics_steps_per_frame = 64
 	Engine.time_scale = 1.0
 	_correr.call_deferred()
+
+
+## Acusa a la casa (o no se entera) y contesta a la última apuesta.
+func _vigilar_casa() -> void:
+	if m == null or not is_instance_valid(m) or m._trampas == null:
+		return
+	var hay: bool = m._trampas.se_puede_acusar()
+	if not hay:
+		_trampa_vista = false
+	elif not _trampa_vista and m._trampas.fase >= 3 and not paused:  # ya ha hecho la faena
+		_trampa_vista = true
+		_casa.trampas += 1
+		if randi() % 100 < int(_args.get("trampas", "0")):
+			m.acusar(m.jugador)
+			_casa.pilladas += 1
+	var a = m._apuesta
+	if not a.visible:
+		_apuesta_vista = false
+		return
+	if not _apuesta_vista:
+		_apuesta_vista = true
+		_casa.apuestas += 1
+		a.terminada.connect(func(gana): _casa.ganadas += int(gana), CONNECT_ONE_SHOT)
+	if a.fase == 0 or a.fase == 2:
+		a.opcion = 0 if a.fase == 0 else randi() % 3
+		a._aceptar()
+	elif a.fase == 4 and a._t > 1.0 and randi() % 100 == 0:
+		a.acusar()
 
 
 func _correr() -> void:
@@ -86,6 +120,7 @@ func _correr() -> void:
 	print("GOLPES contacto=%d bala=%d otro=%d" % [_golpes.contacto, _golpes.bala, _golpes.otro])
 	print("TRATOS %s  CUMPLIDOS %d  MANOS %s" % [_tratos_vistos, int(load("res://scripts/progreso.gd").contadores.get("tratos", 0)),
 			load("res://scripts/progreso.gd").vistos.get("manos", [])])
+	print("CASA %s" % _casa)
 	print("VICTORIAS %d/%d" % [victorias, partidas])
 	if _args.get("caos", "0") == "1":
 		print("CAOS pausas al cruzar puerta=%d en la presentación=%d otras=%d (fotogramas de presentación: %d)" % [
@@ -112,6 +147,8 @@ func _jugar(invencible: bool) -> Dictionary:
 		m._coop_cfg = {"personaje2": ids[(_partida + 1) % ids.size()], "entrada1": -1, "entrada2": MANDO_J2}
 	if _args.get("cinematica", "0") == "1":
 		J.cinematica_jefe = true  # Juego la apaga al ver "-s" en la línea de órdenes
+	J.trampas_activas = _args.has("trampas")
+	J.ultima_apuesta_activa = _args.get("apuesta", "0") == "1"
 	m.empezar_partida(ids[_partida % ids.size()], int(_args.get("mesa", "0")), modo == "extremo", modo == "imposible", _args.get("desfile", "0") == "1")
 	_salas_t = []
 	var P = load("res://scripts/progreso.gd")
@@ -211,6 +248,8 @@ func _cruzar(d: Vector2i) -> bool:
 	m.jugador.position = Sala.HUECOS[d].get_center() + Vector2(d) * 8.0
 	for _i in 200:
 		await physics_frame
+		while m._apuesta.visible:
+			await physics_frame
 		if _acabada():
 			return true
 		if m.actual.pos == destino and not m._cambiando_sala:
