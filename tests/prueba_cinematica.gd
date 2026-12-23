@@ -59,7 +59,7 @@ func _todos_los_jefes() -> void:
 		await _esperar(2)
 
 
-## Dura entre 1,2 y 1,8 s (DURACION = 1,5) en modo normal y acaba sola.
+## Dura DURACION (3,6 s) en modo normal y acaba sola. Mientras, el jefe ni aparece ni dispara.
 func _duracion() -> void:
 	_empezar("tahur")
 	await _esperar(2)
@@ -70,10 +70,16 @@ func _duracion() -> void:
 	m._empezar_jefe()
 	await _esperar(2)
 	_ok(m._cinematica.en_curso(), "en curso al empezar")
-	await _esperar(_tiempo_de(0.6))
-	_ok(m._cinematica.en_curso(), "sigue a los 0,6 s")
-	await _esperar(_tiempo_de(1.2))
-	_ok(not m._cinematica.en_curso(), "acaba sola antes de 1,9 s (dura 1,2-1,8 s)")
+	await _esperar(_tiempo_de(3.2))
+	_ok(m._cinematica.en_curso(), "sigue a los 3,2 s")
+	_ok(not m._horda.enemigos[0].activo() and m._ataques.balas_enemigas_cerca(m.jugador.position, 900.0) == 0,
+			"el jefe espera a que acabe")
+	await _esperar(_tiempo_de(0.4))
+	_ok(not m._cinematica.en_curso(), "acaba sola a los 3,6 s")
+	m._selector.cerrar()  # el premio de los jefes quitados de en medio en la prueba de antes
+	paused = false
+	await _esperar(_tiempo_de(2.0))  # con la entrada a cámara lenta por medio
+	_ok(m._horda.enemigos[0].activo(), "y entonces sí, empieza la pelea")
 
 
 ## Si el ajuste está apagado, no se muestra y el cartel sale en seguida.
@@ -92,7 +98,7 @@ func _desactivada() -> void:
 	J.cinematica_jefe = true
 
 
-## En el desfile dura menos (DURACION_DESFILE = 1 s).
+## En el desfile dura menos (DURACION_DESFILE = 2 s).
 func _desfile_corto() -> void:
 	paused = false
 	m._coop_cfg = {}
@@ -105,10 +111,10 @@ func _desfile_corto() -> void:
 	m._empezar_jefe()
 	await _esperar(2)
 	_ok(m._cinematica.en_curso(), "en el desfile también sale")
+	await _esperar(_tiempo_de(1.6))
+	_ok(m._cinematica.en_curso(), "sigue a los 1,6 s")
 	await _esperar(_tiempo_de(0.4))
-	_ok(m._cinematica.en_curso(), "sigue a los 0,4 s")
-	await _esperar(_tiempo_de(0.75))
-	_ok(not m._cinematica.en_curso(), "en el desfile dura menos de 1,2 s")
+	_ok(not m._cinematica.en_curso(), "en el desfile dura 2 s")
 
 
 ## Varias entradas la saltan: una tecla, un botón de mando, un toque.
@@ -132,6 +138,16 @@ func _saltos() -> void:
 		var evento: InputEvent = caso[1]
 		(caso[2] as Callable).call(evento)
 		Input.parse_input_event(evento)
+		await _esperar(2)
+		_ok(m._cinematica.en_curso(), "recién empezada, el " + caso[0] + " no la salta: que se vea")
+		await _esperar(_tiempo_de(1.4))
+		var andar := InputEventKey.new()
+		andar.keycode = KEY_W
+		andar.pressed = true
+		Input.parse_input_event(andar)
+		await _esperar(2)
+		_ok(m._cinematica.en_curso(), "y las teclas de moverse, nunca")
+		Input.parse_input_event(evento.duplicate())
 		await _esperar(2)
 		_ok(not m._cinematica.en_curso(), "el " + caso[0] + " la salta")
 
@@ -195,7 +211,7 @@ func _camara_lenta() -> void:
 	m._jugo.camara_lenta(10.0, 0.05)
 	await _esperar(3)
 	_ok(m._cinematica.en_curso() and Engine.time_scale < 0.5, "en curso, con el juego a cámara lenta")
-	await _esperar(_tiempo_de(1.6))
+	await _esperar(_tiempo_de(3.7))
 	_ok(not m._cinematica.en_curso(), "y acaba a su hora igual")
 	m._jugo.limpiar()
 

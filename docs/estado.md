@@ -34,7 +34,7 @@
 - **Tablón de tratos y encuentros raros** (`scripts/tratos_db.gd`, `scripts/tablon.gd`): en la primera sala de cada piso, seis mutaciones y cinco retos posibles. Los raros (el fantasma de tu última partida, el coleccionista, la noche de suerte) salen en un 7 % de los pisos. Nada de esto en el reto diario, el desfile ni la primera partida.
 - **Momentos grandes** (`Jugo.onda_color`, `lluvia_monedas`, `lluvia_cartas`): élite que cae, jefe a media vida (`Jefe.enfurecido`, que además borra sus balas), récord de combo y mano secreta.
 - **Música**: `piso4`, `jefe3` y `dueno` (solo para el Dueño), con sus capas.
-- `Red.VERSION` 2.8-2: el invitado recibe el parte del final y descubre las manos. Los encargos que miran contadores que solo lleva el anfitrión no le avanzan.
+- `Red.VERSION` 2.8-3: el invitado recibe el parte del final y descubre las manos. Los encargos que miran contadores que solo lleva el anfitrión no le avanzan.
 - Con el bot (60 partidas normales, antes y después) el piso medio pasa de 1,28 a 1,33: la dificultad no ha cambiado.
 - Prueba nueva: `prueba_novedades`.
 
@@ -42,6 +42,7 @@
 - **Cinco sitios** (`Sala.ESTILOS_PISO`, `scripts/decorado.gd`, `assets/pisos/`): Gran Salón, Acuario, Invernadero, Cámara del Oro y Sótano del Dueño. Suelo, pared, columnas y luz propios, más un decorado animado que no choca con nada. Los dibuja `tools/generar_pisos.py`. Con la sacudida suave o quitada, el decorado va despacio.
 - **Ascensor** (`scripts/ascensor.gd`): al empezar y al bajar de piso. Solo tapa: la partida no espera por él.
 - **Portada** (`scripts/portada.gd`): el casino de noche detrás del menú, con marquesina.
+- **Presentación de los jefes** (`scripts/cinematica_jefe.gd`, `assets/retratos/`): sus ojos, pantalla partida con el VS, su gesto y a pelear. 3,6 s (2 en el desfile). Retratos animados de 320x300 que dibuja `tools/generar_retratos.py`. Se salta con Intro, Espacio, Esc, A, Start o un toque, pero solo pasados 1,35 s. El jefe espera a que acabe y el invitado online la ve a la vez.
 - **Trampas** (`scripts/trampas.gd`): un guante blanco cambia dos cartas, sisa monedas, baja el Bote, sube un precio o cuela una oleada. Acción nueva `trampa` (T, B en el mando, botón táctil). Pillarla lo deshace y paga; acusar sin motivo cuesta 6. La primera de la partida es segura. No salen en el reto diario, el desfile ni el ensayo. Las lleva el anfitrión; el invitado ve el guante y acusa por la red.
 - **La última apuesta** (`scripts/ultima_apuesta.gd`): al caer, una vez por partida, a la carta más alta contra el Dueño. Tampoco sale en el reto diario, el desfile, el ensayo ni en línea.
 - Con `-s` las dos cosas arrancan apagadas, como la presentación de los jefes; el bot las enciende con `trampas=N` y `apuesta=1`.

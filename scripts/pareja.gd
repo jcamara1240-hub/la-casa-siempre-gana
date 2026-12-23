@@ -49,6 +49,7 @@ const DUENO := 15  # [_, [ids de frases del Dueño]]
 const TRAMPA := 17  # [_, tipo, dónde, si entra por arriba]: el guante de la casa
 const SELLO := 18  # [_, texto, si la han pillado]
 const ASCENSOR := 19  # [_, piso]
+const PRESENTA := 20  # [_, jefe ("" al acabar), si es el desfile]
 const MANO := 16  # [_, id de una mano secreta]: el invitado también la descubre
 
 ## Lo que puede llegar en cada efecto del jugo (Jugo.REENVIABLES), argumento a argumento: su
@@ -997,6 +998,9 @@ func _aplicar_evento(ev: Variant) -> void:
 		SELLO:
 			if ev.size() >= 3 and ev[1] is String and ev[2] is bool:
 				p._trampas.sellar(ev[1].left(48), ev[2])
+		PRESENTA:
+			if ev.size() >= 3 and ev[1] is String and ev[2] is bool:
+				p.presentar_espejo(ev[1], ev[2])
 		ASCENSOR:
 			if ev.size() >= 2 and ev[1] is int:
 				var piso := clampi(ev[1], 1, 999)

@@ -89,6 +89,11 @@ func preparar(multiplicador: float) -> void:
 	add_child(_letrero)
 
 
+## Se queda sin aparecer (ni ataca ni se le da) estos segundos más: lo que dura su presentación.
+func esperar(segundos: float) -> void:
+	_nacer = NACER_JEFE + segundos
+
+
 func _configurar() -> void:
 	pass
 

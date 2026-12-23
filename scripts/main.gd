@@ -1246,10 +1246,16 @@ func _empezar_jefe() -> void:
 	# El cartel con el nombre, el cine y la música se ponen cuando acaba (o cuando se salta).
 	if Juego.cinematica_jefe and _cinematica != null and tex_jefe != null:
 		var dur: float = CinematicaJefe.DURACION_DESFILE if Juego.desfile else CinematicaJefe.DURACION
-		_cinematica.lanzar(id_jefe, tex_jefe, hf_jefe, dur)
+		var quienes: Array = [Juego.personaje, Juego.personaje2] if Juego.coop else [Juego.personaje]
+		jefe.esperar(dur)  # que no empiece a disparar mientras se le presenta
+		_cinematica.lanzar(id_jefe, tex_jefe, hf_jefe, dur, quienes)
+		Pareja.evento([Pareja.PRESENTA, id_jefe, Juego.desfile])
 		var esta := _peleas_jefe
 		if _cinematica.en_curso():
 			await _cinematica.terminada
+		Pareja.evento([Pareja.PRESENTA, "", false])  # el invitado la acaba a la vez
+		if is_instance_valid(jefe):
+			jefe.esperar(0.0)
 		if not en_combate or esta != _peleas_jefe:
 			# Mientras tanto se salió de la sala (el final del juego, el menú) o empezó otra pelea.
 			return
@@ -1263,6 +1269,15 @@ func _empezar_jefe() -> void:
 	Sonido.tocar("jefe_aparece")
 	Sonido.musica("jefe")
 	_arrancar_filas()
+
+
+## El invitado online ve la misma presentación, y se le acaba cuando a quien lleva la partida.
+func presentar_espejo(id: String, desfile: bool) -> void:
+	_cinematica.saltar()
+	if CinematicaJefe.ESTILOS.has(id):
+		_cinematica.lanzar(id, load("res://assets/retratos/%s.png" % id), 1,
+				CinematicaJefe.DURACION_DESFILE if desfile else CinematicaJefe.DURACION, [Juego.personaje,
+						Juego.personaje2])
 
 
 func _terminar_combate() -> void:

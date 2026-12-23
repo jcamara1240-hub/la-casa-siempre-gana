@@ -141,7 +141,7 @@ solo aspecto. Nada de la partida espera a que acabe una animación.
 ya en la horda. Luego:
 
 1. Si la presentación está activada (`Juego.cinematica_jefe`) y el jefe tiene sprite, lanza
-   `CinematicaJefe` y espera su señal `terminada`. Dura 1,5 s (1 s en el desfile), corre con su
+   `CinematicaJefe` y espera su señal `terminada`. Dura 3,6 s (2 s en el desfile), corre con su
    propio reloj (ni la pausa ni la cámara lenta la alargan) y cualquier tecla, botón o toque la
    salta. Pausar también la salta.
 2. Si mientras tanto se ha dejado de luchar (se fue al menú, acabó la partida) o ha empezado otra
