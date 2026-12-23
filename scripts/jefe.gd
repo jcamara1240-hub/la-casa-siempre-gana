@@ -2,6 +2,9 @@ class_name Jefe
 extends Enemigo
 ## Lo común a todos los jefes. Cada uno concreto vive en scripts/jefes/.
 
+## Ha bajado de media vida (una vez por pelea).
+signal enfurecido
+
 const NACER_JEFE := 0.6  # antes 0,8
 # Ritmo de los jefes: todo su comportamiento corre más deprisa (y más aún enfadados).
 # Encima va el ritmo propio de cada jefe al enfadarse (x1,25-1,4).
@@ -30,6 +33,7 @@ var vida_base := 300.0
 
 var _letrero: Label
 var _letrero_pareja: Label
+var _enfurecido := false
 var _furia_pareja := false
 var _reloj_pareja := PAREJA_ATAQUE_SEG
 var _turno_pareja := 0
@@ -104,6 +108,9 @@ func actualizar(delta: float, horda: Horda) -> void:
 		_nacer -= delta
 		modulate.a = 1.0 - clampf(_nacer / NACER_JEFE, 0.0, 1.0) * 0.8
 		return
+	if not _enfurecido and not muerto and enfadado():
+		_enfurecido = true
+		enfurecido.emit()
 	_tick_estados(delta, horda)
 	_tick_aplaste(delta)
 	if _aturdido_t > 0.0:

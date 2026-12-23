@@ -175,6 +175,7 @@ func recibir_golpe(cantidad := 1, causa: Dictionary = {}) -> void:
 	# En el modo infinito, cada cuatro pisos extra los golpes quitan un corazón más.
 	# Hardcore: desde el piso 3 cada golpe se lleva un corazón entero.
 	Juego.ultima_causa = causa.duplicate()
+	Juego.anotar_golpe(causa)
 	Juego.herir(cantidad + Juego.pisos_extra() / 4
 			+ (1 if Juego.piso >= GOLPE_DOBLE_PISO and Juego.stat("chaleco", indice) <= 0.0 else 0), indice)
 	# El Espejo de Mano: el golpe te lo llevas, pero la sala se queda sin balas.

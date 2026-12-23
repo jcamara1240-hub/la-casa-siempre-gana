@@ -47,6 +47,15 @@ static var calor_pj: Dictionary = {}  # personaje -> calor más alto con el que 
 static var desfile_pj: Dictionary = {}  # personaje -> su mejor desfile de jefes (Juego.resumen_desfile)
 static var dorso := 0  # el dorso elegido (0: el de siempre)
 static var traje_pj: Dictionary = {}  # personaje -> true si lleva el traje de gala
+# Los encargos de la casa (EncargosDB): los tres en marcha, los puntos hacia el nivel siguiente,
+# el nivel de cliente y lo que abre el nivel siguiente ({"tipo": carta/objeto/titulo, "id"}).
+static var encargos: Array = []
+static var puntos_cliente := 0
+static var nivel_cliente := 0
+static var premio: Dictionary = {}
+static var mejor_partida: Dictionary = {}  # la que más lejos ha llegado: {"piso", "salas", "tiempo", "dano", "gano"}
+static var ultima_fila: Array = []  # las cartas con las que acabó la última partida, y con quién
+static var ultimo_personaje := ""
 
 
 static func cargar() -> void:
@@ -82,6 +91,13 @@ static func cargar() -> void:
 	dorso = cfg.get_value("progreso", "dorso", 0)
 	traje_pj = cfg.get_value("progreso", "traje_pj", {})
 	desfile_pj = cfg.get_value("progreso", "desfile_pj", {})
+	encargos = cfg.get_value("progreso", "encargos", [])
+	puntos_cliente = cfg.get_value("progreso", "puntos_cliente", 0)
+	nivel_cliente = cfg.get_value("progreso", "nivel_cliente", 0)
+	premio = cfg.get_value("progreso", "premio", {})
+	mejor_partida = cfg.get_value("progreso", "mejor_partida", {})
+	ultima_fila = cfg.get_value("progreso", "ultima_fila", [])
+	ultimo_personaje = cfg.get_value("progreso", "ultimo_personaje", "")
 	if not cfg.has_section_key("progreso", "mesa_max_pj"):
 		migrar_mesas()
 
@@ -132,6 +148,13 @@ static func guardar() -> void:
 	cfg.set_value("progreso", "desfile_pj", desfile_pj)
 	cfg.set_value("progreso", "dorso", dorso)
 	cfg.set_value("progreso", "traje_pj", traje_pj)
+	cfg.set_value("progreso", "encargos", encargos)
+	cfg.set_value("progreso", "puntos_cliente", puntos_cliente)
+	cfg.set_value("progreso", "nivel_cliente", nivel_cliente)
+	cfg.set_value("progreso", "premio", premio)
+	cfg.set_value("progreso", "mejor_partida", mejor_partida)
+	cfg.set_value("progreso", "ultima_fila", ultima_fila)
+	cfg.set_value("progreso", "ultimo_personaje", ultimo_personaje)
 	cfg.save(RUTA)
 
 
@@ -438,3 +461,96 @@ static func _abrir_personaje(id: String, nuevo: Array) -> void:
 	if not personajes.has(id):
 		personajes.append(id)
 		nuevo.append({"tipo": "personaje", "id": id})
+
+
+# ---------------------------------------------------------------- encargos y nivel de cliente
+## Siempre hay tres encargos en marcha y un premio a la vista: rellena lo que falte.
+static func preparar_encargos() -> void:
+	var azar := RandomNumberGenerator.new()
+	azar.randomize()
+	# Lo que ya no exista (una versión anterior) se cambia por otro.
+	encargos = encargos.filter(func(e): return EncargosDB.ENCARGOS.has(e.get("id", "")))
+	while encargos.size() < EncargosDB.ACTIVOS:
+		var ya: Array = encargos.map(func(e): return e.id)
+		encargos.append(EncargosDB.nuevo(ya, contadores, nivel_cliente, azar))
+	if not _premio_vale():
+		premio = _elegir_premio(azar)
+
+
+## Los que se han cumplido: suman sus puntos y dejan sitio a otros. Devuelve los cumplidos.
+static func cobrar_encargos() -> Array:
+	preparar_encargos()
+	var hechos: Array = encargos.filter(func(e): return EncargosDB.cumplido(e, contadores))
+	if hechos.is_empty():
+		return []
+	for e in hechos:
+		puntos_cliente += int(e.puntos)
+	var azar := RandomNumberGenerator.new()
+	azar.randomize()
+	for i in encargos.size():
+		if hechos.has(encargos[i]):
+			# El que entra no repite ni los que siguen ni el que se acaba de cumplir.
+			encargos[i] = EncargosDB.nuevo(encargos.map(func(e): return e.id), contadores, nivel_cliente, azar)
+	guardar()
+	return hechos
+
+
+## Los niveles de cliente que dan los puntos que hay: abre el premio de cada uno y elige el siguiente.
+static func cobrar_premios() -> Array:
+	var dados: Array = []
+	var azar := RandomNumberGenerator.new()
+	azar.randomize()
+	while puntos_cliente >= EncargosDB.coste(nivel_cliente):
+		puntos_cliente -= EncargosDB.coste(nivel_cliente)
+		nivel_cliente += 1
+		if not _premio_vale():
+			premio = _elegir_premio(azar)
+		match String(premio.tipo):
+			"carta": cartas_extra.append(premio.id)
+			"objeto": objetos_extra.append(premio.id)
+		dados.append(premio)
+		premio = _elegir_premio(azar)
+	if not dados.is_empty():
+		guardar()
+	return dados
+
+
+## El premio anunciado puede haberlo abierto un jefe mientras tanto.
+static func _premio_vale() -> bool:
+	match String(premio.get("tipo", "")):
+		"carta": return CartasDB.CARTAS.has(premio.id) and not carta_libre(premio.id)
+		"objeto": return ObjetosDB.OBJETOS.has(premio.id) and not objeto_libre(premio.id)
+		"titulo": return cartas_libres() >= CartasDB.baraja().size() and objetos_libres() >= ObjetosDB.OBJETOS.size()
+	return false
+
+
+## Una carta y un objeto por turnos, mientras quede algo cerrado; después, solo la categoría.
+static func _elegir_premio(azar: RandomNumberGenerator) -> Dictionary:
+	var cartas: Array = CartasDB.baraja().filter(func(id): return not carta_libre(id))
+	var objetos: Array = ObjetosDB.OBJETOS.keys().filter(func(id): return not objeto_libre(id))
+	if not cartas.is_empty() and (nivel_cliente % 2 == 0 or objetos.is_empty()):
+		return {"tipo": "carta", "id": cartas[azar.randi() % cartas.size()]}
+	if not objetos.is_empty():
+		return {"tipo": "objeto", "id": objetos[azar.randi() % objetos.size()]}
+	return {"tipo": "titulo", "id": ""}
+
+
+# ---------------------------------------------------------------- la mejor partida
+## Anota cómo ha acabado una partida. Devuelve la mejor que había ANTES, para compararlas.
+static func registrar_partida(resumen: Dictionary) -> Dictionary:
+	var antes := mejor_partida
+	if mas_lejos(resumen, antes):
+		mejor_partida = resumen.duplicate()
+	guardar()
+	return antes
+
+
+## Una partida llega más lejos que otra si gana, si limpia más salas o, a igualdad, si tarda menos.
+static func mas_lejos(a: Dictionary, b: Dictionary) -> bool:
+	if b.is_empty():
+		return true
+	if bool(a.gano) != bool(b.gano):
+		return bool(a.gano)
+	if int(a.salas) != int(b.salas):
+		return int(a.salas) > int(b.salas)
+	return int(a.tiempo) < int(b.tiempo) if bool(a.gano) else int(a.dano) > int(b.dano)

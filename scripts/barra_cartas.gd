@@ -70,6 +70,7 @@ var _hueco_tex: Texture2D = load("res://assets/cartas/_hueco.png")
 var _cerrada_tex: Texture2D = load("res://assets/cartas/_cerrada.png")
 var _rebote: Array = []
 var _sin_efecto: Array = []
+var _en_mano: Array = []  # las ranuras que forman ahora una mano secreta: llevan un filo dorado
 var _mult_ahora: Array = []  # lo que multiplica ahora mismo cada carta ("x1.75"), o "" si no multiplica
 var _mult_cambio: Array = []  # 1 justo cuando su multiplicador cambia; se apaga solo
 var _arrastrando := -1
@@ -152,6 +153,7 @@ func _marcar_sin_efecto() -> void:
 	var plan := Combo.resolver(_fila_visible(), Juego.contexto_combo(false, indice))
 	_sin_efecto.resize(Juego.RANURAS_MAX)
 	_sin_efecto.fill(false)
+	_en_mano.resize(Juego.RANURAS_MAX)
 	if _mult_ahora.size() != Juego.RANURAS_MAX:
 		_mult_ahora.resize(Juego.RANURAS_MAX)
 		_mult_ahora.fill("")
@@ -159,7 +161,12 @@ func _marcar_sin_efecto() -> void:
 		_mult_cambio.fill(0.0)
 	var antes := _mult_ahora.duplicate()
 	_mult_ahora.fill("")
+	_en_mano.fill(false)
 	for paso in plan.pasos:
+		if paso.has("mano"):
+			for carta in ManosDB.MANOS[paso.mano].cartas:
+				_en_mano[_fila_visible().find(carta)] = true
+			continue
 		_sin_efecto[paso.ranura] = paso.sin_efecto
 		# Racha, Hucha, Fiebre, Mesa Llena...: su multiplicador sube y baja, y se enseña.
 		if paso.tipo == CartasDB.Tipo.MULTIPLICADOR:
@@ -505,6 +512,8 @@ func _draw() -> void:
 			draw_rect(carta.grow(1.0), Color(COLOR_ORO, 0.55 * rebote))
 		var tinte := Color(0.5, 0.5, 0.55) if (_sin_efecto[i] or gris) else Color.WHITE
 		draw_texture(_textura(id), carta.position, tinte)
+		if _en_mano[i] and not gris:
+			draw_rect(carta.grow(1.0), Color(COLOR_ORO, 0.65 + 0.35 * sin(_t * 5.0 + i)), false, 1.0)
 		_dibujar_multiplicador(i, carta)
 		if rebote > 0.0:
 			_dibujar_disparo(carta, rebote)

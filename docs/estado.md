@@ -26,6 +26,18 @@
 - El bot en cooperativo (`coop=1`) tarda unos minutos por partida y solo escribe al final; `traza=1` enseña por dónde va.
 - Bot en solitario gana una partida completa en modo invencible.
 
+## Qué trae la 2.8 (rama `mejoras`, sobre la de teclas y música)
+- **El ensayo** (`scripts/ensayo.gd`): la primera vez que se pulsa JUGAR, ocho pasos en una sala aparte (moverse, atacar, rodar, mejorar, multiplicar, pelear, órdago). `Juego.ensayo` hace que no cuente ni se guarde; al salir se devuelven los contadores. Esc lo salta. Después está en Opciones → Controles.
+- **Manos secretas** (`scripts/manos_db.gd`): diez combinaciones de dos o tres cartas. `Combo.resolver` las aplica al final como un paso más (`"mano"`), así que el desglose sigue cuadrando. Lo descubierto va en `Progreso.vistos.manos` y sale en la colección, pestaña MANOS. Al elegir carta, la que completa una brilla.
+- **El parte del final** (`scripts/pantalla.gd`, `scripts/consejos.gd`): daño real por carta (`Juego.anotar_dano`, desde `Ataques.golpear` y las quemaduras), quién te ha ganado, comparación con la mejor partida y un consejo según lo que ha pasado. F guarda una foto en Imágenes.
+- **Encargos y nivel de cliente** (`scripts/encargos_db.gd`, `Progreso`): tres en marcha, a la vista en el menú y en el final. Miran `Progreso.contadores` y apuntan lo que llevaba al empezar. Cada nivel abre una carta o un objeto que se ve de antemano.
+- **Tablón de tratos y encuentros raros** (`scripts/tratos_db.gd`, `scripts/tablon.gd`): en la primera sala de cada piso, seis mutaciones y cinco retos posibles. Los raros (el fantasma de tu última partida, el coleccionista, la noche de suerte) salen en un 7 % de los pisos. Nada de esto en el reto diario, el desfile ni la primera partida.
+- **Momentos grandes** (`Jugo.onda_color`, `lluvia_monedas`, `lluvia_cartas`): élite que cae, jefe a media vida (`Jefe.enfurecido`, que además borra sus balas), récord de combo y mano secreta.
+- **Música**: `piso4`, `jefe3` y `dueno` (solo para el Dueño), con sus capas.
+- `Red.VERSION` 2.8-1: el invitado recibe el parte del final y descubre las manos. Los encargos que miran contadores que solo lleva el anfitrión no le avanzan.
+- Con el bot (60 partidas normales, antes y después) el piso medio pasa de 1,28 a 1,33: la dificultad no ha cambiado.
+- Prueba nueva: `prueba_novedades`.
+
 ## Lo que falta
 Mejoras pedidas pero sin empezar (se lanzaron agentes y el límite de uso los cortó nada más arrancar; tenían 0-6 líneas cada uno). Al retomar, el plan está en los prompts de los agentes dentro de este documento:
 

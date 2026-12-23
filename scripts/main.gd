@@ -86,6 +86,10 @@ const CATALOGO := [
 	["botones", 4, 2, 0, 10.0],
 ]
 const PRECIO_CORAZON := 18
+## Un récord de combo se celebra si supera al anterior por esto, llega al mínimo y no acaba de haber otro.
+const RECORD_SALTO := 1.35
+const RECORD_MINIMO := 60.0
+const RECORD_ESPERA := 12.0
 const FUNDIDO_IDA := 0.05  # s: el fundido a negro al cruzar una puerta
 const PRECIO_RANURA := 25
 const MAX_ENEMIGOS := 105  # antes 90; los que esperan a nacer también cuentan
@@ -183,6 +187,9 @@ var _hint_mesa := ""
 var _panel_apuestas: PanelApuestas
 var _hint_maquina := ""
 var _cinematica: CinematicaJefe
+var _tablon: Tablon  # los tratos del piso y los encuentros raros
+var _ensayo: Ensayo  # la sala donde se aprende a jugar
+var _record_t := 0.0  # lo que falta para que otro récord de combo pueda volver a celebrarse
 var _peleas_jefe := 0  # cuenta las peleas de jefe: la que espera a su presentación sabe si sigue siendo ella
 
 @onready var _mundo: Node2D = $Mundo
@@ -276,7 +283,7 @@ func _crear_pantallas_extra() -> void:
 	for pantalla in [_epilogo, _tactiles, _panel, _seleccion, _coleccion, _logros, _reto, _sala_online]:
 		$UI.add_child(pantalla)
 	$UI.move_child(_tactiles, _menu.get_index())
-	_menu.jugar.connect(_seleccion.abrir)
+	_menu.jugar.connect(_al_pulsar_jugar)
 	_menu.ver_coleccion.connect(_coleccion.abrir)
 	_seleccion.elegido.connect(_al_elegir_personaje)
 	_seleccion.atras.connect(_al_volver_de_seleccion)
@@ -297,6 +304,19 @@ func _crear_pantallas_extra() -> void:
 	_panel_apuestas.cerrado.connect(_al_cerrar_apuestas)
 	_panel_apuestas.jugada.connect(_guardar_punto)
 	_crear_letrero_coop()
+	_tablon = Tablon.new()
+	_tablon.p = self
+	_tablon.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(_tablon)
+	_ensayo = Ensayo.new()
+	_ensayo.p = self
+	$UI.add_child(_ensayo)
+	$UI.move_child(_ensayo, _menu.get_index())
+	_ensayo.terminado.connect(_al_terminar_ensayo)
+	_menu.ensayar.connect(empezar_ensayo)
+	Juego.mano_secreta.connect(_al_sacar_mano)
+	Juego.encargo_cumplido.connect(func(texto: String) -> void: _hud.avisar_encargo(texto))
+	Juego.premio_de_cliente.connect(func(premio: Dictionary) -> void: _hud.avisar_premio(premio))
 
 
 ## La sensación de cada golpe y las mecánicas nuevas (voltereta, órdago, mesas, fiebre).
@@ -508,8 +528,8 @@ func _seguir_continuar(datos: Dictionary, reto_caducado: bool) -> void:
 
 
 func _guardar_punto() -> void:
-	if Red.espejo:
-		return  # la partida es del anfitrión: el invitado no guarda nada
+	if Red.espejo or Juego.ensayo:
+		return  # la partida es del anfitrión: el invitado no guarda nada (y el ensayo no es una partida)
 	Guardado.guardar({"juego": Juego.volcar(), "salas": salas, "salas_limpiadas": _salas_limpiadas,
 		"prob_carta": _prob_carta, "pos": actual.pos})
 
@@ -593,6 +613,7 @@ func _generar_piso() -> void:
 	_quitar_tienda_si_extremo()
 	_quitar_apuestas_si_extremo()
 	_repartir_eventos()
+	_tablon.al_generar_piso(salas)
 	_hud.salas = salas
 	_pintar_piso()
 	entrar_sala(GeneradorMazmorra.INICIO, Vector2i.ZERO)
@@ -632,7 +653,7 @@ func _repartir_eventos() -> void:
 			salas[c]["evento"] = tipos.pop_at(Juego.azar.randi() % tipos.size())
 
 
-func mostrar_cartel(titulo: String, subtitulo: String) -> void:
+func mostrar_cartel(titulo: String, subtitulo: String, segundos := 1.3) -> void:
 	Pareja.evento([Pareja.CARTEL, titulo, subtitulo])
 	_cartel.text = titulo
 	_cartel_sub.text = subtitulo
@@ -641,7 +662,7 @@ func mostrar_cartel(titulo: String, subtitulo: String) -> void:
 	_cartel.modulate.a = 1.0
 	_cartel_sub.modulate.a = 1.0
 	_cartel_tween = create_tween()
-	_cartel_tween.tween_interval(1.3)  # antes 1,8 s: que no tape la pelea
+	_cartel_tween.tween_interval(segundos)  # de normal 1,3 s: que no tape la pelea
 	_cartel_tween.tween_property(_cartel, "modulate:a", 0.0, 0.3)
 	_cartel_tween.parallel().tween_property(_cartel_sub, "modulate:a", 0.0, 0.3)
 
@@ -654,6 +675,7 @@ func entrar_sala(c: Vector2i, venimos: Vector2i) -> void:
 	_horda.limpiar()
 	_ataques.limpiar()
 	_jugo.limpiar()
+	_tablon.limpiar()
 	_por_nacer.clear()
 	_propina_t = 0.0
 	_crono.visible = false
@@ -698,6 +720,7 @@ func entrar_sala(c: Vector2i, venimos: Vector2i) -> void:
 		TIPO.INICIO:
 			if Juego.desfile:
 				_crear_antesala()
+			_tablon.crear()
 		TIPO.TESORO:
 			_crear_cofre()
 			_crear_premio_tesoro()
@@ -743,6 +766,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_mirar_puertas()
 	_cadena_t -= delta
+	_record_t -= delta
 	if _limite_avisado and not Juego.al_limite():
 		_limite_avisado = false
 	_actualizar_hint_tienda()
@@ -760,7 +784,12 @@ func _empezar_combate() -> void:
 	var rng := Juego.azar_para(int(actual.semilla), "oleadas")
 	_plan = Director.aplicar_contrato(Director.plan_sala(rng, _salas_limpiadas, Juego.piso, Juego.presion_sala()),
 			Juego.contrato)
+	_plan = TratosDB.aplicar(_plan, Juego.trato)
 	_oleadas = _planificar_oleadas(rng)
+	if actual.get("raro", "") == "oro":
+		_oleadas = Tablon.oleadas_de_oro()
+		_elites = []
+		_plan.regla = ""
 	_oleadas_total = _oleadas.size()
 	_oleada_base = 0
 	_sala_bajas = 0
@@ -773,6 +802,10 @@ func _empezar_combate() -> void:
 	if _plan.regla != "":
 		var regla: Dictionary = Director.REGLAS[_plan.regla]
 		mostrar_cartel(Idioma.t(regla.nombre), Idioma.t(regla.desc))
+	elif actual.get("raro", "") == "oro":
+		mostrar_cartel(Idioma.t("NOCHE DE SUERTE"), Idioma.t("SOLO FICHAS DE ORO. ¡QUE NO SE ESCAPEN!"))
+		_jugo.destello(Color(1, 0.85, 0.4, 0.35), 0.4)
+		Sonido.tocar("premio_gordo")
 	_oleada_t = PRIMERA_OLEADA
 	_sala_t = 0.0
 	_cierre_t = 0.0
@@ -915,6 +948,9 @@ func _nacer_pendientes(delta: float) -> void:
 			if int(pendiente[4]) > 0:
 				e.hacer_rango(int(pendiente[4]), pendiente[5])
 				e.golpes_al_nacer = _golpes_sala
+			if _plan.has("talla"):  # gente grande u hormiguero: el trato de este piso
+				e.scale *= float(_plan.talla)
+				e.radio *= float(_plan.talla)
 		i -= 1
 
 
@@ -1096,6 +1132,7 @@ func _empezar_jefe() -> void:
 	# El jefe entra en la horda ya, para que todo lo demás pueda contar con él (incluidas
 	# las pruebas); la pelea no empieza hasta que terminen la cinemática y el flujo de cine.
 	_horda.anadir_jefe(jefe)
+	jefe.enfurecido.connect(_al_enfadarse_jefe.bind(jefe))
 	# Datos que se usan después del await: si el jefe muere mientras tanto, se habrá liberado.
 	var nombre_jefe: String = jefe.nombre
 	var pos_jefe: Vector2 = jefe.position
@@ -1150,6 +1187,15 @@ func _terminar_combate() -> void:
 	if _sin_golpes:
 		Juego.racha += 1
 		Juego.estado_cambiado.emit()
+	if actual.tipo != TIPO.APUESTAS:
+		Juego.salas_total += 1
+		Progreso.sumar("salas", 1)
+		if _sin_golpes:
+			Progreso.sumar("salas_limpias", 1)
+		if actual.tipo == TIPO.JEFE:
+			Progreso.sumar("jefes", 1)
+		_tablon.al_limpiar(actual.tipo == TIPO.JEFE)
+	Juego.revisar_encargos()
 	Juego.revisar_logros()
 	Progreso.guardar()
 	for i in _indices_botin():
@@ -1184,6 +1230,7 @@ func _terminar_combate() -> void:
 
 func _al_morir_enemigo(posicion: Vector2, oro_prob: float, tipo: String, monedas: int, elite := false) -> void:
 	Progreso.sumar("enemigos", 1)
+	_tablon.al_morir(posicion, tipo)
 	if tipo != "jefe":
 		_sala_bajas += 1
 	if elite:
@@ -1225,8 +1272,13 @@ func _al_morir_enemigo(posicion: Vector2, oro_prob: float, tipo: String, monedas
 			1.6 if tipo == "jefe" else 1.0)
 	# Las bajas normales no paran nada; los gordos, un pelín; los élite, un remate.
 	if elite:
-		_jugo.parar(0.035)
-		sacudir(3.0)
+		_jugo.parar(0.05, true)
+		_jugo.camara_lenta(0.28, 0.4)
+		_jugo.onda_color(posicion, 70.0, COLOR_CRITICO)
+		_jugo.lluvia_monedas(posicion)
+		_jugo.texto(posicion + Vector2(0, -20), Idioma.t("¡ÉLITE FUERA!"), COLOR_CRITICO, true)
+		Sonido.tocar("impacto_fuerte", 0.7)
+		sacudir(5.0)
 	elif ENEMIGOS_GORDOS.has(tipo):
 		_jugo.parar(0.02)
 		sacudir(2.0)
@@ -1239,6 +1291,7 @@ func _al_morir_enemigo(posicion: Vector2, oro_prob: float, tipo: String, monedas
 
 ## Un raro o un élite que cae: cuenta para los logros y el élite suelta su botín.
 func _al_morir_rango(e: Enemigo) -> void:
+	Progreso.sumar("rangos", 1)
 	if e.rango == Enemigo.Rango.RARO:
 		Progreso.sumar("raros", 1)
 		return
@@ -1376,6 +1429,7 @@ func _al_golpear_jugador(quien: Node2D = null) -> void:
 	if actual.get("tipo") == TIPO.APUESTAS:
 		Juego.ultima_causa["apuestas"] = true
 	_perder_bote(quien)
+	_tablon.al_golpear(quien.indice if Juego.coop else 0)
 	_sin_golpes = false  # cooperativo: los logros "sin que te toquen" son de equipo
 	_golpes_sala += 1
 	Juego.golpes += 1
@@ -1650,13 +1704,34 @@ func _premio_de(i: int) -> String:
 
 
 func _crear_evento() -> void:
+	if PanelEvento.APARTE.has(actual.evento):
+		_crear_raro(String(actual.evento))
+		return
 	var r := _crear_recogible(Recogible.Clase.EVENTO, "res://assets/personajes/npc.png", Sala.CENTRO)
 	r.hframes = 6
 	r.frame = PanelEvento.TIPOS.find(actual.evento)
 	r.scale = Vector2(2, 2)
 
 
+## El fantasma es tu personaje de la última partida, translúcido; el coleccionista tiene su dibujo.
+func _crear_raro(cual: String) -> void:
+	var r := _crear_recogible(Recogible.Clase.EVENTO, "res://assets/personajes/coleccionista.png", Sala.CENTRO)
+	r.scale = Vector2(2, 2)
+	if cual == "fantasma":
+		r.texture = PersonajesDB.textura(Progreso.ultimo_personaje if Progreso.ultimo_personaje != "" else "tahur")
+		r.hframes = r.texture.get_width() / 16
+		r.vframes = r.texture.get_height() / 16
+		r.modulate = Color(0.6, 0.85, 1.0, 0.55)
+	mostrar_cartel(Idioma.t("TU FANTASMA") if cual == "fantasma" else Idioma.t("EL COLECCIONISTA"),
+			Idioma.t("ESTO NO PASA TODAS LAS NOCHES"))
+	Sonido.tocar("transformacion", 0.7)
+
+
 func _al_cerrar_evento(carta: String) -> void:
+	if _panel._tipo == "tablon":
+		get_tree().paused = false
+		_guardar_punto()
+		return
 	actual[Juego.clave("evento_hecho")] = true  # el titular es quien lo abrió
 	get_tree().paused = false
 	if carta != "":
@@ -2079,6 +2154,9 @@ func algo_a_mano(quien: Node2D) -> bool:
 
 ## Esc no hace nada mientras eliges carta o estás en una pantalla de fin de partida.
 func quizas_pausar() -> void:
+	if Juego.ensayo:
+		_ensayo.saltar()
+		return
 	if get_tree().paused and not _pareja.pausa_prestada():
 		return
 	if _cinematica != null and _cinematica.en_curso():
@@ -2263,6 +2341,9 @@ func recogido(r: Recogible, quien: Node2D = null) -> void:
 					Juego.azar_para(int(actual.semilla), String(r.datos.get("etiqueta", "eleccion")) + _sufijo(i)), i),
 					Idioma.t("ELIGE UNA CARTA"))
 		Recogible.Clase.EVENTO:
+			if r.datos.has("tablon"):
+				_tablon.abrir(r, quien)
+				return
 			if actual.get(Juego.clave("evento_hecho", i), false) or _panel.visible:
 				return
 			_tomar_panel(quien)
@@ -2414,6 +2495,8 @@ func _acabar(gano: bool) -> void:
 	else:
 		Juego.novedades += Progreso.al_terminar_partida()
 	Juego.revisar_logros(gano and not Juego.desfile)  # los de ganar piden una partida de verdad
+	Juego.revisar_encargos()
+	_anotar_partida(gano)
 	if Juego.diario:
 		var resumen := Juego.resumen_reto(gano)
 		if Juego.reto_puntuable:
@@ -2427,6 +2510,108 @@ func _acabar(gano: bool) -> void:
 		_epilogo.mostrar(FrasesDB.ids_final())  # y al acabar, el marcador
 		return
 	_pantalla.mostrar_final(gano)
+
+
+## Para el parte del final y para el fantasma: cómo ha acabado y con qué cartas. El desfile y el modo
+## infinito llevan su propia marca: no se comparan con una partida normal.
+func _anotar_partida(gano: bool) -> void:
+	var resumen := Juego.resumen_partida(gano)
+	_pantalla.anterior = {}
+	if not Juego.desfile and not Juego.infinito:
+		_pantalla.anterior = Progreso.mejor_partida.duplicate()
+		Progreso.registrar_partida(resumen)
+	if not gano:
+		Progreso.ultima_fila = Juego.cartas.filter(func(id): return id != "")
+		Progreso.ultimo_personaje = Juego.personaje
+		Progreso.guardar()
+
+
+# ------------------------------------------------------------ el ensayo
+## JUGAR: la primera vez de la vida se pasa antes por el ensayo (se salta con Esc en cualquier momento).
+func _al_pulsar_jugar() -> void:
+	if Progreso.partidas == 0 and not Progreso.visto("ensayo", "hecho"):
+		empezar_ensayo()
+	else:
+		_seleccion.abrir()
+
+
+## Una sala aparte, con un personaje que no puede morir: no cuenta como partida ni se guarda, y si
+## había una partida a medias, sigue ahí.
+func empezar_ensayo() -> void:
+	_coop_cfg = {}
+	Juego.nueva_partida(0, "tahur", 0)
+	Juego.ensayo = true
+	_preparar_jugadores()
+	Sonido.musica("piso")
+	salas = GeneradorMazmorra.solo_jefe(Juego.azar, true)
+	_hud.salas = salas
+	_pintar_piso()
+	get_tree().paused = false
+	entrar_sala(GeneradorMazmorra.INICIO, Vector2i.ZERO)
+	_ensayo.empezar()
+
+
+func _al_terminar_ensayo() -> void:
+	jugador.invulnerable = false
+	_recoger_partida()
+	Juego.ensayo = false
+	if Progreso.ver("ensayo", "hecho"):
+		Progreso.guardar()
+	Sonido.musica("menu")
+	_seleccion.abrir()
+
+
+# ------------------------------------------------------------ los momentos grandes
+## Una mano secreta: la primera vez de la vida se para el mundo y se dice qué hace; las demás veces,
+## la primera de cada partida, un aviso más corto.
+func _al_sacar_mano(id: String, nueva: bool, i: int) -> void:
+	var quien: Node2D = jugadores[mini(i, jugadores.size() - 1)]
+	var color := Color.html(ManosDB.MANOS[id].color)
+	Pareja.evento([Pareja.MANO, id])
+	if not nueva:
+		_jugo.texto(quien.position + Vector2(0, -28), ManosDB.nombre(id).to_upper(), color, true)
+		_jugo.onda_color(quien.position, 60.0, color)
+		Sonido.tocar("mult", 1.5)
+		return
+	mostrar_cartel(ManosDB.nombre(id).to_upper(),
+			"%s  %s" % [Idioma.t("MANO SECRETA:"), ManosDB.descripcion(id).to_upper()], 2.6)
+	_jugo.cine(1.6, quien.position, 0.08)
+	_jugo.camara_lenta(1.1, 0.25)
+	_jugo.destello(Color(color, 0.4), 0.45)
+	for k in 3:
+		_jugo.onda_color(quien.position, 50.0 + 45.0 * k, color)
+	_jugo.lluvia_cartas(quien.position, color)
+	Sonido.tocar("transformacion")
+	Sonido.tocar("premio_gordo", 1.2)
+
+
+## El combo que ya se había visto, superado de largo: una vez cada bastante, para que siga siendo algo.
+func _al_empezar_ciclo(plan: Dictionary, i: int) -> void:
+	var antes := float(plan.get("antes", 0.0))
+	if _record_t > 0.0 or not en_combate or float(plan.total) < maxf(antes * RECORD_SALTO, RECORD_MINIMO):
+		return
+	_record_t = RECORD_ESPERA
+	var quien: Node2D = jugadores[mini(i, jugadores.size() - 1)]
+	_jugo.texto(quien.position + Vector2(0, -34), Idioma.t("¡RÉCORD! %d") % roundi(plan.total), COLOR_CRITICO, true)
+	_jugo.onda_color(quien.position, 80.0, COLOR_CRITICO)
+	_jugo.destello(Color(1, 0.85, 0.4, 0.22), 0.25)
+	_jugo.camara_lenta(0.3, 0.45)
+	sacudir(3.0)
+	Sonido.tocar("premio_gordo", 1.3, -5.0)
+
+
+## El jefe baja de media vida: se le ve enfadarse. Sus balas de antes desaparecen, para que el cambio
+## de ritmo empiece limpio.
+func _al_enfadarse_jefe(jefe: Jefe) -> void:
+	_ataques.borrar_balas_enemigas()
+	_jugo.cine(1.1, jefe.position, 0.1)
+	_jugo.camara_lenta(0.6, 0.3)
+	_jugo.destello(Color(0.84, 0.24, 0.31, 0.4), 0.35)
+	for k in 3:
+		_jugo.onda_color(jefe.position, 60.0 + 50.0 * k, COLOR_LIMITE)
+	_jugo.texto(jefe.position + Vector2(0, -44), Idioma.t("¡SE HA ENFADADO!"), COLOR_LIMITE, true)
+	sacudir(7.0)
+	Sonido.tocar("jefe_aparece", 1.25)
 
 
 # ------------------------------------------------------------ pistas de transformación
@@ -2627,6 +2812,8 @@ func _crear_segunda_fila() -> void:
 	_barra2.con_sonido = false
 	$UI.add_child(_barra2)
 	$UI.move_child(_barra2, _barra.get_index() + 1)
+	_motor.ciclo_empezado.connect(_al_empezar_ciclo.bind(0))
+	_motor2.ciclo_empezado.connect(_al_empezar_ciclo.bind(1))
 	_barra.conectar_motor(_motor)
 	_barra2.conectar_motor(_motor2)
 	for b in [_barra, _barra2]:

@@ -35,7 +35,7 @@ const CASQUILLO_CADA_MS := 40  # como mucho 25 casquillos por segundo
 ## jugo llama a las versiones con guion bajo, que no apuntan nada: así no sale nada dos veces.
 const REENVIABLES := [&"parar", &"sacudir", &"chispas", &"trozos", &"polvo", &"humo", &"cine", &"golpe_jugador",
 	&"camara_lenta", &"destello", &"al_disparar", &"al_impactar", &"al_explotar", &"aviso_nacimiento", &"roce",
-	&"remate", &"oleada", &"onda", &"numero_dano", &"texto"]
+	&"remate", &"oleada", &"onda", &"numero_dano", &"texto", &"onda_color", &"lluvia_monedas", &"lluvia_cartas"]
 
 var _mundo: Node2D
 var _jugador  # el de player.gd (sin tipo: no tiene class_name)
@@ -800,3 +800,42 @@ func polvo(pos: Vector2, cuantos: int, dir := Vector2.ZERO) -> void:
 func humo(pos: Vector2, cuantos: int, dispersion := 6.0) -> void:
 	Red.fx(&"humo", [pos, cuantos, dispersion])
 	_humo(pos, cuantos, dispersion)
+
+
+# ------------------------------------------------------------ los momentos grandes
+## Un anillo de color que se abre desde un punto: élites, manos secretas, récords, el jefe enfadado.
+func onda_color(pos: Vector2, radio: float, color: Color) -> void:
+	Red.fx(&"onda_color", [pos, radio, color])
+	_anillo(pos, radio, 0.45, Color(color, 0.9))
+	if _amb != null:
+		_amb.luz(pos, radio * 1.3, Color(color, 0.45), 0.4)
+
+
+## Unas monedas que saltan y caen: solo son dibujo (las de verdad las suelta main).
+func lluvia_monedas(pos: Vector2) -> void:
+	Red.fx(&"lluvia_monedas", [pos])
+	_saltan(pos, textura("res://assets/objetos/moneda.png"), 4, 12, 150.0, Color.WHITE)
+
+
+## Naipes que salen volando en todas direcciones: una mano secreta por primera vez.
+func lluvia_cartas(pos: Vector2, color: Color) -> void:
+	Red.fx(&"lluvia_cartas", [pos, color])
+	_saltan(pos, textura("res://assets/efectos/naipe_bala.png"), 1, 18, 210.0, Color.WHITE.lerp(color, 0.35))
+
+
+func _saltan(pos: Vector2, tex: Texture2D, cuadros: int, cuantas: int, fuerza: float, color: Color) -> void:
+	if tex == null or _aire == null:
+		return
+	for i in cuantas:
+		if _aire.particulas.size() >= TOPE_AIRE:
+			return
+		var p := _nueva(tex, cuadros, pos, randf_range(0.6, 1.0))
+		_cuadro_fijo(p, i % cuadros)
+		p.vel = Vector2.RIGHT.rotated(randf() * TAU) * fuerza * randf_range(0.3, 0.8)
+		p.vz = fuerza * randf_range(0.7, 1.3)
+		p.z = 4.0
+		p.cae = true
+		p.giro = randf_range(-14.0, 14.0)
+		p.color = color
+		p.desvanece = 0.3
+		_aire.particulas.append(p)

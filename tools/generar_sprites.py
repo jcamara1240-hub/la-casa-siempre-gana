@@ -2455,6 +2455,32 @@ def sala_apuestas():
     simbolos_tragaperras(); tragaperras_sala(); mesa_ruleta_sala()
 
 
+def tablon():
+    """El tablón de los tratos: corcho con marco de madera, tres papeles clavados y dos patas."""
+    img = lienzo(48, 40)
+    rect(img, 6, 30, 4, 9, "u"); rect(img, 38, 30, 4, 9, "u")
+    rect(img, 1, 2, 46, 29, "u"); rect(img, 1, 2, 46, 2, "t"); rect(img, 3, 5, 42, 23, "t")
+    for x, y, al, letra in ((6, 8, 16, "c"), (19, 7, 18, "c"), (33, 9, 15, "c")):
+        rect(img, x, y, 10, al, letra)
+        for k in range(3):
+            rect(img, x + 2, y + 5 + k * 3, 6 if k < 2 else 4, 1, "k")
+        rect(img, x + 4, y, 2, 2, "R")
+    rect(img, 21, 20, 6, 3, "r")  # el sello del que está en medio
+    guardar(contorno(img), "objetos/tablon.png")
+
+
+def coleccionista():
+    """El coleccionista: chistera alta, monóculo, abrigo largo y una carta dorada en la mano."""
+    img = lienzo(16, 24)
+    rect(img, 5, 1, 6, 5, "p"); rect(img, 3, 6, 10, 1, "p"); rect(img, 5, 4, 6, 1, "y")
+    rect(img, 5, 7, 6, 5, "s"); pon(img, 6, 9, "k"); pon(img, 9, 9, "y"); pon(img, 10, 9, "y"); pon(img, 9, 8, "y")
+    rect(img, 6, 11, 4, 1, "c")
+    rect(img, 3, 12, 10, 9, "p"); rect(img, 7, 12, 2, 6, "c"); rect(img, 7, 13, 2, 2, "R")
+    rect(img, 4, 21, 3, 2, "k"); rect(img, 9, 21, 3, 2, "k")
+    rect(img, 12, 13, 3, 5, "y"); pon(img, 13, 15, "R")
+    guardar(contorno(img), "personajes/coleccionista.png")
+
+
 def main():
     (SALIDA / "fuente").mkdir(parents=True, exist_ok=True)
     crear_fuente("pixel", 1)
@@ -2468,6 +2494,7 @@ def main():
     efectos_punchy(); objetos_punchy(); efectos_ronda2()
     sala_apuestas()
     bote()
+    tablon(); coleccionista()
 
 
 if __name__ == "__main__":

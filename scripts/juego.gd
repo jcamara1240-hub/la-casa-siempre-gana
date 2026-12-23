@@ -15,6 +15,11 @@ signal desatado_cambiado(activo: bool)
 signal a_un_paso(id: String)
 ## El Tahúr (ese jugador) tiene lista la mano doble.
 signal mano_lista(i: int)
+## Ha salido una mano secreta (ManosDB) por primera vez en la partida; "nueva": nunca la había sacado.
+signal mano_secreta(id: String, nueva: bool, i: int)
+## Un encargo de la casa cumplido (el texto), y un premio de cliente ({"tipo", "id"}).
+signal encargo_cumplido(texto: String)
+signal premio_de_cliente(premio: Dictionary)
 
 const VIDA_INICIAL := 8
 const SACUDIDA_SUAVE := 0.4  # lo que queda de temblores, empujones y zooms con la sacudida suave
@@ -94,7 +99,9 @@ const CAMPOS_PARTIDA := ["vida", "vida_max", "oro", "piso", "enemigos_eliminados
 	"mejor_combo", "oro_total", "ordagos", "presion", "fecha_reto", "reto_puntuable", "golpes", "contrato",
 	"coop", "personaje2", "vida2", "vida_max2",
 	"cartas2", "objetos2", "stats2", "oro2", "transformaciones2", "deudor", "bote",
-	"pagado", "mesas_volcadas", "golpes_piso", "desfile", "ronda"]
+	"pagado", "mesas_volcadas", "golpes_piso", "desfile", "ronda",
+	"dano_cartas", "dano_total", "mejor_fila", "salas_total", "volteretas", "ordagos_lanzados", "manos_partida",
+	"trato", "golpes_enemigos"]
 
 var vida := VIDA_INICIAL
 var vida_max := VIDA_INICIAL
@@ -152,6 +159,22 @@ var bajas_limpias: Array = [0, 0]
 var pagado := 0
 var mesas_volcadas := 0
 var golpes_piso := 0
+## Para el parte del final: el daño que ha hecho cada carta y el de todo, la fila del mejor combo,
+## las salas limpias de toda la partida, y lo que has rodado y lanzado.
+var dano_cartas: Dictionary = {}
+var dano_total := 0.0
+var mejor_fila: Array = []
+var salas_total := 0
+var volteretas := 0
+var ordagos_lanzados := 0
+## Cuántos golpes te ha dado cada cosa ("jefe:pez", "enemigo:sota", "bala").
+var golpes_enemigos: Dictionary = {}
+## Las manos secretas que ya han salido en esta partida.
+var manos_partida: Array = []
+## El trato firmado en el tablón de este piso (ver TratosDB), o vacío.
+var trato: Dictionary = {}
+## El ensayo: la sala donde se aprende a jugar. No cuenta para nada ni se guarda.
+var ensayo := false
 var fiebre := 0.0  # de 0 a 3: el nivel es la parte entera
 var ultima_voltereta := -100.0  # tiempo_partida de la última voltereta
 var desatado := false  # lo lee todo el mundo; solo lo cambia este archivo
@@ -310,6 +333,7 @@ func nueva_partida(semilla := 0, id_personaje := "", id_mesa := -1, modo_extremo
 	extremo = modo_extremo or modo_imposible
 	imposible = modo_imposible
 	infinito = false
+	ensayo = false
 	desfile = modo_desfile
 	ronda = 0 if desfile else 1
 	diario = reto_diario
@@ -355,6 +379,7 @@ func nueva_partida(semilla := 0, id_personaje := "", id_mesa := -1, modo_extremo
 	pagado = 0
 	mesas_volcadas = 0
 	golpes_piso = 0
+	_reiniciar_parte()
 	presion = Director.PRESION_INICIAL
 	progreso_sala = -1.0
 	balas_sala = 1.0
@@ -510,6 +535,7 @@ func restaurar(datos: Dictionary) -> void:
 	desfile = false
 	ronda = 1
 	bajas_limpias = [0, 0]
+	_reiniciar_parte()
 	contrato = []  # las guardadas antes del Contrato de la Casa no traen ninguno
 	_sin_coop()  # ni las de antes del cooperativo traen segundo jugador
 	_reiniciar_ritmo()
@@ -525,8 +551,105 @@ func restaurar(datos: Dictionary) -> void:
 	estado_cambiado.emit()
 
 
+# ---------------------------------------------------------------- el parte del final
+func _reiniciar_parte() -> void:
+	dano_cartas = {}
+	dano_total = 0.0
+	mejor_fila = []
+	salas_total = 0
+	volteretas = 0
+	ordagos_lanzados = 0
+	golpes_enemigos = {}
+	manos_partida = []
+	trato = {}
+
+
+## Daño que ha entrado de verdad (sin lo que sobra al rematar). carta: "" si no es de la fila.
+func anotar_dano(carta: String, cantidad: float) -> void:
+	if cantidad <= 0.0:
+		return
+	dano_total += cantidad
+	if carta != "":
+		dano_cartas[carta] = float(dano_cartas.get(carta, 0.0)) + cantidad
+
+
+func anotar_golpe(causa: Dictionary) -> void:
+	var quien := String(causa.get("tipo", "bala"))
+	if causa.has("id"):
+		quien += ":" + String(causa.id)
+	golpes_enemigos[quien] = int(golpes_enemigos.get(quien, 0)) + 1
+
+
+## Lo que se compara con la mejor partida.
+func resumen_partida(gano: bool) -> Dictionary:
+	return {"piso": piso, "salas": salas_total, "tiempo": int(tiempo_partida), "dano": roundi(dano_total), "gano": gano}
+
+
+## Lo del parte que el invitado de una partida online no puede saber: lo lleva la cuenta el anfitrión.
+func parte_para_invitado() -> Dictionary:
+	return {"dano_cartas": dano_cartas, "dano_total": dano_total, "mejor_fila": mejor_fila, "salas_total": salas_total,
+		"ultima_causa": ultima_causa, "golpes": golpes}
+
+
+## Llega de otro ordenador: solo se queda lo que es de su tipo y existe en el juego.
+func recibir_parte(datos: Dictionary) -> void:
+	_reiniciar_parte()
+	ultima_causa = {}
+	if datos.get("dano_cartas") is Dictionary:
+		for id in datos.dano_cartas:
+			if CartasDB.CARTAS.has(id) and datos.dano_cartas[id] is float:
+				dano_cartas[id] = clampf(datos.dano_cartas[id], 0.0, 1.0e9)
+	if datos.get("dano_total") is float:
+		dano_total = clampf(datos.dano_total, 0.0, 1.0e9)
+	if datos.get("mejor_fila") is Array:
+		mejor_fila = datos.mejor_fila.filter(func(id): return id is String and CartasDB.CARTAS.has(id))
+		mejor_fila = mejor_fila.slice(0, RANURAS_MAX)
+	if datos.get("salas_total") is int:
+		salas_total = clampi(datos.salas_total, 0, 9999)
+	if datos.get("golpes") is int:
+		golpes = clampi(datos.golpes, 0, 9999)
+	var causa: Variant = datos.get("ultima_causa")
+	if causa is Dictionary and causa.get("tipo") is String and causa.get("id", "") is String:
+		ultima_causa = {"tipo": causa.tipo, "id": causa.get("id", ""),
+			"rango": causa.rango if causa.get("rango") is int else 0}
+
+
+## Las cartas que más daño han hecho, de más a menos: [[id, daño], ...].
+func cartas_por_dano(cuantas: int) -> Array:
+	var lista: Array = dano_cartas.keys().filter(func(id): return CartasDB.CARTAS.has(id))
+	lista.sort_custom(func(a, b): return float(dano_cartas[a]) > float(dano_cartas[b]))
+	return lista.slice(0, cuantas).map(func(id): return [id, float(dano_cartas[id])])
+
+
+## Un ciclo ha formado esas manos secretas: avisa de las que salen por primera vez en la partida.
+func anotar_manos(ids: Array, i := 0) -> void:
+	for id in ids:
+		if manos_partida.has(id):
+			continue
+		manos_partida.append(id)
+		var nueva := Progreso.ver("manos", id)
+		Progreso.sumar("manos", 1)
+		if nueva:
+			Progreso.guardar()
+		mano_secreta.emit(id, nueva, i)
+
+
+## Los encargos de la casa que se han cumplido: se cobran, se avisa y entran otros.
+func revisar_encargos() -> void:
+	if ensayo:
+		return
+	for hecho in Progreso.cobrar_encargos():
+		encargo_cumplido.emit(EncargosDB.texto(hecho))
+	for premio in Progreso.cobrar_premios():
+		if premio.tipo != "titulo":
+			novedades.append(premio)
+		premio_de_cliente.emit(premio)
+
+
 # ---------------------------------------------------------------- logros
 func marcar_logro(id: String) -> void:
+	if ensayo:
+		return
 	if not Progreso.logros.has(id):
 		Progreso.logros.append(id)
 		Progreso.guardar()
@@ -776,6 +899,7 @@ func rodo_hace_poco(i := -1) -> bool:
 
 ## Anota la voltereta de ese jugador (sin decirlo, el J1).
 func marcar_voltereta(i := 0) -> void:
+	volteretas += 1
 	if _quien(i) == 1:
 		_ultima_voltereta2 = tiempo_partida
 	else:
@@ -786,6 +910,8 @@ func gastar_ordago() -> bool:
 	if ordagos <= 0:
 		return false
 	ordagos -= 1
+	ordagos_lanzados += 1
+	Progreso.sumar("ordagos", 1)
 	estado_cambiado.emit()
 	return true
 

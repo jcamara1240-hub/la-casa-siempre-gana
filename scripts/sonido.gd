@@ -17,12 +17,14 @@ const EFECTOS := [
 	"rodillo", "bola", "premio_gordo",  # sala de apuestas
 	"rajo", "metralla",  # presentación de jefe
 ]
-const MUSICAS := ["menu", "piso", "piso2", "piso3", "jefe", "jefe2", "victoria"]
+const MUSICAS := ["menu", "piso", "piso2", "piso3", "piso4", "jefe", "jefe2", "jefe3", "dueno", "victoria"]
 ## Las pistas que se aceleran, con su tempo (para el latido). Su capa es musica_<nombre>_capa.wav.
-const TEMPO := {"piso": 128.0, "piso2": 116.0, "piso3": 136.0, "jefe": 152.0, "jefe2": 160.0}
+const TEMPO := {"piso": 128.0, "piso2": 116.0, "piso3": 136.0, "piso4": 124.0, "jefe": 152.0, "jefe2": 160.0,
+	"jefe3": 156.0, "dueno": 144.0}
 ## "piso" y "jefe" no son siempre la misma pista: cada piso tiene la suya, por turno (en el desfile,
-## cada jefe). Así una partida larga no suena siempre igual. Las hace tools/generar_sonidos.py.
-const VARIANTES := {"piso": ["piso", "piso2", "piso3"], "jefe": ["jefe", "jefe2"]}
+## cada jefe). Así una partida larga no suena siempre igual. El Dueño, el último jefe, tiene la suya.
+## Las hace tools/generar_sonidos.py.
+const VARIANTES := {"piso": ["piso", "piso2", "piso3", "piso4"], "jefe": ["jefe", "jefe2", "jefe3"]}
 const VOCES := 20
 const SEPARACION_MS := 45  # si suenan veinte golpes a la vez, solo se oyen unos pocos
 const SEPARACION := {"muerte": 50, "aviso": 70, "casquillo": 60, "roce": 70, "metralleta": 35}
@@ -168,6 +170,8 @@ static func musica(nombre: String) -> void:
 static func pista(nombre: String) -> String:
 	if not VARIANTES.has(nombre):
 		return nombre
+	if nombre == "jefe" and Juego.jefe_del_piso() == "dueno":
+		return "dueno"
 	var turno: int = Juego.ronda if Juego.desfile else Juego.piso - 1
 	var lista: Array = VARIANTES[nombre]
 	return lista[posmod(turno, lista.size())]

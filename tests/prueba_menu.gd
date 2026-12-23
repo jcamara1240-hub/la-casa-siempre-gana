@@ -27,6 +27,7 @@ func _correr() -> void:
 	DirAccess.remove_absolute("user://partida.sav")
 	var m = load("res://scenes/main.tscn").instantiate()
 	root.add_child(m)
+	Progreso.vistos["ensayo"] = ["hecho"]  # que JUGAR vaya a la selección (el ensayo tiene su prueba)
 	await physics_frame
 	_ok(not m._pantalla.visible, "la pantalla final empieza oculta")
 	var menu = m._menu
