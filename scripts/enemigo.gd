@@ -133,6 +133,7 @@ var desesperado := false
 var rango := 0
 var mods: Array = []
 var nombre_rango := ""
+var quema_carta := ""  # la carta que lo ha encendido (para el recuento del final)
 var golpes_al_nacer := -1  # main lo apunta al nacer un élite: logro de matarlo sin recibir daño
 
 var _t := 0.0
@@ -770,7 +771,9 @@ func _tick_estados(delta: float, horda: Horda) -> void:
 		_quema_tick -= delta
 		if _quema_tick <= 0.0:
 			_quema_tick = 0.5
+			var antes := maxf(vida, 0.0)
 			horda.danar(self, _quema_dps * 0.5, Vector2.ZERO, Color8(240, 129, 60))
+			Juego.anotar_dano(quema_carta, antes - maxf(vida, 0.0))
 
 
 func _color_base() -> Color:

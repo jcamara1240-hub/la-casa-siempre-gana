@@ -59,6 +59,7 @@ func _correr() -> void:
 	load("res://scripts/online.gd").rutas_al_crear = ["user://no_existe_online.cfg"]  # sin tabla mundial
 	var m = load("res://scenes/main.tscn").instantiate()
 	root.add_child(m)
+	Progreso.vistos["ensayo"] = ["hecho"]  # que JUGAR vaya a la selección (el ensayo tiene su prueba)
 	await physics_frame
 	var menu = m._menu
 	_ok(menu.visible and paused, "arranca en el menú")

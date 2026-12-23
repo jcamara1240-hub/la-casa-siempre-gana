@@ -52,8 +52,9 @@ func _reparto() -> void:
 		J.piso = p
 		pisos.append(s.pista("piso"))
 		jefes.append(s.pista("jefe"))
-	_ok(pisos == ["piso", "piso2", "piso3", "piso", "piso2", "piso3"], "cada piso, su pista: %s" % [pisos])
-	_ok(jefes == ["jefe", "jefe2", "jefe", "jefe2", "jefe", "jefe2"], "y los jefes se turnan: %s" % [jefes])
+	_ok(pisos == ["piso", "piso2", "piso3", "piso4", "piso", "piso2"], "cada piso, su pista: %s" % [pisos])
+	_ok(jefes.slice(0, 4) == ["jefe", "jefe2", "jefe3", "jefe"], "y los jefes se turnan: %s" % [jefes])
+	_ok(J.orden_jefes[4] == "dueno" and jefes[4] == "dueno", "menos el Dueño, que tiene la suya")
 	_ok(s.pista("menu") == "menu" and s.pista("victoria") == "victoria" and s.pista("") == "",
 			"el menú y la victoria no cambian")
 	J.desfile = true
@@ -63,7 +64,7 @@ func _reparto() -> void:
 		rondas.append(s.pista("jefe"))
 	J.desfile = false
 	J.piso = 1
-	_ok(rondas == ["jefe2", "jefe", "jefe2", "jefe"], "en el desfile cambia con cada jefe: %s" % [rondas])
+	_ok(rondas == ["jefe2", "jefe3", "jefe", "jefe2"], "en el desfile cambia con cada jefe: %s" % [rondas])
 
 
 func _partida() -> void:

@@ -10,6 +10,7 @@ signal ver_logros
 signal ver_reto
 signal reanudar
 signal ver_online
+signal ensayar
 
 enum Vista { PRINCIPAL, OPCIONES, PAUSA, CONTROLES, CAMBIOS, TECLAS }
 
@@ -23,6 +24,8 @@ const COLOR_FONDO := Color8(20, 16, 30)
 const COLOR_GRIS := Color8(168, 154, 142)
 ## La pantalla de controles: dónde empieza y cuánto mide cada columna (acción, teclado, mando).
 const COLUMNAS := [[40.0, 220.0], [270.0, 190.0], [470.0, 140.0]]
+const PANEL_CLIENTE := Rect2(8, 122, 172, 176)
+const PANEL_ENCARGOS := Rect2(460, 122, 172, 176)
 const NOMBRES_ACCION := {
 	"arriba": "ARRIBA", "abajo": "ABAJO", "izquierda": "IZQUIERDA", "derecha": "DERECHA",
 	"voltereta": "RODAR", "ordago": "ÓRDAGO", "interactuar": "INTERACTUAR", "cartas": "ORDENAR CARTAS",
@@ -37,6 +40,8 @@ var _items: Array = []
 var _indice := 0
 var _caen: Array = []
 var _cartas_fondo: Array = []
+var _tex_premio: Texture2D  # lo que abre la categoría de cliente siguiente
+var _objetivo: Dictionary = {}  # Progreso.siguiente_objetivo()
 var _esperando := ""  # en CAMBIAR TECLAS: la acción que espera su tecla o botón nuevo
 
 
@@ -50,6 +55,9 @@ func _ready() -> void:
 
 
 func abrir_principal() -> void:
+	Progreso.preparar_encargos()
+	_tex_premio = _textura_premio()
+	_objetivo = Progreso.siguiente_objetivo()
 	_desde_pausa = false
 	_ir_a(Vista.PRINCIPAL)
 	visible = true
@@ -88,7 +96,7 @@ func _ir_a(vista: Vista) -> void:
 			if not web:
 				_items.insert(3, "pantalla")
 		Vista.CONTROLES:
-			_items = ["teclas", "volver"]
+			_items = ["teclas", "volver"] if _desde_pausa else ["ensayo", "teclas", "volver"]
 		Vista.CAMBIOS:
 			_items = ["volver"]
 		Vista.TECLAS:
@@ -122,7 +130,7 @@ func _process(delta: float) -> void:
 func _inicio_botones() -> float:
 	match _vista:
 		Vista.PRINCIPAL: return 122.0
-		Vista.CONTROLES: return 292.0
+		Vista.CONTROLES: return 292.0 if _items.size() < 3 else 278.0
 		Vista.CAMBIOS: return 318.0
 	return 104.0
 
@@ -260,6 +268,9 @@ func _activar(id: String, sentido: int) -> void:
 		"jugar":
 			cerrar()
 			jugar.emit()
+		"ensayo":
+			cerrar()
+			ensayar.emit()
 		"continuar":
 			cerrar()
 			continuar.emit()
@@ -345,6 +356,7 @@ func _texto(id: String) -> String:
 		"numeros": texto = Idioma.t("NÚMEROS DE DAÑO: %s") % _si_no(Juego.numeros_dano)
 		"vibracion": texto = Idioma.t("VIBRACIÓN DEL MANDO: %s") % _si_no(Mando.vibracion)
 		"desglose": texto = Idioma.t("CUENTA DE LAS CARTAS: %s") % _si_no(Juego.desglose_ciclo)
+		"ensayo": texto = Idioma.t("APRENDER A JUGAR (2 MINUTOS)")
 		"teclas": texto = Idioma.t("CAMBIAR TECLAS Y BOTONES")
 		"fabrica": texto = Idioma.t("TECLAS DE FÁBRICA") + ("" if Teclas.es_de_fabrica() else " *")
 	if id.begins_with("tecla:"):
@@ -386,6 +398,8 @@ func _draw() -> void:
 		_dibujar_boton(i)
 	if _vista == Vista.PRINCIPAL and not solo_titulo:
 		_dibujar_instrucciones()
+		_dibujar_cliente()
+		_dibujar_encargos()
 	if _vista == Vista.CONTROLES:
 		_dibujar_controles()
 	if _vista == Vista.CAMBIOS:
@@ -422,6 +436,72 @@ func _dibujar_boton(i: int) -> void:
 	draw_rect(caja, COLOR_ORO if elegido else Color8(74, 52, 102), false, 1.0)
 	draw_string(Juego.fuente, Vector2(caja.position.x, caja.position.y + 12), _texto(_items[i]),
 			HORIZONTAL_ALIGNMENT_CENTER, caja.size.x, 8, COLOR_CREMA)
+
+
+func _textura_premio() -> Texture2D:
+	match String(Progreso.premio.get("tipo", "")):
+		"carta": return CartasDB.textura(Progreso.premio.id)
+		"objeto": return ObjetosDB.textura(Progreso.premio.id)
+	return null
+
+
+## A la izquierda: qué categoría de cliente tienes, qué abre la siguiente y cuánto falta.
+func _dibujar_cliente() -> void:
+	draw_rect(PANEL_CLIENTE, Color(COLOR_FONDO, 0.92))
+	draw_rect(PANEL_CLIENTE, Color8(74, 52, 102), false, 1.0)
+	var x := PANEL_CLIENTE.position.x
+	var ancho := PANEL_CLIENTE.size.x
+	_centrado(EncargosDB.categoria(Progreso.nivel_cliente), x, 135, ancho, COLOR_ORO)
+	_centrado(Idioma.t("NIVEL %d") % Progreso.nivel_cliente, x, 146, ancho, COLOR_GRIS)
+	var nombre := ""
+	match String(Progreso.premio.get("tipo", "")):
+		"carta":
+			nombre = CartasDB.nombre(Progreso.premio.id)
+			draw_texture(_tex_premio, Vector2(x + ancho * 0.5 - 16.0, 166))
+		"objeto":
+			nombre = ObjetosDB.nombre(Progreso.premio.id)
+			draw_texture_rect(_tex_premio, Rect2(x + ancho * 0.5 - 16.0, 172, 32, 32), false)
+	if nombre != "":
+		_centrado(Idioma.t("PRÓXIMO PREMIO"), x, 161, ancho, COLOR_GRIS)
+		_centrado(nombre.to_upper(), x, 222, ancho, COLOR_CREMA)
+	var coste := EncargosDB.coste(Progreso.nivel_cliente)
+	_barra_progreso(Rect2(x + 14, 230, ancho - 52, 6), Progreso.puntos_cliente, coste)
+	if _objetivo.is_empty():
+		return
+	draw_multiline_string(Juego.fuente, Vector2(x + 6, 252), Idioma.t("SIGUIENTE: %s") % _objetivo.texto,
+			HORIZONTAL_ALIGNMENT_CENTER, ancho - 12, 8, 3, COLOR_GRIS)
+	_barra_progreso(Rect2(x + 14, 286, ancho - 52, 6), int(_objetivo.actual), int(_objetivo.meta))
+
+
+## A la derecha: los tres encargos en marcha, con lo que dan y lo que llevas de cada uno.
+func _dibujar_encargos() -> void:
+	draw_rect(PANEL_ENCARGOS, Color(COLOR_FONDO, 0.92))
+	draw_rect(PANEL_ENCARGOS, Color8(74, 52, 102), false, 1.0)
+	var x := PANEL_ENCARGOS.position.x
+	var ancho := PANEL_ENCARGOS.size.x
+	_centrado(Idioma.t("ENCARGOS DE LA CASA"), x, 135, ancho, COLOR_ORO)
+	for i in Progreso.encargos.size():
+		var e: Dictionary = Progreso.encargos[i]
+		var y := 152.0 + i * 48.0
+		draw_multiline_string(Juego.fuente, Vector2(x + 6, y), EncargosDB.texto(e), HORIZONTAL_ALIGNMENT_LEFT,
+				ancho - 12, 8, 2, COLOR_CREMA)
+		_barra_progreso(Rect2(x + 6, y + 18, ancho - 70, 6), EncargosDB.llevas(e, Progreso.contadores), int(e.meta))
+		for k in int(e.puntos):  # una ficha por punto
+			draw_circle(Vector2(x + ancho - 8.0 - k * 8.0, y + 21), 3.0, COLOR_ORO)
+			draw_circle(Vector2(x + ancho - 8.0 - k * 8.0, y + 21), 1.0, Color8(143, 35, 64))
+
+
+func _centrado(texto: String, x: float, y: float, ancho: float, color: Color) -> void:
+	draw_string(Juego.fuente, Vector2(x, y), texto, HORIZONTAL_ALIGNMENT_CENTER, ancho, 8, color)
+
+
+func _barra_progreso(caja: Rect2, actual: int, meta: int) -> void:
+	draw_rect(caja, Color8(42, 31, 61))
+	draw_rect(Rect2(caja.position, Vector2(caja.size.x * clampf(float(actual) / maxi(meta, 1), 0.0, 1.0), caja.size.y)),
+			COLOR_ORO)
+	draw_rect(caja, COLOR_GRIS, false, 1.0)
+	draw_string(Juego.fuente, Vector2(caja.end.x + 4, caja.end.y + 1), "%d/%d" % [actual, meta],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 8, COLOR_CREMA)
 
 
 func _dibujar_instrucciones() -> void:

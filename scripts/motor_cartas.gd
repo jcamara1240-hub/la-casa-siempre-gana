@@ -67,7 +67,12 @@ func _nuevo_ciclo() -> void:
 	# Récord: supera (en número entero) el mejor combo que ya llevabas en la partida.
 	plan["record"] = Juego.mejor_combo > 0.0 and roundi(plan.total) > roundi(Juego.mejor_combo)
 	plan["duracion"] = _duracion_ciclo()
-	Juego.mejor_combo = maxf(Juego.mejor_combo, plan.total)
+	plan["antes"] = Juego.mejor_combo
+	if plan.total > Juego.mejor_combo:
+		Juego.mejor_combo = plan.total
+		Juego.mejor_fila = Juego.cartas_de(f).duplicate()
+	if not plan.manos.is_empty() and not ataques.horda.enemigos.is_empty():  # que se vea trabajar
+		Juego.anotar_manos(plan.manos, f)
 	if multiplicador(plan) >= MATEMATICAS:
 		Juego.marcar_logro("matematicas")
 	if Juego.mano_doble(f) and not plan.ataques.is_empty():

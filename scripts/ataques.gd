@@ -405,10 +405,14 @@ func golpear(e: Enemigo, a: Dictionary, retroceso: Vector2) -> void:
 		retroceso *= 1.0 + 2.0 * empujon
 		e.aturdir(minf(0.5 * empujon, 1.0))
 	retroceso *= 1.0 + Juego.stat("retroceso", d)
+	var vida_antes := maxf(e.vida, 0.0)
 	horda.danar(e, dano, retroceso, color, d)
+	var carta := String(a.get("carta", ""))
+	Juego.anotar_dano(carta, vida_antes - maxf(e.vida, 0.0))
 	var quema: float = a.quema + Juego.stat("quema_global", d)
 	if quema > 0.0:
 		e.aplicar_quemadura(max(1.0, a.dano * 0.4) * quema)
+		e.quema_carta = carta
 	if a.frio > 0:
 		e.aplicar_frio()
 	if critico or a.get("premio", false):

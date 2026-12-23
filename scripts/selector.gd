@@ -17,6 +17,7 @@ const SEGURO_MANDO := 0.25
 var _ids: Array = []
 var _texturas: Array = []
 var _titulo := ""
+var _completan: Array = []  # por carta, la mano secreta que completaría con tu fila ("" si ninguna)
 var _sobre := -2
 
 var _seguro := 0.0
@@ -34,6 +35,7 @@ func abrir(ids: Array, titulo: String) -> void:
 	_titulo = titulo
 	# Se cargan aquí y no al pintar: una textura cargada durante _draw sale en blanco.
 	_texturas = ids.map(func(id): return CartasDB.textura(id))
+	_completan = ids.map(func(id): return ManosDB.completa(id, Juego.cartas_de()))
 	_sobre = 0 if Mando.activo else -2
 	_seguro = SEGURO_MANDO
 	visible = true
@@ -129,6 +131,8 @@ func _draw() -> void:
 			caja.position.y -= 4
 		var id: String = _ids[i]
 		var carta: Dictionary = CartasDB.CARTAS[id]
+		if _completan[i] != "":
+			_dibujar_completa(_completan[i], caja)
 		draw_texture_rect(_texturas[i], caja, false)
 		if i == _sobre and (Mando.activo or Juego.coop):
 			draw_rect(caja.grow(3.0), Color8(247, 198, 74), false, 2.0)
@@ -146,3 +150,15 @@ func _draw() -> void:
 	draw_rect(saltar, Color8(122, 90, 160) if _sobre == SALTAR else Color8(74, 52, 102))
 	draw_string(Juego.fuente, Vector2(saltar.position.x, saltar.position.y + 12), Idioma.t("SALTAR"),
 			HORIZONTAL_ALIGNMENT_CENTER, saltar.size.x, 8, Color8(247, 236, 210))
+
+
+## Esta carta, con las que ya llevas, forma una mano secreta: un halo que late y su nombre (o "¿?" si
+## aún no la has descubierto: que apetezca probarla).
+func _dibujar_completa(mano: String, caja: Rect2) -> void:
+	var color := Color.html(ManosDB.MANOS[mano].color)
+	var pulso := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
+	for k in 3:
+		draw_rect(caja.grow(2.0 + k * 3.0 + pulso * 2.0), Color(color, 0.32 - k * 0.09))
+	var texto := ManosDB.nombre(mano).to_upper() if ManosDB.conocida(mano) else Idioma.t("¿MANO SECRETA?")
+	draw_string(Juego.fuente, Vector2(caja.position.x - 30, 246), texto, HORIZONTAL_ALIGNMENT_CENTER,
+			caja.size.x + 60, 8, color)

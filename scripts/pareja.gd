@@ -24,7 +24,7 @@ const A_VESTIBULO := 1  # [_, {fase}]
 const A_EMPEZAR := 2  # [_, juego completo, nombres]
 const A_SALA := 3  # [_, n_sala, pos, salas, venimos, p1, p2]
 const A_TIC := 4  # [_, n_sala, jugadores, espejo, eventos, estado]
-const A_FIN := 5  # [_, gano]
+const A_FIN := 5  # [_, gano, parte (lo del final que solo sabe el anfitrión)]
 const A_PORTADA := 6  # el anfitrión ha vuelto al vestíbulo
 # Del invitado al anfitrión.
 const I_YO := 20  # [_, n_sala, pos, dir, ratón o null]
@@ -46,6 +46,7 @@ const CICLO := 12  # [_, plan, fila]
 const PASO := 13  # [_, paso, fila]
 const CICLO_FIN := 14  # [_, fila]
 const DUENO := 15  # [_, [ids de frases del Dueño]]
+const MANO := 16  # [_, id de una mano secreta]: el invitado también la descubre
 
 ## Lo que puede llegar en cada efecto del jugo (Jugo.REENVIABLES), argumento a argumento: su
 ## tipo y, si es un número o un texto, entre qué valores. Lo de fuera de rango se acota, así
@@ -71,6 +72,9 @@ const ARGS_FX := {
 	&"onda": [[TYPE_VECTOR2]],
 	&"numero_dano": [[TYPE_VECTOR2], [TYPE_FLOAT, 0.0, 999999.0], [TYPE_COLOR], [TYPE_BOOL]],
 	&"texto": [[TYPE_VECTOR2], [TYPE_STRING, 0, 64], [TYPE_COLOR], [TYPE_BOOL]],
+	&"onda_color": [[TYPE_VECTOR2], [TYPE_FLOAT, 0.0, 240.0], [TYPE_COLOR]],
+	&"lluvia_monedas": [[TYPE_VECTOR2]],
+	&"lluvia_cartas": [[TYPE_VECTOR2], [TYPE_COLOR]],
 }
 
 const TIC := 1.0 / 20.0  # lo que manda el anfitrión, veces por segundo
@@ -85,7 +89,7 @@ const CAMPOS_JUEGO := ["vida", "vida_max", "oro", "piso", "enemigos_eliminados",
 	"transformaciones", "mejor_combo", "oro_total", "ordagos", "contrato", "coop", "personaje2", "vida2",
 	"vida_max2", "titular", "en_combate", "progreso_sala", "balas_sala", "desatado", "cartas2", "objetos2", "stats2",
 	"oro2",
-	"transformaciones2", "deudor", "bote", "bajas_limpias", "desfile", "ronda"]
+	"transformaciones2", "deudor", "bote", "bajas_limpias", "desfile", "ronda", "trato"]
 
 var red: Red
 var p  # main.gd (sin tipo: no tiene class_name)
@@ -233,7 +237,7 @@ func al_acabar(gano: bool) -> void:
 		return
 	_gano = gano
 	_mandar_tic()  # lo último que ha pasado, antes del final
-	red.enviar([A_FIN, gano])
+	red.enviar([A_FIN, gano, Juego.parte_para_invitado()])
 
 
 ## main vuelve al menú. Devuelve true si hay que enseñar el vestíbulo en vez de la portada.
@@ -717,6 +721,7 @@ func _del_anfitrion(tipo: int, m: Array) -> void:
 			# Una vez a la vista basta; y al progreso suma una sola vez por partida (tras un
 			# corte con el final ya en pantalla vuelve a llegar, y en el infinito se acaba otra vez).
 			if en_partida and m.size() >= 2 and m[1] is bool and not p._pantalla.visible:
+				Juego.recibir_parte(m[2] if m.size() >= 3 and m[2] is Dictionary else {})
 				p.acabar_espejo(m[1], not _fin_contado)
 				_fin_contado = true
 		A_PORTADA:
@@ -980,6 +985,11 @@ func _aplicar_evento(ev: Variant) -> void:
 			if ev.size() >= 2 and ev[1] is Array and ev[1].size() <= 12 \
 					and ev[1].all(func(id): return id is String and FrasesDB.texto_historia(id) != ""):
 				p._rotulo.decir(ev[1])
+		MANO:
+			if ev.size() >= 2 and ev[1] is String and ManosDB.MANOS.has(ev[1]):
+				Juego.manos_partida.append(ev[1])
+				if Progreso.ver("manos", ev[1]):
+					Progreso.guardar()
 		VIBRAR:
 			if ev.size() >= 2 and ev[1] is Array and ev[1].size() >= 3:
 				Mando.vibrar([clampf(float(ev[1][0]), 0.0, 1.0), clampf(float(ev[1][1]), 0.0, 1.0),
@@ -1032,7 +1042,7 @@ func _contarlo_todo() -> void:
 	red.enviar([A_SALA, n_sala, p.actual.pos, p.salas, Vector2i.ZERO, p.jugador.position, p.jugador2.position,
 			Juego.piso])
 	if p._pantalla.visible:
-		red.enviar([A_FIN, _gano])
+		red.enviar([A_FIN, _gano, Juego.parte_para_invitado()])
 
 
 func _soltar() -> void:

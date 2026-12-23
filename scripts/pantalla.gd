@@ -20,7 +20,20 @@ const POR_FILA := 16
 const ANCHO_CASILLA := 36.0
 const MAX_NOVEDADES := 32
 const Y_BOTONES := 334.0
+const CAJA_FOTO := Rect2(536, 6, 98, 14)
+const COLOR_VERDE := Color8(108, 207, 148)
+## El dibujo de cada jefe y cuántos fotogramas tiene, para enseñar cuál te ha ganado.
+const DIBUJO_JEFE := {
+	"pez": ["personajes/pez_rojo", 3], "tragaperras": ["personajes/jefe", 3], "ruleta": ["personajes/ruleta", 4],
+	"baccarat": ["personajes/mosca", 3], "blackjack": ["personajes/rey_blackjack", 3], "dados": ["personajes/dados", 4],
+	"revolver": ["personajes/revolver", 6], "bingo": ["personajes/bingo", 4], "trilero": ["objetos/copa_trile", 1],
+	"cajero": ["personajes/cajero", 3], "coctelero": ["personajes/coctelero", 4], "poker": ["personajes/poker", 2],
+	"dueno": ["personajes/dueno", 3],
+}
 const COLOR_DUENO := Color8(232, 160, 190)  # la voz del Dueño, en otro color
+
+## La mejor partida que había antes de esta (la pone main): {} si no la había o si no se comparan.
+var anterior: Dictionary = {}
 
 var _gano := false
 var _historia := false  # con las tres pistas oídas, el final es otro
@@ -41,6 +54,13 @@ var _tex_trofeo: Texture2D
 var _tex_dueno: Texture2D
 var _frase := ""  # id de FrasesDB: lo que dice el Dueño
 var _objetivo: Dictionary = {}  # Progreso.siguiente_objetivo(), al terminar
+var _cartas: Array = []  # las que más daño han hecho: [{"tex", "dano", "parte"}]
+var _mejor_fila: Array = []  # los dibujos de la fila del mejor combo
+var _tex_causa: Texture2D  # lo que te ha matado
+var _marcos_causa := 1
+var _nombre_causa := ""
+var _consejo := ""
+var _foto := ""  # el aviso de que la foto se ha guardado
 
 
 func _ready() -> void:
@@ -65,6 +85,7 @@ func mostrar_final(gano: bool, historia := false) -> void:
 	_preparar_datos()
 	_preparar_novedades()
 	_preparar_frase(gano)
+	_preparar_parte(gano)
 	_objetivo = Progreso.siguiente_objetivo()
 	_inicio_datos = FIN_RODILLOS + 0.9 if gano else 0.5
 	_inicio_novedades = _inicio_datos + _datos.size() * SEG_POR_DATO + 0.3
@@ -101,6 +122,65 @@ func _preparar_datos() -> void:
 			_datos.append({"texto": "RÉCORD DEL DESFILE", "valor": Progreso.desfile_record(Juego.personaje)})
 	if Juego.infinito:
 		_datos.append({"texto": "RÉCORD INFINITO", "valor": Progreso.mejor_infinito})
+
+
+# ------------------------------------------------------------ el parte
+## Con qué has hecho el daño, qué te ha tumbado y qué probar la próxima vez.
+func _preparar_parte(gano: bool) -> void:
+	_foto = ""
+	_cartas = []
+	for par in Juego.cartas_por_dano(3):
+		_cartas.append({"tex": CartasDB.textura(par[0]), "dano": par[1], "parte": par[1] / maxf(Juego.dano_total, 1.0)})
+	_mejor_fila = Juego.mejor_fila.filter(func(id): return id != "").map(func(id): return CartasDB.textura(id))
+	_consejo = ""
+	_tex_causa = null
+	_nombre_causa = ""
+	if gano:
+		return
+	_preparar_causa()
+	if not Red.espejo:  # la fila y lo que ha pasado de verdad los sabe el anfitrión
+		var elegido := Consejos.elegir(Consejos.situacion(), String(Progreso.vistos.get("ultimo_consejo", "")))
+		_consejo = elegido[1]
+		Progreso.vistos["ultimo_consejo"] = elegido[0]
+		Progreso.guardar()
+
+
+func _preparar_causa() -> void:
+	var causa: Dictionary = Juego.ultima_causa
+	var id := String(causa.get("id", ""))
+	var ruta := "res://assets/efectos/bala_enemiga.png"
+	_marcos_causa = 1
+	_nombre_causa = Idioma.t("UNA BALA PERDIDA")
+	match String(causa.get("tipo", "bala")):
+		"jefe":
+			if DIBUJO_JEFE.has(id):
+				ruta = "res://assets/%s.png" % DIBUJO_JEFE[id][0]
+				_marcos_causa = DIBUJO_JEFE[id][1]
+				_nombre_causa = Idioma.t(PersonajesDB.JEFES[id]).to_upper()
+		"enemigo":
+			var suya := "res://assets/personajes/%s.png" % id
+			if Enemigo.TIPOS.has(id) and ResourceLoader.exists(suya):
+				ruta = suya
+				_marcos_causa = 4
+				_nombre_causa = Enemigo.nombre_de(id, []).to_upper()
+	_tex_causa = load(ruta)
+
+
+## La foto del parte, para enseñarla: en la carpeta de imágenes (en el navegador, una descarga).
+func guardar_foto() -> void:
+	if OS.has_feature("mobile") or DisplayServer.get_name() == "headless":
+		return
+	var foto := get_viewport().get_texture().get_image()
+	foto.resize(foto.get_width() * 2, foto.get_height() * 2, Image.INTERPOLATE_NEAREST)
+	var nombre := "la-casa-siempre-gana-%s.png" % Time.get_datetime_string_from_system().replace(":", "-")
+	Sonido.tocar("tick", 1.6)
+	if OS.has_feature("web"):
+		JavaScriptBridge.download_buffer(foto.save_png_to_buffer(), nombre, "image/png")
+		_foto = Idioma.t("FOTO GUARDADA")
+		return
+	var carpeta := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	var bien := carpeta != "" and foto.save_png(carpeta.path_join(nombre)) == OK
+	_foto = Idioma.t("FOTO GUARDADA EN TUS IMÁGENES") if bien else Idioma.t("NO SE HA PODIDO GUARDAR LA FOTO")
 
 
 func _nombre_mesa() -> String:
@@ -235,6 +315,9 @@ func _mover_monedas(delta: float) -> void:
 
 func _gui_input(evento: InputEvent) -> void:
 	if evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT:
+		if _se_puede_foto() and CAJA_FOTO.has_point(evento.position):
+			guardar_foto()
+			return
 		if not _hay_oferta():
 			_avanzar()
 			return
@@ -248,6 +331,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	# Con el mando, medio segundo de respiro: si mueres aporreando A para rodar, no te saltas el final.
 	if Mando.es_mando(evento) and _t < 0.5:
+		return
+	if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_F and _se_puede_foto():
+		get_viewport().set_input_as_handled()
+		guardar_foto()
 		return
 	var tecla := Mando.tecla(evento)  # el mando hace de teclas: A acepta, B sale
 	if tecla == KEY_NONE:
@@ -300,11 +387,18 @@ func _draw() -> void:
 		_dibujar_titulo()
 	if _t >= _inicio_datos:
 		_dibujar_datos()
-		_dibujar_jugador()
+		if _t >= _inicio_datos + SEG_POR_DATO:
+			_dibujar_cartas()
+		_dibujar_derecha()
 	if _t >= _inicio_novedades and not _novedades.is_empty():
 		_dibujar_novedades()
 	if animacion_terminada():
 		_dibujar_objetivo()
+		_dibujar_consejo()
+		if _novedades.is_empty():
+			_dibujar_encargos()
+	if _se_puede_foto():
+		_dibujar_foto()
 	if _hay_oferta():
 		_dibujar_oferta()
 	elif animacion_terminada() and fmod(_t, 1.0) < 0.65:
@@ -336,7 +430,7 @@ func _dibujar_oferta() -> void:
 func _dibujar_objetivo() -> void:
 	if _objetivo.is_empty():
 		return
-	var y := 236.0
+	var y := 286.0
 	if not _novedades.is_empty():
 		y = 232.0 + ceili(float(_novedades.size()) / POR_FILA) * 47.0 + 14.0
 	if y > 318.0:
@@ -426,7 +520,7 @@ func _dibujar_titulo() -> void:
 
 
 func _dibujar_datos() -> void:
-	var x := 150.0
+	var x := 24.0
 	for i in _datos.size():
 		var inicio := _inicio_datos + i * SEG_POR_DATO
 		if _t < inicio:
@@ -441,13 +535,103 @@ func _dibujar_datos() -> void:
 			# El número sube como un contador de tragaperras.
 			var avance := clampf((_t - inicio) / (SEG_POR_DATO * 0.85), 0.0, 1.0)
 			texto = str(roundi(float(dato.valor) * avance))
-		draw_string(Juego.fuente, Vector2(x, y), texto, HORIZONTAL_ALIGNMENT_RIGHT, 220, 8, COLOR_CREMA)
+		draw_string(Juego.fuente, Vector2(x, y), texto, HORIZONTAL_ALIGNMENT_RIGHT, 190, 8, COLOR_CREMA)
 
 
-func _dibujar_jugador() -> void:
-	var y := 122.0 + (sin(_t * 8.0) * 4.0 if _gano else 0.0)
-	var columna := 2 + int(_t * 9.0) % 4 if _gano else int(_t * 2.0) % 2
-	draw_texture_rect_region(_tex_jugador, Rect2(430, y, 80, 80), Rect2(columna * 16, 0, 16, 16))
+func _centrado(texto: String, x: float, y: float, ancho: float, color: Color) -> void:
+	draw_string(Juego.fuente, Vector2(x, y), texto, HORIZONTAL_ALIGNMENT_CENTER, ancho, 8, color)
+
+
+## En el centro: las tres cartas que más daño han hecho y, debajo, la fila de la mejor mano.
+func _dibujar_cartas() -> void:
+	if _cartas.is_empty():
+		return
+	var x := 232.0
+	_centrado(Idioma.t("LAS QUE MÁS HAN PEGADO"), x, 122, 190, COLOR_GRIS)
+	var paso := 72.0
+	var x0 := x + 95.0 - _cartas.size() * paso * 0.5
+	for i in _cartas.size():
+		var c: Dictionary = _cartas[i]
+		var cx := x0 + i * paso
+		draw_texture(c.tex, Vector2(cx + 20, 127))
+		if i == 0:
+			draw_rect(Rect2(cx + 19, 126, 34, 46), COLOR_ORO, false, 1.0)
+		_centrado("%s (%d%%)" % [PantallaReto.miles(roundi(c.dano)), roundi(c.parte * 100.0)], cx, 181, paso,
+				COLOR_ORO if i == 0 else COLOR_CREMA)
+	if _mejor_fila.is_empty():
+		return
+	var ancho := _mejor_fila.size() * 18.0
+	for i in _mejor_fila.size():
+		draw_texture_rect(_mejor_fila[i], Rect2(x + 95.0 - ancho * 0.5 + i * 18.0, 187, 16, 22), false)
+
+
+## A la derecha: quién te ha ganado (o tú, bailando) y cómo queda esta partida al lado de la mejor.
+func _dibujar_derecha() -> void:
+	var x := 436.0
+	var ancho := 184.0
+	if _gano or _tex_causa == null:
+		var y := 118.0 + (sin(_t * 8.0) * 4.0 if _gano else 0.0)
+		var columna := 2 + int(_t * 9.0) % 4 if _gano else int(_t * 2.0) % 2
+		draw_texture_rect_region(_tex_jugador, Rect2(x + ancho * 0.5 - 32.0, y, 64, 64), Rect2(columna * 16, 0, 16, 16))
+	else:
+		_centrado(Idioma.t("TE HA GANADO"), x, 122, ancho, COLOR_GRIS)
+		var cuadro := Vector2(_tex_causa.get_width() / float(_marcos_causa), _tex_causa.get_height())
+		var escala := minf(floorf(48.0 / maxf(cuadro.x, cuadro.y)), 3.0)
+		if escala < 1.0:
+			escala = 48.0 / maxf(cuadro.x, cuadro.y)
+		var marco := int(_t * 4.0) % mini(_marcos_causa, 2)
+		var esquina := Vector2(x + ancho * 0.5, 152) - cuadro * escala * 0.5
+		draw_texture_rect_region(_tex_causa, Rect2(esquina, cuadro * escala),
+				Rect2(Vector2(cuadro.x * marco, 0), cuadro))
+		_centrado(_nombre_causa, x, 187, ancho, COLOR_ROJO)
+	if Juego.desfile or Juego.infinito:
+		return
+	var linea := Idioma.t("ESTA PARTIDA: PISO %d, %d SALAS") % [Juego.piso, Juego.salas_total]
+	_centrado(linea, x, 200, ancho, COLOR_CREMA)
+	if anterior.is_empty():
+		return
+	var es_mejor := Progreso.mas_lejos(Juego.resumen_partida(_gano), anterior)
+	_centrado(Idioma.t("¡TU MEJOR PARTIDA!") if es_mejor
+			else Idioma.t("LA MEJOR: PISO %d, %d SALAS") % [int(anterior.piso), int(anterior.salas)], x, 211, ancho,
+			COLOR_ORO if es_mejor and int(_t * 3.0) % 3 != 0 else COLOR_GRIS)
+
+
+## "La próxima vez": una línea, encima de los botones, si queda sitio.
+func _dibujar_consejo() -> void:
+	if _consejo == "" or ceili(float(_novedades.size()) / POR_FILA) > 1:
+		return
+	draw_multiline_string(Juego.fuente, Vector2(40, 314), Idioma.t("LA PRÓXIMA VEZ:") + " " + _consejo,
+			HORIZONTAL_ALIGNMENT_CENTER, 560, 8, 2, COLOR_VERDE)
+
+
+## Los tres encargos en marcha: que al salir ya sepas a qué vuelves.
+func _dibujar_encargos() -> void:
+	_centrado(Idioma.t("ENCARGOS DE LA CASA"), 0, 234, 640, COLOR_ORO)
+	for i in Progreso.encargos.size():
+		var e: Dictionary = Progreso.encargos[i]
+		var x := 32.0 + i * 196.0
+		var llevas := EncargosDB.llevas(e, Progreso.contadores)
+		draw_string(Juego.fuente, Vector2(x, 248), EncargosDB.texto(e), HORIZONTAL_ALIGNMENT_CENTER, 184, 8,
+				COLOR_CREMA)
+		var barra := Rect2(x + 16, 254, 110, 6)
+		draw_rect(barra, Color8(42, 31, 61))
+		draw_rect(Rect2(barra.position, Vector2(barra.size.x * llevas / maxf(float(e.meta), 1.0), 6)), COLOR_ORO)
+		draw_rect(barra, COLOR_GRIS, false, 1.0)
+		draw_string(Juego.fuente, Vector2(barra.end.x + 6, 260), "%d/%d" % [llevas, int(e.meta)],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 8, COLOR_CREMA)
+
+
+func _se_puede_foto() -> bool:
+	return animacion_terminada() and not OS.has_feature("mobile")
+
+
+func _dibujar_foto() -> void:
+	if _foto != "":
+		draw_string(Juego.fuente, Vector2(334, 16), _foto, HORIZONTAL_ALIGNMENT_RIGHT, 300, 8, COLOR_VERDE)
+		return
+	draw_rect(CAJA_FOTO, Color8(42, 31, 61))
+	draw_rect(CAJA_FOTO, COLOR_GRIS, false, 1.0)
+	_centrado(Idioma.t("F: GUARDAR FOTO"), CAJA_FOTO.position.x, 16, CAJA_FOTO.size.x, COLOR_CREMA)
 
 
 func _dibujar_novedades() -> void:

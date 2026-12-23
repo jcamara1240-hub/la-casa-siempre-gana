@@ -7,6 +7,9 @@ signal cerrado(carta: String)
 enum Fase { MENU, ENSENAR, MEZCLA, ELEGIR, RESULTADO, LANZANDO, FIN }
 
 const TIPOS := ["trileros", "doble_nada", "prestamista", "barra", "mendigo", "caja_fuerte"]
+## Los que no se reparten como los demás: el tablón está en la primera sala de cada piso, y a los
+## otros dos te los encuentras muy de vez en cuando (Tablon).
+const APARTE := ["tablon", "fantasma", "coleccionista"]
 const APUESTAS := [5, 10, 20]
 const PAGO_TRILEROS := 2.5
 const RONDAS_TRILEROS := 3
@@ -100,6 +103,9 @@ func _titulo() -> String:
 		"prestamista": return Idioma.t("EL PRESTAMISTA")
 		"mendigo": return Idioma.t("EL MENDIGO")
 		"caja_fuerte": return Idioma.t("LA CAJA FUERTE")
+		"tablon": return Idioma.t("EL TABLÓN")
+		"fantasma": return Idioma.t("TU FANTASMA")
+		"coleccionista": return Idioma.t("EL COLECCIONISTA")
 	return Idioma.t("LA BARRA")
 
 
@@ -124,6 +130,12 @@ func _menu_inicial() -> void:
 			for letra in ["A", "B", "C"]:
 				_boton(Idioma.t("ABRIR LA CAJA %s") % letra, _abrir_caja)
 			_salir()
+		"tablon":
+			_menu_tablon()
+		"fantasma":
+			_menu_fantasma()
+		"coleccionista":
+			_menu_coleccionista()
 
 
 func _botones_apuesta(accion: Callable) -> void:
@@ -285,6 +297,87 @@ func _abrir_caja() -> void:
 			texto = Idioma.t("ERA UNA TRAMPA: PIERDES LA MITAD DE TUS MONEDAS.")
 	_ir_a(Fase.FIN, texto)
 	_salir()
+
+
+# ---------------------------------------------------------------- el tablón
+func _menu_tablon() -> void:
+	_ir_a(Fase.MENU, Idioma.t("FIRMA UNO PARA ESTE PISO, O NINGUNO. SE COBRA AL CUMPLIRLO O AL CAER EL JEFE."))
+	for trato in TratosDB.ofertas(_azar):
+		var texto := TratosDB.nombre(trato)
+		if not TratosDB.es_objetivo(trato):
+			texto += " (%s)" % TratosDB.descripcion(trato)
+		_boton("%s: %s" % [texto, TratosDB.texto_premio(trato, Juego.piso)], _firmar.bind(trato))
+	_boton(Idioma.t("NO FIRMAR NADA"), _cerrar)
+
+
+func _firmar(trato: Dictionary) -> void:
+	if TratosDB.es_objetivo(trato):
+		trato["base"] = int(Progreso.contadores.get(TratosDB.OBJETIVOS[trato.id].clave, 0))
+	Juego.trato = trato
+	Sonido.tocar("comprar")
+	_cerrar()
+
+
+# ---------------------------------------------------------------- los encuentros raros
+## El de tu última partida: te deja una de las cartas con las que cayó, aunque no la hayas visto
+## salir en esta.
+func _menu_fantasma() -> void:
+	_ir_a(Fase.MENU, Idioma.t("SOY TÚ, LA ÚLTIMA VEZ. LLÉVATE UNA CARTA: A MÍ YA NO ME SIRVEN."))
+	var cartas: Array = []
+	for id in Progreso.ultima_fila:
+		if CartasDB.CARTAS.has(id) and not CartasDB.es_de_jefe(id) and not cartas.has(id):
+			cartas.append(id)
+	cartas.sort_custom(func(a, b): return CartasDB.CARTAS[a].rareza > CartasDB.CARTAS[b].rareza)
+	for id in cartas.slice(0, 3):
+		_boton(CartasDB.nombre(id).to_upper(), _llevarse.bind(id), not Juego.carta_al_tope(id))
+	_salir()
+
+
+func _llevarse(id: String) -> void:
+	_carta = id
+	Sonido.tocar("carta_coger")
+	_ir_a(Fase.FIN, Idioma.t("ESTA VEZ, LLEGA MÁS LEJOS."))
+	_salir()
+
+
+## Cambia tu carta más floja por una legendaria, aunque no la tengas desbloqueada.
+func _menu_coleccionista() -> void:
+	var mia := peor_carta(Juego.cartas_de())
+	if mia < 0:
+		_ir_a(Fase.FIN, Idioma.t("NO TIENES NADA QUE ME INTERESE."))
+		_salir()
+		return
+	_ir_a(Fase.MENU, Idioma.t("ME FALTA %s PARA LA COLECCIÓN. ELIGE QUÉ QUIERES A CAMBIO.")
+			% CartasDB.nombre(Juego.cartas_de()[mia]).to_upper())
+	var legendarias: Array = CartasDB.baraja().filter(func(id): return CartasDB.CARTAS[id].rareza == 2)
+	for _i in 3:
+		var id: String = legendarias.pop_at(_azar.randi() % legendarias.size())
+		_boton(CartasDB.nombre(id).to_upper(), _cambiar_carta.bind(mia, id),
+				not Juego.dejaria_sin_ataques(mia, id) and not Juego.carta_al_tope(id, mia))
+	_salir()
+
+
+func _cambiar_carta(ranura: int, id: String) -> void:
+	Juego.sustituir_carta(ranura, id)
+	Sonido.tocar("transformacion")
+	_ir_a(Fase.FIN, CartasDB.descripcion(id).to_upper())
+	_salir()
+
+
+## La ranura de la carta menos rara de la fila; entre iguales, la primera que no sea un ataque. -1 si
+## no hay ninguna que cambiar (o si solo llevas legendarias).
+static func peor_carta(fila: Array) -> int:
+	var mejor := -1
+	var nota_mejor := 99.0
+	for i in fila.size():
+		if fila[i] == "" or CartasDB.CARTAS[fila[i]].rareza >= 2:
+			continue
+		var es_ataque: bool = CartasDB.CARTAS[fila[i]].tipo == CartasDB.Tipo.ATAQUE
+		var nota: float = CartasDB.CARTAS[fila[i]].rareza + (0.5 if es_ataque else 0.0)
+		if nota < nota_mejor:
+			nota_mejor = nota
+			mejor = i
+	return mejor
 
 
 # ---------------------------------------------------------------- barra

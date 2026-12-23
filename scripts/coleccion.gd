@@ -11,10 +11,10 @@ const CAJA_VOLVER := Rect2(240, 336, 160, 18)
 const POR_FILA := 15
 const FILAS_CARTAS := 5  # cinco filas de naipes caben entre las pestañas y la ficha de abajo
 const INICIO := Vector2(44, 36)
-const PESTANAS := [Rect2(150, 16, 74, 16), Rect2(228, 16, 74, 16)]
+const PESTANAS := [Rect2(142, 16, 58, 16), Rect2(202, 16, 58, 16), Rect2(262, 16, 58, 16)]
 const Y_INFO := 284.0  # la ficha de lo que señalas, debajo de la rejilla
 
-var _pagina := 0  # 0: cartas, 1: objetos y transformaciones
+var _pagina := 0  # 0: cartas, 1: objetos y transformaciones, 2: manos secretas
 
 var _cartas: Array = []
 var _objetos: Array = []
@@ -68,6 +68,10 @@ func _caja_transformacion(i: int) -> Rect2:
 	return Rect2(Vector2(44.0 + (i % 5) * 112.0, _y_transformaciones + (i / 5) * 38.0), Vector2(106, 34))
 
 
+func _caja_mano(i: int) -> Rect2:
+	return Rect2(Vector2(44.0 + (i % 2) * 280.0, 40.0 + (i / 2) * 46.0), Vector2(272, 42))
+
+
 func _gui_input(evento: InputEvent) -> void:
 	if evento is InputEventMouseMotion:
 		_mirar(evento.position)
@@ -99,7 +103,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if visible and evento is InputEventKey and evento.pressed and evento.keycode in [KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D]:
-		_cambiar_pagina(1 - _pagina)
+		_cambiar_pagina(wrapi(_pagina + (1 if evento.keycode in [KEY_RIGHT, KEY_D] else -1), 0, PESTANAS.size()))
 		get_viewport().set_input_as_handled()
 		return
 	if visible and evento is InputEventKey and evento.pressed and not evento.echo \
@@ -113,7 +117,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 func _entrada_mando(tecla: Key) -> void:
 	match tecla:
 		KEY_PAGEUP, KEY_PAGEDOWN:
-			_cambiar_pagina(1 - _pagina)
+			_cambiar_pagina(wrapi(_pagina + (1 if tecla == KEY_PAGEDOWN else -1), 0, PESTANAS.size()))
 			_mover_cursor(Vector2.ZERO)
 		KEY_LEFT: _mover_cursor(Vector2.LEFT)
 		KEY_RIGHT: _mover_cursor(Vector2.RIGHT)
@@ -128,6 +132,10 @@ func _casillas() -> Array:
 	if _pagina == 0:
 		for i in _cartas.size():
 			cajas.append(_caja_carta(i))
+		return cajas
+	if _pagina == 2:
+		for i in ManosDB.MANOS.size():
+			cajas.append(_caja_mano(i))
 		return cajas
 	for i in _objetos.size():
 		cajas.append(_caja_objeto(i))
@@ -185,6 +193,12 @@ func _mirar(p: Vector2) -> void:
 			if not Progreso.objeto_libre(_objetos[i]):
 				_texto_info = (Idioma.t("LO ABRE UN JEFE: CADA JEFE QUE VENCES ABRE 2 OBJETOS AL AZAR.") + "\n"
 						+ _recuento())
+	var manos: Array = ManosDB.MANOS.keys() if _pagina == 2 else []
+	for i in manos.size():
+		if _caja_mano(i).has_point(p):
+			_titulo_info = ManosDB.nombre(manos[i]) if ManosDB.conocida(manos[i]) else "???"
+			_texto_info = (ManosDB.descripcion(manos[i]) if ManosDB.conocida(manos[i])
+					else Idioma.t("MANO SECRETA SIN DESCUBRIR. JUNTA ESAS CARTAS EN LA FILA, EN CUALQUIER ORDEN."))
 	var ids: Array = ObjetosDB.TRANSFORMACIONES.keys() if _pagina == 1 else []
 	for i in ids.size():
 		if _caja_transformacion(i).has_point(p):
@@ -233,7 +247,7 @@ func _draw() -> void:
 	draw_string(Juego.fuente, Vector2(0, 28), resumen, HORIZONTAL_ALIGNMENT_RIGHT, 596, 8, COLOR_GRIS)
 	for i in PESTANAS.size():
 		draw_rect(PESTANAS[i], Color8(74, 52, 102) if i == _pagina else Color8(42, 31, 61))
-		draw_string(Juego.fuente, PESTANAS[i].position + Vector2(0, 11), Idioma.t(["CARTAS", "OBJETOS"][i]),
+		draw_string(Juego.fuente, PESTANAS[i].position + Vector2(0, 11), Idioma.t(["CARTAS", "OBJETOS", "MANOS"][i]),
 				HORIZONTAL_ALIGNMENT_CENTER,
 				PESTANAS[i].size.x, 8, COLOR_ORO if i == _pagina else COLOR_GRIS)
 	for i in (_cartas.size() if _pagina == 0 else 0):
@@ -243,6 +257,8 @@ func _draw() -> void:
 		draw_rect(caja, Color8(42, 31, 61))
 		var tinte := Color.WHITE if Progreso.objeto_libre(_objetos[i]) else Color(0.08, 0.06, 0.12)
 		draw_texture(_tex_objetos[_objetos[i]], caja.position + Vector2(6, 6), tinte)
+	if _pagina == 2:
+		_dibujar_manos()
 	var ids: Array = ObjetosDB.TRANSFORMACIONES.keys() if _pagina == 1 else []
 	for i in ids.size():
 		var caja := _caja_transformacion(i)
@@ -270,6 +286,28 @@ func _draw() -> void:
 			CAJA_VOLVER.size.x, 8, COLOR_CREMA)
 	if Mando.activo:
 		_dibujar_mando()
+
+
+## Las manos secretas: descubiertas, con sus cartas y lo que hacen; las demás, con su pista.
+func _dibujar_manos() -> void:
+	var ids: Array = ManosDB.MANOS.keys()
+	for i in ids.size():
+		var caja := _caja_mano(i)
+		var datos: Dictionary = ManosDB.MANOS[ids[i]]
+		var conocida := ManosDB.conocida(ids[i])
+		var color := Color.html(datos.color) if conocida else COLOR_GRIS
+		draw_rect(caja, Color8(42, 31, 61))
+		if conocida:
+			draw_rect(caja, color, false, 1.0)
+		for k in datos.cartas.size():
+			var sitio := Rect2(caja.position + Vector2(4 + k * 28, 4), Vector2(25, 34))
+			draw_texture_rect(_tex_cartas[datos.cartas[k]] if conocida else _cerrada, sitio, false)
+		var x := caja.position.x + 92.0
+		var nombre := ManosDB.nombre(ids[i]).to_upper() if conocida else "???"
+		var texto := ManosDB.descripcion(ids[i]) if conocida else Idioma.t(datos.pista)
+		draw_string(Juego.fuente, Vector2(x, caja.position.y + 12), nombre, HORIZONTAL_ALIGNMENT_LEFT, 176, 8, color)
+		draw_multiline_string(Juego.fuente, Vector2(x, caja.position.y + 24), texto, HORIZONTAL_ALIGNMENT_LEFT, 176, 8,
+				2, COLOR_CREMA if conocida else COLOR_GRIS)
 
 
 ## Las piezas de una transformación: en color las que ya has visto, en sombra las demás.

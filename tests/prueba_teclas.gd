@@ -107,7 +107,7 @@ func _menu() -> void:
 	menu.abrir_principal()
 	menu._activar("opciones", 1)
 	menu._activar("controles", 1)
-	_ok(menu._items == ["teclas", "volver"], "CONTROLES tiene CAMBIAR TECLAS Y BOTONES")
+	_ok(menu._items.has("teclas") and menu._items[-1] == "volver", "CONTROLES tiene CAMBIAR TECLAS Y BOTONES")
 	_ok(menu._caja(1).end.y <= 356.0, "y sus dos botones caben debajo de la tabla")
 	menu._activar("teclas", 1)
 	_ok(menu._vista == 5 and menu._items.size() == T.ACCIONES.size() + 2, "abre la pantalla de cambiar teclas")

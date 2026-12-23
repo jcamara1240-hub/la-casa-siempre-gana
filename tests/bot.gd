@@ -25,6 +25,7 @@ var m
 var J: Node
 var _args := {}
 var _visitadas := {}
+var _tratos_vistos := {}  # cuántas veces ha firmado cada trato
 var _capturas := ""
 var _tomadas := {}
 var _pulsadas := {}
@@ -83,6 +84,8 @@ func _correr() -> void:
 	var mediana: float = _todas_t[_todas_t.size() / 2] if not _todas_t.is_empty() else 0.0
 	print("PISOS %s  BAJAS/SEG %.2f  SALA_MEDIANA %.1fs" % [", ".join(claves.map(func(k): return "%d:%d" % [k, pisos[k]])), bajas / maxf(tiempo, 1.0), mediana])
 	print("GOLPES contacto=%d bala=%d otro=%d" % [_golpes.contacto, _golpes.bala, _golpes.otro])
+	print("TRATOS %s  CUMPLIDOS %d  MANOS %s" % [_tratos_vistos, int(load("res://scripts/progreso.gd").contadores.get("tratos", 0)),
+			load("res://scripts/progreso.gd").vistos.get("manos", [])])
 	print("VICTORIAS %d/%d" % [victorias, partidas])
 	if _args.get("caos", "0") == "1":
 		print("CAOS pausas al cruzar puerta=%d en la presentación=%d otras=%d (fotogramas de presentación: %d)" % [
@@ -231,6 +234,10 @@ func _resolver_sala() -> bool:
 	if marcas.has(m.actual.tipo):
 		await _esperar(4)
 		await _captura(marcas[m.actual.tipo])
+	for r in m._recogibles.get_children():
+		if is_instance_valid(r) and r.datos.has("tablon"):
+			await _firmar_trato(r.position)
+			break
 	if m.actual.tipo == TIPO_EVENTO and not m.actual.get("evento_hecho", false):
 		await _jugar_evento()
 	var t := 0
@@ -287,6 +294,18 @@ func _resolver_sala() -> bool:
 		await _esperar(10)
 		return true
 	return _acabada()
+
+
+## El tablón de tratos: firma uno cualquiera (o ninguno). tratos=0 lo deja como está.
+func _firmar_trato(sitio: Vector2) -> void:
+	if _args.get("tratos", "1") == "0":
+		return
+	m.jugador.position = sitio
+	await _esperar(4)
+	if m._panel.visible:
+		m._panel.actuar_al_azar()
+	await _esperar(3)
+	_tratos_vistos[J.trato.get("id", "ninguno")] = int(_tratos_vistos.get(J.trato.get("id", "ninguno"), 0)) + 1
 
 
 func _jugar_evento() -> void:

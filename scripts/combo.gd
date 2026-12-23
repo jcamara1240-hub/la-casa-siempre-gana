@@ -6,6 +6,7 @@ extends RefCounted
 ##   - Un modificador se guarda y lo gasta el siguiente ataque.
 ##   - Un ataque se apunta con lo que llevara acumulado.
 ##   - Un multiplicador solo afecta a lo que ya está apuntado (lo de su izquierda).
+##   - Si ciertas cartas coinciden en la fila forman una mano secreta (ManosDB), que cuenta al final.
 ##
 ## Cada paso lleva además su aporte al total, para enseñar la cuenta carta a carta:
 ## "aporte" es "suma", "mult" o "" (no cambia el total) y "valor" lo que suma o multiplica.
@@ -32,6 +33,7 @@ static func ataque_suelto(id: String, dano: float, n: int) -> Dictionary:
 	a.dano = dano
 	a.n = n
 	a.premio = false
+	a.carta = ""  # no es de ninguna carta de la fila
 	return a
 
 
@@ -116,7 +118,25 @@ static func resolver(fila: Array, ctx := {}) -> Dictionary:
 	for indice in pendiente.ranuras:
 		pasos[indice].sin_efecto = true
 
-	return {"pasos": pasos, "ataques": ataques, "total": total, "coste": coste}
+	# Las manos secretas van al final, cuando la fila ya está contada: cada una es un paso más.
+	var manos: Array = [] if ataques.is_empty() else ManosDB.de_la_fila(fila)
+	for id in manos:
+		total *= float(ManosDB.MANOS[id].mult)
+		_aplicar_mano(ManosDB.MANOS[id], ataques)
+		pasos.append({"ranura": ManosDB.ranura(id, fila), "tipo": CartasDB.Tipo.MULTIPLICADOR,
+			"texto": "x%s" % _numero(float(ManosDB.MANOS[id].mult)), "ataque": {}, "sin_efecto": false,
+			"aporte": "mult", "valor": float(ManosDB.MANOS[id].mult), "total": total, "mano": id})
+
+	return {"pasos": pasos, "ataques": ataques, "total": total, "coste": coste, "manos": manos}
+
+
+## Lo que da una mano secreta a cada ataque de la fila. Los ataques son los mismos diccionarios que
+## llevan los pasos, así que lo que se lanza ya va cambiado.
+static func _aplicar_mano(mano: Dictionary, ataques: Array) -> void:
+	for a in ataques:
+		a.dano *= float(mano.mult)
+		for campo in mano.extra:
+			a[campo] = a[campo] + mano.extra[campo]
 
 
 static func _contar_multiplicadores(fila: Array) -> int:
@@ -158,11 +178,13 @@ static func _aplicar_modificador(carta: Dictionary, p: Dictionary, aura: Diction
 
 static func _crear_ataque(id: String, carta: Dictionary, p: Dictionary, aura: Dictionary,
 		ctx: Dictionary) -> Dictionary:
+	var de_carta := id
 	id = String(carta.get("como", id))  # las de los jefes atacan como otra
 	var perfora: int = int(carta.get("perfora", 0)) + p.perfora + aura.perfora
 	var rebote: int = int(carta.get("rebote", 0)) + p.rebote
 	var a := {
 		"id": id,
+		"carta": de_carta,  # la que lo apunta: las de los jefes atacan como otra, pero cuentan como ellas
 		"dano": (float(carta.dano) + p.dano + aura.dano) * (1.0 + p.pct),
 		"n": int(carta.n) + p.n,
 		"perfora": perfora,

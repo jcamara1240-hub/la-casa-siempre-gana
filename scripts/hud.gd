@@ -14,6 +14,9 @@ const TOPE_CHISPAS := 28
 const X_FIEBRE := 38.0
 const CASILLA := 17.0  # ancho de cada casilla de Fiebre con su hueco
 
+## Los avisos de los encargos y de los premios de cliente: prefijo en la cola, rótulo y color.
+const AVISOS_CASA := [["encargo:", "ENCARGO CUMPLIDO", Color8(108, 207, 148)],
+	["premio:", "PREMIO DE CLIENTE", Color8(111, 195, 232)]]
 const COLOR_MAPA := {
 	GeneradorMazmorra.Tipo.INICIO: Color8(168, 154, 142),
 	GeneradorMazmorra.Tipo.NORMAL: Color8(122, 90, 160),
@@ -81,6 +84,20 @@ func avisar_paso(id_transformacion: String) -> void:
 	avisar_logro("paso:" + id_transformacion)
 
 
+## "ENCARGO CUMPLIDO": el texto del encargo, en la misma cola.
+func avisar_encargo(texto: String) -> void:
+	avisar_logro("encargo:" + texto)
+
+
+## El premio de una categoría de cliente nueva: {"tipo", "id"}.
+func avisar_premio(premio: Dictionary) -> void:
+	var nombre := EncargosDB.categoria(Progreso.nivel_cliente)
+	match String(premio.tipo):
+		"carta": nombre = CartasDB.nombre(premio.id)
+		"objeto": nombre = ObjetosDB.nombre(premio.id)
+	avisar_logro("premio:" + nombre)
+
+
 ## Lo que enseña ahora la caja de avisos (para las pruebas): id de logro o "paso:<id>".
 func aviso_actual() -> String:
 	return "" if _cola_logros.is_empty() else String(_cola_logros[0])
@@ -119,6 +136,15 @@ func _dibujar_logro() -> void:
 		draw_string(Juego.fuente, caja.position + Vector2(22, 18), Idioma.t(datos.nombre).to_upper(),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
 		return
+	for clase in AVISOS_CASA:
+		if actual.begins_with(clase[0]):
+			_marco(caja, clase[2])
+			draw_texture(_trofeo, caja.position + Vector2(5, 5), clase[2])
+			draw_string(Juego.fuente, caja.position + Vector2(22, 9), Idioma.t(clase[1]), HORIZONTAL_ALIGNMENT_LEFT, -1,
+					8, Color8(168, 154, 142))
+			draw_string(Juego.fuente, caja.position + Vector2(22, 18), actual.trim_prefix(clase[0]).to_upper(),
+					HORIZONTAL_ALIGNMENT_LEFT, caja.size.x - 26.0, 8, clase[2])
+			return
 	var secreto: bool = LogrosDB.LOGROS.has(actual) and LogrosDB.secreto(actual)
 	_marco(caja, PantallaLogros.COLOR_SECRETO if secreto else Color8(247, 198, 74))
 	draw_texture(_trofeo, caja.position + Vector2(5, 5), PantallaLogros.COLOR_SECRETO if secreto else Color.WHITE)
@@ -210,6 +236,8 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color8(214, 61, 79))
 	if Juego.calor() > 0:
 		_dibujar_calor((40.0 if Juego.deuda > 0 else 28.0) + y_extra)
+	if not Juego.trato.is_empty() and Juego.trato.has("id"):
+		_dibujar_trato(28.0 + y_extra + 12.0 * (int(Juego.extremo) + int(Juego.deuda > 0) + int(Juego.calor() > 0)))
 	_dibujar_mapa()
 	_dibujar_reservas()
 	if _hay_jefe():
@@ -225,6 +253,18 @@ func _dibujar_calor(y: float) -> void:
 	draw_rect(Rect2(2, y, _ancho_texto(texto) + 16.0, 11), Color(0.08, 0.06, 0.12, 0.8))
 	dibujar_llama(self, Vector2(8, y + 9))
 	draw_string(Juego.fuente, Vector2(14, y + 9), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color8(240, 129, 60))
+
+
+## El trato firmado en el tablón: su nombre y, si es un reto, cuánto llevas. En verde al cumplirlo.
+func _dibujar_trato(y: float) -> void:
+	var texto := TratosDB.nombre(Juego.trato)
+	var hecho: bool = Juego.trato.get("hecho", false)
+	if TratosDB.es_objetivo(Juego.trato) and not hecho and not Red.espejo:
+		texto += "  %d/%d" % [TratosDB.llevas(Juego.trato, Progreso.contadores),
+				int(TratosDB.OBJETIVOS[Juego.trato.id].meta)]
+	draw_rect(Rect2(2, y, _ancho_texto(texto) + 8.0, 11), Color(0.08, 0.06, 0.12, 0.8))
+	draw_string(Juego.fuente, Vector2(6, y + 9), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 8,
+			Color8(108, 207, 148) if hecho else Color8(232, 160, 190))
 
 
 ## Una llamita de 5x8 con la base en "p" (la usan también la selección y el contrato).
