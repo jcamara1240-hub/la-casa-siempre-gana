@@ -21,12 +21,10 @@ func _configurar() -> void:
 	vida_base = 320.0
 	radio = 18.0
 	hace_contacto = false
-	texture = load("res://assets/objetos/copa_trile.png")
-	scale = Vector2(1.5, 1.5)
+	texture = load("res://assets/personajes/trilero.png")
 	for i in 2:
 		var c := Sprite2D.new()
 		c.texture = texture
-		c.scale = scale
 		c.top_level = true
 		add_child(c)
 		_copas.append(c)

@@ -172,9 +172,9 @@ class Retrato:
         self.tinta(self.poli((x - an, y - inclina - g / 2), (x + an, y + inclina - g / 2),
                              (x + an * 0.9, y + inclina + g / 2), (x - an * 0.8, y - inclina + g / 2)), color)
 
-    def boca(self, m, dientes=8, alto=10, abajo=True, color=CREMA, fondo="3a0a1c", picos=True):
+    def boca(self, m, dientes=8, alto=10, abajo=True, color=CREMA, fondo="3a0a1c", picos=True, borde=3, sombra=2):
         """Boca abierta con dientes: m es el hueco."""
-        self.tinta(engorda(m, self.px(3)), NEGRO)
+        self.tinta(engorda(m, self.px(borde)), NEGRO)
         self.tinta(m, fondo)
         ys, xs = np.where(m)
         if len(xs) == 0:
@@ -196,7 +196,8 @@ class Retrato:
                 else:
                     d = self.poli((a + 1, y - s * 12), (b - 1, y - s * 12), (b - 1, y + s * largo), (a + 1, y + s * largo))
                 self.tinta(d & m, color)
-                self.tinta(d & ~mueve(d, -self.px(2), 0) & m, GRIS)
+                if sombra:
+                    self.tinta(d & ~mueve(d, -self.px(sombra), 0) & m, GRIS)
 
     # -------------------------------------------------- cosas
     def palo(self, x, y, t, cual, color):

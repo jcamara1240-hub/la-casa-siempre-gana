@@ -26,7 +26,7 @@ const COLOR_VERDE := Color8(108, 207, 148)
 const DIBUJO_JEFE := {
 	"pez": ["personajes/pez_rojo", 3], "tragaperras": ["personajes/jefe", 3], "ruleta": ["personajes/ruleta", 4],
 	"baccarat": ["personajes/mosca", 3], "blackjack": ["personajes/rey_blackjack", 3], "dados": ["personajes/dados", 4],
-	"revolver": ["personajes/revolver", 6], "bingo": ["personajes/bingo", 4], "trilero": ["objetos/copa_trile", 1],
+	"revolver": ["personajes/revolver", 6], "bingo": ["personajes/bingo", 4], "trilero": ["personajes/trilero", 1],
 	"cajero": ["personajes/cajero", 3], "coctelero": ["personajes/coctelero", 4], "poker": ["personajes/poker", 2],
 	"dueno": ["personajes/dueno", 3],
 }
