@@ -43,7 +43,7 @@ func _ready() -> void:
 	size = Vector2(640, 360)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	_retrato = load("res://assets/personajes/dueno_retrato.png")
+	_retrato = load("res://assets/retratos/dueno_mesa.png")
 	_guante = load("res://assets/pisos/guante.png")
 
 
@@ -233,8 +233,14 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	# Él, enorme, al otro lado de la mesa. Se inclina cuando le toca perder.
 	var acerca := 1.0 if fase == Fase.TRAMPA else 0.0
-	draw_texture_rect(_retrato, Rect2(248.0 - acerca * 6.0, 2.0 + sin(_total_t * 1.4) * 2.0 + acerca * 4.0,
-			144.0 + acerca * 12.0, 144.0 + acerca * 12.0), false, Color(vela, vela, vela))
+	# Se le va viendo la sonrisa según la cosa se decide; al hacer trampa, enseña la carta de la manga.
+	var cuadro := 0
+	match fase:
+		Fase.ELEGIR, Fase.VUELTA: cuadro = 3
+		Fase.TRAMPA: cuadro = mini(4 + int(_t * 8.0), 9)
+		Fase.RESULTADO: cuadro = 0 if gana else 9
+	draw_texture_rect_region(_retrato, Rect2(240.0, -2.0 + roundf(sin(_total_t * 1.4) * 2.0 + acerca * 4.0), 160, 150),
+			Rect2(cuadro % 5 * 160, cuadro / 5 * 150, 160, 150), Color(vela, vela, vela))
 	_carta(Rect2(Vector2(295, 128), CARTA), suya, _giro_suya(), false)
 	if fase != Fase.OFERTA:
 		for i in 3:

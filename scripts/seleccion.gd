@@ -238,8 +238,8 @@ func _dibujar_personaje(i: int) -> void:
 	var tinte := Color.WHITE if libre else Color(0.08, 0.06, 0.12)
 	if con_j2 and i == _indice:
 		tinte = TINTE_J2  # los dos con el mismo: el J2 irá teñido
-	draw_texture_rect_region(_texturas[id], Rect2(caja.position.x + 26, caja.position.y + 10, 48, 48),
-			Rect2(columna * 16, 0, 16, 16), tinte)
+	draw_texture_rect_region(_texturas[id], Rect2(caja.position.x + 14, caja.position.y + 2, 72, 72),
+			PersonajesDB.recorte(columna), tinte)
 	var x := caja.position.x + 4
 	var ancho := caja.size.x - 8
 	if libre:
@@ -428,8 +428,8 @@ func _dibujar_contrato() -> void:
 		texto_traje = Idioma.t("TRAJE DE GALA: GANA CON CALOR %d") % Progreso.UMBRAL_TRAJE
 	_centrado(Juego.fuente, 8, texto_traje, caja_traje.position.x, caja_traje.size.x, caja_traje.position.y + 11,
 			COLOR_CREMA if Progreso.traje_libre(id) else COLOR_GRIS)
-	draw_texture_rect_region(_texturas[id], Rect2(caja_traje.position + Vector2(-24, 0), Vector2(16, 16)),
-			Rect2(0, 0, 16, 16))
+	draw_texture_rect_region(_texturas[id], Rect2(caja_traje.position + Vector2(-28, -3), Vector2(24, 24)),
+			PersonajesDB.recorte(0))
 	var caja_listo := _caja_item(n + 2)
 	_centrado(Juego.fuente, 8, Idioma.t("FIRMAR"), caja_listo.position.x, caja_listo.size.x, caja_listo.position.y + 12,
 			COLOR_CREMA)

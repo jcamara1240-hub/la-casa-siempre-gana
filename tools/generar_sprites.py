@@ -1,6 +1,7 @@
 """Genera todos los gráficos del juego a partir de texto y unas pocas reglas.
 
 Uso:  python tools/generar_sprites.py
+Los personajes con cara salen de generar_personajes.py, y los retratos grandes, de generar_retratos.py.
 Necesita Pillow. Escribe en assets/ y se puede relanzar siempre que cambie algo.
 """
 import math
@@ -223,7 +224,6 @@ def ancho_texto(cad):
     return t - 1
 
 
-
 # ---------------------------------------------------------------- ayudas de dibujo
 PALOS = {
     "picas": ["..#..", ".###.", "#####", "#.#.#", "..#.."],
@@ -381,104 +381,6 @@ def tres_sietes():
         texto(img, x, 3, "7", "R")
     return img
 
-# ---------------------------------------------------------------- protagonista
-CUERPO = {
-    "frente": [
-        "......kkkk......",
-        ".....kvvvvk.....",
-        "....kvvvvvpk....",
-        "....kvpppppk....",
-        "....kpddddpk....",
-        "....kpyddypk....",
-        "....kpddddpk....",
-        ".....kppppk.....",
-        "....krRyyRrk....",
-        "...kcrRRRRrck...",
-        "....krRRRRrk....",
-        "....krrrrrrk....",
-    ],
-    "espalda": [
-        "......kkkk......",
-        ".....kvvvvk.....",
-        "....kvvvvvpk....",
-        "....kvvvvvpk....",
-        "....kvvvvppk....",
-        "....kvvvpppk....",
-        "....kvvppppk....",
-        ".....kppppk.....",
-        "....krRRRRrk....",
-        "...kcrRRRRrck...",
-        "....krRRRrrk....",
-        "....krrrrrrk....",
-    ],
-    "lado": [
-        "......kkkk......",
-        ".....kvvvvk.....",
-        "....kvvvvvvk....",
-        "....kvvvppppk...",
-        "....kvvpddddk...",
-        "....kvvpddydk...",
-        "....kvvpddddk...",
-        ".....kpppppk....",
-        "....krRRyRrk....",
-        "....krRRRcck....",
-        "....krRRRRrk....",
-        "....krrrrrrk....",
-    ],
-}
-PIERNAS = {
-    "quieto": ["....", ".....kdkkdk.....", ".....kdkkdk.....", ".....kkkkkk....."],
-    "a": ["", ".....kdkkdk.....", ".....kkkkdk.....", "........kkk....."],
-    "b": ["", ".....kdkkdk.....", ".....kdkkdk.....", ".....kkkkkk....."],
-    "c": ["", ".....kdkkdk.....", ".....kdkkkk.....", ".....kkk........"],
-}
-
-
-MAPAS_PERSONAJE = {
-    "tahur": {},
-    "borracho": {"v": "s", "p": "p", "R": "o", "r": "r", "y": "R"},
-    "crupier": {"v": "G", "p": "g", "R": "c", "r": "s", "y": "R"},
-    "heredera": {"v": "y", "p": "o", "R": "B", "r": "b", "y": "c"},
-    "mago": {"v": "b", "p": "k", "R": "v", "r": "p", "y": "B"},
-    "guarda": {"v": "k", "p": "d", "R": "d", "r": "k", "y": "R"},
-}
-
-
-def fotograma(direccion, piernas, bote, mapa):
-    tabla = str.maketrans(mapa)
-    img = lienzo(16, 16)
-    arriba = sprite([f.translate(tabla) for f in CUERPO[direccion]], 16)
-    img.alpha_composite(sprite(PIERNAS[piernas][1:], 16), (0, 13))
-    img.alpha_composite(arriba, (0, 1 + bote))
-    return img
-
-
-def protagonista():
-    for nombre, mapa in MAPAS_PERSONAJE.items():
-        frames = []
-        for d in ("frente", "espalda", "lado"):
-            frames += [
-                fotograma(d, "quieto", 0, mapa), fotograma(d, "quieto", 1, mapa),
-                fotograma(d, "a", 0, mapa), fotograma(d, "b", 1, mapa), fotograma(d, "c", 0, mapa), fotograma(d, "b", 1, mapa),
-            ]
-        guardar(hoja(frames, 6), f"personajes/pj_{nombre}.png")
-        if nombre == "tahur":
-            guardar(hoja(frames, 6), "personajes/protagonista.png")
-    # Traje de gala (premio del Contrato de la Casa): esmoquin negro con solapa y pajarita de oro.
-    for nombre, mapa in MAPAS_PERSONAJE.items():
-        gala = dict(mapa)
-        oscuro = mapa.get("R") in ("d", "k")  # quien ya viste de negro, de blanco
-        gala.update({"R": "c", "r": "s", "y": "y"} if oscuro else {"R": "k", "r": "d", "y": "y"})
-        frames = []
-        for d in ("frente", "espalda", "lado"):
-            frames += [
-                fotograma(d, "quieto", 0, gala), fotograma(d, "quieto", 1, gala),
-                fotograma(d, "a", 0, gala), fotograma(d, "b", 1, gala), fotograma(d, "c", 0, gala), fotograma(d, "b", 1, gala),
-            ]
-        guardar(hoja(frames, 6), f"personajes/pj_{nombre}_gala.png")
-
-
-# ---------------------------------------------------------------- enemigos
 def ficha_de(tam, base, oscuro, nombre):
     frames = []
     for f in range(4):
@@ -580,18 +482,6 @@ def camara():
     guardar(hoja(frames), "personajes/camara.png")
 
 
-def ratero():
-    frames = []
-    for f in range(4):
-        img = lienzo(16, 16)
-        b = 1 if f % 2 else 0
-        elipse(img, 7.5, 5 + b, 4.5, 4.5, "o"); rect(img, 3, 3 + b, 10, 3, "k"); rect(img, 5, 4 + b, 2, 1, "c"); rect(img, 9, 4 + b, 2, 1, "c")
-        rect(img, 4, 9 + b, 8, 5, "p"); rect(img, 12, 8 + b, 3, 4, "y")
-        rect(img, 5, 14, 2, 2 if f % 2 else 1, "k"); rect(img, 9, 14, 2, 1 if f % 2 else 2, "k")
-        frames.append(contorno(img))
-    guardar(hoja(frames), "personajes/ratero.png")
-
-
 def dado_bomba():
     frames = []
     for f in range(4):
@@ -617,25 +507,6 @@ def reina():
         rect(img, 4, b + 12, 8, 1, "R")
         frames.append(img)
     guardar(hoja(frames), "personajes/reina.png")
-
-
-def portero():
-    frames = []
-    for f in range(4):
-        img = lienzo(20, 20)
-        rect(img, 4, 8, 12, 9, "d")
-        rect(img, 8, 8, 4, 5, "c"); rect(img, 9, 8, 2, 5, "R")
-        rect(img, 2, 8, 3, 7, "d"); rect(img, 15, 8, 3, 7, "d")
-        rect(img, 2, 15, 3, 2, "c"); rect(img, 15, 15, 3, 2, "c")
-        elipse(img, 9.5, 5, 4.6, 4.6, "o")
-        rect(img, 5, 0, 10, 3, "k")
-        rect(img, 5, 4, 10, 2, "k")
-        pie = f % 2 == 0
-        rect(img, 5, 17, 4, 3 if pie else 2, "k"); rect(img, 11, 17, 4, 2 if pie else 3, "k")
-        con_margen = lienzo(22, 22)
-        con_margen.alpha_composite(img, (1, 1))
-        frames.append(contorno(con_margen))
-    guardar(hoja(frames), "personajes/portero.png")
 
 
 def dado():
@@ -680,114 +551,6 @@ def sota():
         rect(img, 9, 14, 2, 1 if pie else 2, "k")
         frames.append(img)
     guardar(hoja(frames), "personajes/sota.png")
-
-
-def enemigo_crupier():
-    """Visera verde, chaleco y un abanico de naipes. En el fotograma 3 avisa: los naipes brillan."""
-    frames = []
-    for f in range(4):
-        img = lienzo(16, 16)
-        b = 1 if f in (1, 3) else 0
-        aviso = f == 3
-        rect(img, 4, 1 + b, 8, 1, "k")  # pelo engominado
-        rect(img, 3, 2 + b, 10, 2, "m" if aviso else "G"); rect(img, 3, 3 + b, 10, 1, "g")  # la visera
-        rect(img, 4, 4 + b, 8, 4, "c" if aviso else "o")
-        pon(img, 6, 5 + b, "k"); pon(img, 9, 5 + b, "k")
-        rect(img, 6, 7 + b, 4, 1, "k")  # bigote
-        rect(img, 4, 8 + b, 8, 5, "c")  # camisa
-        rect(img, 4, 8 + b, 2, 5, "k"); rect(img, 10, 8 + b, 2, 5, "k")  # chaleco
-        rect(img, 6, 8 + b, 4, 1, "R"); pon(img, 7, 8 + b, "r"); pon(img, 8, 8 + b, "r")  # pajarita
-        rect(img, 2, 9 + b, 2, 3, "c"); rect(img, 2, 10 + b, 2, 1, "R")  # brazo con liga
-        naipe = "y" if aviso else "c"
-        rect(img, 12, 6 + b, 2, 4, naipe); rect(img, 13, 5 + b, 2, 4, naipe)  # los naipes en abanico
-        pon(img, 13, 7 + b, "R"); pon(img, 14, 6 + b, "k")
-        pie = f % 2 == 0
-        rect(img, 5, 13 + b, 2, 3 - b if pie else 2 - b, "k"); rect(img, 9, 13 + b, 2, 2 - b if pie else 3 - b, "k")
-        frames.append(contorno(img))
-    guardar(hoja(frames), "personajes/crupier.png")
-
-
-def maton():
-    """Sombrero de ala, traje de raya diplomática y una metralleta. En el 3 la boca del cañón se enciende."""
-    frames = []
-    for f in range(4):
-        img = lienzo(16, 16)
-        b = 1 if f in (1, 3) else 0
-        aviso = f == 3
-        rect(img, 4, 0 + b, 8, 3, "p"); rect(img, 4, 2 + b, 8, 1, "R"); rect(img, 6, 0 + b, 4, 1, "v")  # el sombrero
-        rect(img, 2, 3 + b, 12, 1, "p")
-        rect(img, 4, 4 + b, 8, 4, "o"); rect(img, 4, 7 + b, 8, 1, "r")  # cara y barba de tres días
-        rect(img, 5, 5 + b, 2, 1, "k"); rect(img, 9, 5 + b, 2, 1, "k")
-        traje = "c" if aviso else "s"
-        rect(img, 2, 8 + b, 12, 5, traje)
-        for x in (3, 5, 10, 12):
-            rect(img, x, 8 + b, 1, 5, "y" if aviso else "v")  # la raya diplomática
-        rect(img, 7, 8 + b, 2, 3, "c"); rect(img, 7, 8 + b, 2, 2, "R")  # corbata
-        rect(img, 1, 11 + b, 12, 2, "k"); rect(img, 4, 13 + b, 3, 2, "s"); pon(img, 5, 13 + b, "c")  # metralleta y su tambor
-        rect(img, 13, 11 + b, 2, 1, "y" if aviso else "k")
-        pie = f % 2 == 0
-        rect(img, 4, 14, 3, 2 if pie else 1, "k"); rect(img, 9, 14, 3, 1 if pie else 2, "k")
-        frames.append(contorno(img))
-    guardar(hoja(frames), "personajes/maton.png")
-
-
-# Los camareros del casino (el "botones" de la horda): chaleco, pajarita, paño al brazo y la
-# bandeja en alto. Hay tres variantes de color y de piel; el juego elige una al nacer.
-# Fotogramas: 0-2 andando (0 y 2 con la zancada, 1 de paso y un poco más alto) y 3 el aviso,
-# con la bomba encendida en la bandeja en lugar de la copa.
-VARIANTES_CAMARERO = [
-    # chaleco, sombra del chaleco, pajarita, piel, pelo, bigote
-    ("R", "r", "k", "o", "k", False),
-    ("G", "g", "R", "t", "d", False),
-    ("v", "p", "y", "u", "k", True),
-]
-
-
-def camarero(f, chaleco, sombra, pajarita, piel, pelo, bigote):
-    img = lienzo(16, 18)
-    b = 0 if f == 1 else 1
-    aviso = f == 3
-    # Las piernas (pantalón oscuro, zapatos negros): la zancada se ve en el largo de cada una.
-    izq, der = {0: (4, 9), 1: (5, 8), 2: (5, 9), 3: (5, 8)}[f]
-    largo_izq, largo_der = {0: (5, 4), 1: (5, 5), 2: (4, 5), 3: (4, 4)}[f]
-    rect(img, izq, 12 + b, 2, largo_izq - b, "p"); rect(img, izq, 11 + largo_izq, 2, 1, "k")
-    rect(img, der, 12 + b, 2, largo_der - b, "p"); rect(img, der, 11 + largo_der, 2, 1, "k")
-    # El cuerpo: camisa blanca, chaleco cerrado abajo y un botón dorado.
-    rect(img, 4, 7 + b, 7, 5, "c")
-    rect(img, 4, 7 + b, 2, 5, chaleco); rect(img, 9, 7 + b, 2, 5, chaleco)
-    rect(img, 4, 10 + b, 7, 2, chaleco); pon(img, 4, 8 + b, sombra); pon(img, 4, 9 + b, sombra)
-    pon(img, 7, 10 + b, "y")
-    # La pajarita sobre el cuello.
-    rect(img, 5, 6 + b, 5, 1, "c")
-    pon(img, 6, 6 + b, pajarita); pon(img, 7, 6 + b, "k" if pajarita != "k" else "s"); pon(img, 8, 6 + b, pajarita)
-    # La cabeza: pelo engominado con raya, patilla y ojos mirando a donde va.
-    rect(img, 5, 3 + b, 5, 3, piel)
-    rect(img, 4, 1 + b, 6, 2, pelo); pon(img, 4, 3 + b, pelo); pon(img, 6, 1 + b, "s" if pelo == "k" else "v")
-    pon(img, 7, 4 + b, "k"); pon(img, 9, 4 + b, "k")
-    if bigote:
-        rect(img, 7, 5 + b, 3, 1, "k")
-    # El brazo del paño: la manga blanca y el paño colgando, con una raya.
-    rect(img, 2, 7 + b, 2, 3, "c"); pon(img, 2, 10 + b, piel)
-    rect(img, 1, 9 + b, 2, 4, "c"); pon(img, 1, 12 + b, "s"); pon(img, 2, 12 + b, "s"); pon(img, 1, 10 + b, "R")
-    # El brazo de la bandeja, en alto.
-    rect(img, 11, 6 + b, 1, 2, "c"); pon(img, 12, 5 + b, piel)
-    rect(img, 10, 4 + b, 5, 1, "s"); pon(img, 10, 4 + b, "c")
-    if aviso:
-        # La bomba servida: negra, con el brillo y la mecha encendida.
-        rect(img, 10, 1 + b, 4, 3, "R"); pon(img, 10, 1 + b, "k"); pon(img, 13, 3 + b, "r"); pon(img, 11, 1 + b, "c")
-        pon(img, 13, 0 + b, "y"); pon(img, 14, 0 + b, "c"); rect(img, 10, 4 + b, 5, 1, "y")
-    else:
-        # Una copa de cóctel.
-        rect(img, 11, 1 + b, 3, 1, "B"); pon(img, 12, 2 + b, "B"); pon(img, 12, 3 + b, "c")
-        pon(img, 13, 0 + b, "R")
-    return contorno(img)
-
-
-def botones():
-    """El camarero de la horda (en el código sigue siendo el "botones"): tres variantes."""
-    for n, variante in enumerate(VARIANTES_CAMARERO):
-        frames = [camarero(f, *variante) for f in range(4)]
-        guardar(hoja(frames), "personajes/botones.png" if n == 0 else f"personajes/botones_{n + 1}.png")
 
 
 def jefe():
@@ -1090,34 +853,6 @@ def poker():
         rect(img, 9, alto + 6, 4, 4, "o"); rect(img, 35, alto + 6, 4, 4, "o")
         frames.append(contorno(img))
     guardar(hoja(frames), "personajes/poker.png")
-
-
-def dueno():
-    frames = []
-    for f in range(3):
-        img = lienzo(48, 48)
-        elipse(img, 23.5, 34, 20, 13, "p"); rect(img, 18, 24, 12, 16, "v"); rect(img, 20, 24, 8, 12, "c"); rect(img, 22, 26, 4, 12, "R")
-        elipse(img, 23.5, 17, 12, 11, "o"); rect(img, 16, 1, 16, 6, "k"); rect(img, 12, 6, 24, 3, "k"); rect(img, 16, 4, 16, 2, "R")
-        rect(img, 16, 14, 6, 3, "k"); rect(img, 26, 14, 6, 3, "k"); pon(img, 18, 15, "y"); pon(img, 28, 15, "y")
-        rect(img, 28, 22, 12, 3, "c"); rect(img, 40, 22, 2, 3, "R")
-        rect(img, 18, 22, 8, 3 if f == 2 else 1, "k")
-        rect(img, 8, 40 + (f % 2), 10, 7 - (f % 2), "k"); rect(img, 30, 40 + ((f + 1) % 2), 10, 7 - ((f + 1) % 2), "k")
-        rect(img, 9, 45, 8, 1, "s"); rect(img, 31, 45, 8, 1, "s")  # el brillo de los zapatos
-        frames.append(contorno(img))
-    guardar(hoja(frames), "personajes/dueno.png")
-
-
-def dueno_retrato():
-    """El Dueño en pequeño (16x16) para la pantalla final: chistera, gafas oscuras y puro."""
-    img = lienzo(16, 16)
-    rect(img, 2, 12, 12, 4, "p"); rect(img, 6, 12, 4, 4, "c"); rect(img, 7, 13, 2, 3, "R")  # traje, camisa, corbata
-    elipse(img, 7.5, 8, 4.5, 4, "o")  # la cara
-    rect(img, 4, 0, 8, 4, "k"); rect(img, 2, 4, 12, 1, "k"); rect(img, 4, 3, 8, 1, "R")  # chistera con cinta
-    rect(img, 4, 7, 3, 2, "k"); rect(img, 9, 7, 3, 2, "k"); pon(img, 7, 7, "k"); pon(img, 8, 7, "k")  # gafas
-    pon(img, 5, 7, "y"); pon(img, 10, 7, "y")
-    rect(img, 6, 10, 3, 1, "k")  # media sonrisa
-    rect(img, 9, 10, 4, 1, "c"); pon(img, 13, 10, "R")  # el puro
-    guardar(contorno(img), "personajes/dueno_retrato.png")
 
 
 def mosca():
@@ -2277,48 +2012,6 @@ def pasivos():
 
 
 def eventos():
-    frames = []
-    # El trilero, con su camiseta de rayas.
-    a = lienzo(16, 24)
-    elipse(a, 7.5, 5, 4.5, 4.5, "o"); rect(a, 3, 0, 10, 3, "k"); rect(a, 5, 4, 2, 2, "k"); rect(a, 9, 4, 2, 2, "k")
-    rect(a, 3, 10, 10, 10, "c")
-    for y in range(10, 20, 3):
-        rect(a, 3, y, 10, 1, "R")
-    rect(a, 4, 20, 3, 4, "b"); rect(a, 9, 20, 3, 4, "b")
-    frames.append(contorno(a))
-    # La máquina de doble o nada.
-    b = lienzo(16, 24)
-    rect(b, 2, 4, 12, 20, "r"); rect(b, 2, 4, 12, 2, "y"); rect(b, 4, 8, 8, 7, "k")
-    palo(b, 6, 9, "diamante", "y"); rect(b, 5, 18, 6, 2, "k")
-    frames.append(contorno(b))
-    # El prestamista, con sombrero y bigote.
-    c = lienzo(16, 24)
-    elipse(c, 7.5, 7, 4.5, 4.5, "o"); rect(c, 1, 3, 14, 2, "k"); rect(c, 4, 0, 8, 3, "k"); rect(c, 5, 6, 2, 2, "k"); rect(c, 9, 6, 2, 2, "k")
-    rect(c, 4, 9, 8, 2, "k"); rect(c, 3, 12, 10, 9, "d"); rect(c, 7, 12, 2, 6, "y"); rect(c, 4, 21, 3, 3, "k"); rect(c, 9, 21, 3, 3, "k")
-    frames.append(contorno(c))
-    # La camarera con su bandeja.
-    # Media melena de los años 20 con cofia, chaleco, pajarita, paño al brazo y la bandeja en alto.
-    d = lienzo(16, 24)
-    elipse(d, 6.5, 7, 4.5, 4.5, "o"); rect(d, 2, 2, 9, 3, "k"); rect(d, 2, 5, 2, 5, "k"); rect(d, 9, 5, 2, 4, "k")
-    rect(d, 3, 1, 7, 1, "c"); pon(d, 5, 7, "k"); pon(d, 8, 7, "k"); pon(d, 6, 9, "R")
-    rect(d, 3, 12, 8, 6, "c"); rect(d, 3, 12, 2, 6, "r"); rect(d, 9, 12, 2, 6, "r"); rect(d, 3, 16, 8, 2, "r")
-    pon(d, 7, 16, "y"); rect(d, 5, 11, 4, 1, "c"); pon(d, 5, 11, "R"); pon(d, 6, 11, "k"); pon(d, 7, 11, "R")
-    rect(d, 3, 18, 8, 3, "k"); rect(d, 4, 21, 2, 2, "o"); rect(d, 8, 21, 2, 2, "o")
-    rect(d, 3, 23, 3, 1, "k"); rect(d, 8, 23, 3, 1, "k")
-    rect(d, 2, 12, 1, 4, "c"); rect(d, 1, 15, 2, 5, "c"); rect(d, 1, 19, 2, 1, "s"); pon(d, 1, 17, "R")
-    rect(d, 11, 11, 1, 3, "c"); pon(d, 12, 10, "o"); rect(d, 10, 9, 6, 1, "s"); pon(d, 10, 9, "c")
-    rect(d, 11, 6, 3, 1, "B"); pon(d, 12, 7, "B"); pon(d, 12, 8, "c"); pon(d, 14, 5, "R")
-    frames.append(contorno(d))
-    # El mendigo y la caja fuerte.
-    e = lienzo(16, 24)
-    elipse(e, 7.5, 7, 4.5, 4.5, "o"); rect(e, 3, 2, 10, 3, "s"); rect(e, 5, 6, 2, 2, "k"); rect(e, 9, 6, 2, 2, "k")
-    rect(e, 3, 12, 10, 10, "p"); rect(e, 5, 22, 7, 2, "y"); rect(e, 6, 16, 4, 3, "s")
-    frames.append(contorno(e))
-    f6 = lienzo(16, 24)
-    rect(f6, 2, 6, 12, 16, "s"); rect(f6, 3, 7, 10, 14, "p"); elipse(f6, 7.5, 14, 3.5, 3.5, "y"); rect(f6, 7, 11, 2, 7, "k")
-    frames.append(contorno(f6))
-    guardar(hoja(frames), "personajes/npc.png")
-
     trofeo = lienzo(12, 12)
     rect(trofeo, 3, 0, 6, 6, "y"); rect(trofeo, 1, 1, 2, 3, "o"); rect(trofeo, 9, 1, 2, 3, "o"); rect(trofeo, 5, 6, 2, 3, "y"); rect(trofeo, 3, 9, 6, 2, "o")
     guardar(contorno(trofeo), "objetos/trofeo.png")
@@ -2469,32 +2162,19 @@ def tablon():
     guardar(contorno(img), "objetos/tablon.png")
 
 
-def coleccionista():
-    """El coleccionista: chistera alta, monóculo, abrigo largo y una carta dorada en la mano."""
-    img = lienzo(16, 24)
-    rect(img, 5, 1, 6, 5, "p"); rect(img, 3, 6, 10, 1, "p"); rect(img, 5, 4, 6, 1, "y")
-    rect(img, 5, 7, 6, 5, "s"); pon(img, 6, 9, "k"); pon(img, 9, 9, "y"); pon(img, 10, 9, "y"); pon(img, 9, 8, "y")
-    rect(img, 6, 11, 4, 1, "c")
-    rect(img, 3, 12, 10, 9, "p"); rect(img, 7, 12, 2, 6, "c"); rect(img, 7, 13, 2, 2, "R")
-    rect(img, 4, 21, 3, 2, "k"); rect(img, 9, 21, 3, 2, "k")
-    rect(img, 12, 13, 3, 5, "y"); pon(img, 13, 15, "R")
-    guardar(contorno(img), "personajes/coleccionista.png")
-
-
 def main():
     (SALIDA / "fuente").mkdir(parents=True, exist_ok=True)
     crear_fuente("pixel", 1)
     crear_fuente("pixel2", 2)
-    protagonista(); ficha(); dado(); sota(); naipe(); joker(); cubilete(); portero()
-    ficha_oro_sprite(); camara(); ratero(); dado_bomba(); reina(); dado_jefe(); revolver(); bingo()
-    cajero(); coctelero(); poker(); dueno(); dueno_retrato()
+    ficha(); dado(); sota(); naipe(); joker(); cubilete()
+    ficha_oro_sprite(); camara(); dado_bomba(); reina(); dado_jefe(); revolver(); bingo()
+    cajero(); coctelero(); poker()
     jefe(); pez_rojo(); ruleta(); mosca(); rey_blackjack()
-    enemigo_crupier(); maton(); botones()
     proyectiles(); objetos(); baldosas(); cartas(); pasivos(); eventos(); icono_app()
     efectos_punchy(); objetos_punchy(); efectos_ronda2()
     sala_apuestas()
     bote()
-    tablon(); coleccionista()
+    tablon()
 
 
 if __name__ == "__main__":

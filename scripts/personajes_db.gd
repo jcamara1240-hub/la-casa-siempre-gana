@@ -12,6 +12,9 @@ extends RefCounted
 ##   voltereta_lenta: lo que tarda de más en volver a rodar. voltereta_golpe: al caer, golpea alrededor.
 ##   copia_extra: copias de más de una misma carta. repetidas_mudas: las repetidas no cuentan para combos.
 
+## Las hojas de los personajes: 6 columnas (0-1 quieto, 2-5 andando) y 3 filas de cuadros así.
+const CUADRO := 24
+
 const PERSONAJES := {
 	"tahur": {"nombre": "El Tahúr", "desc": "Cada 10 bajas sin que le den, su siguiente mano hace el doble de daño.",
 		"cartas": ["bala", "abanico"], "vida": 8, "oro": 0, "efecto": {"crit": 0.1, "racha_doble": 10.0},
@@ -93,3 +96,8 @@ static func textura(id: String) -> Texture2D:
 	if Progreso.lleva_traje(id):
 		return load("res://assets/personajes/pj_%s_gala.png" % id)
 	return load("res://assets/personajes/pj_%s.png" % id)
+
+
+## Un cuadro de frente de su hoja, para pintarlo en los menús.
+static func recorte(columna: int) -> Rect2:
+	return Rect2(columna * CUADRO, 0, CUADRO, CUADRO)

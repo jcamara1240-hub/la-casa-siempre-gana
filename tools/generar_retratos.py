@@ -79,23 +79,31 @@ def suave(t):
 
 
 class Retrato:
-    def __init__(self):
-        self.a = np.zeros((AL, AN, 4), np.uint8)
+    """k: a qué escala se dibuja (las medidas de los dibujos son siempre las de 320x300)."""
+    escala = 1.0
+
+    def __init__(self, an=AN, al=AL):
+        self.k = Retrato.escala
+        self.an, self.al = round(an * self.k), round(al * self.k)
+        self.a = np.zeros((self.al, self.an, 4), np.uint8)
 
     # -------------------------------------------------- formas (máscaras)
-    @staticmethod
-    def forma(pinta):
-        im = Image.new("1", (AN, AL))
+    def forma(self, pinta):
+        im = Image.new("1", (self.an, self.al))
         pinta(ImageDraw.Draw(im))
         return np.array(im)
 
     def elipse(self, x, y, rx, ry):
-        return self.forma(lambda d: d.ellipse([x - rx, y - ry, x + rx, y + ry], fill=1))
+        k = self.k
+        return self.forma(lambda d: d.ellipse([(x - rx) * k, (y - ry) * k, (x + rx) * k, (y + ry) * k], fill=1))
 
     def poli(self, *p):
-        return self.forma(lambda d: d.polygon([tuple(q) for q in p], fill=1))
+        return self.forma(lambda d: d.polygon([(q[0] * self.k, q[1] * self.k) for q in p], fill=1))
 
     def caja(self, x, y, an, al, r=0):
+        k = self.k
+        if k != 1:
+            x, y, an, al, r = x * k, y * k, max(an * k, 1), max(al * k, 1), r * k
         if r:
             return self.forma(lambda d: d.rounded_rectangle([x, y, x + an - 1, y + al - 1], r, fill=1))
         return self.forma(lambda d: d.rectangle([x, y, x + an - 1, y + al - 1], fill=1))
@@ -122,18 +130,27 @@ class Retrato:
     def pieza(self, m, tonos, borde=2, sombra=(-7, -8), luz=(3, 4)):
         """Un volumen: contorno, base, sombra abajo a la derecha y luz arriba a la izquierda."""
         if borde:
-            self.tinta(engorda(m, borde), NEGRO)
+            self.tinta(engorda(m, max(1, round(borde * self.k))), NEGRO)
         self.tinta(m, tonos[1])
         if sombra:
-            self.tinta(m & ~mueve(m, *sombra), tonos[0])
+            self.tinta(m & ~mueve(m, *self._corto(sombra)), tonos[0])
         if luz:
-            self.tinta(m & ~mueve(m, *luz), tonos[2])
+            self.tinta(m & ~mueve(m, *self._corto(luz)), tonos[2])
+
+    def px(self, n):
+        return max(1, round(n * self.k))
+
+    def _corto(self, d):
+        """Un desplazamiento a la escala del dibujo, de un píxel como poco."""
+        return [0 if v == 0 else int(math.copysign(max(1, round(abs(v) * self.k)), v)) for v in d]
 
     def linea(self, p, q, color, g=2):
-        self.tinta(self.forma(lambda d: d.line([tuple(p), tuple(q)], fill=1, width=g)), color)
+        self.trazo([p, q], color, g)
 
     def trazo(self, puntos, color, g=2):
-        self.tinta(self.forma(lambda d: d.line([tuple(p) for p in puntos], fill=1, width=g, joint="curve")), color)
+        k = self.k
+        self.tinta(self.forma(lambda d: d.line([(p[0] * k, p[1] * k) for p in puntos], fill=1,
+                                               width=max(1, round(g * k)), joint="curve")), color)
 
     # -------------------------------------------------- caras
     def ojo(self, x, y, rx, ry, ceja, iris=ROJO, mira=(-0.3, 0.15), blanco=CREMA, r=None, cierre=0.35):
@@ -143,9 +160,9 @@ class Retrato:
         alto = y - ry * (1 - 2 * cierre)
         bajo = self.poli((x - rx - 9, alto - ceja), (x + rx + 9, alto + ceja), (x + rx + 9, AL), (x - rx - 9, AL))
         m &= bajo
-        self.tinta(engorda(m, 2), NEGRO)
+        self.tinta(engorda(m, self.px(2)), NEGRO)
         self.tinta(m, blanco)
-        self.tinta(m & ~mueve(m, 0, 4), GRIS)
+        self.tinta(m & ~mueve(m, 0, self.px(4)), GRIS)
         ix, iy = x + mira[0] * rx, y + ry * (mira[1] + 0.12)
         self.tinta(self.elipse(ix, iy, r, r) & m, iris)
         self.tinta(self.elipse(ix, iy, r * 0.5, r * 0.62) & m, NEGRO)
@@ -157,29 +174,29 @@ class Retrato:
 
     def boca(self, m, dientes=8, alto=10, abajo=True, color=CREMA, fondo="3a0a1c", picos=True):
         """Boca abierta con dientes: m es el hueco."""
-        self.tinta(engorda(m, 3), NEGRO)
+        self.tinta(engorda(m, self.px(3)), NEGRO)
         self.tinta(m, fondo)
         ys, xs = np.where(m)
         if len(xs) == 0:
             return
-        x0, x1 = xs.min(), xs.max()
+        x0, x1 = xs.min() / self.k, xs.max() / self.k
         paso = (x1 - x0 + 1) / dientes
         for i in range(dientes):
             for arriba in ((True, False) if abajo else (True,)):
-                col = m[:, int(min(x0 + (i + 0.5) * paso, x1))]
+                col = m[:, int(min(x0 + (i + 0.5) * paso, x1) * self.k)]
                 fila = np.where(col)[0]
                 if len(fila) == 0:
                     continue
-                y = fila.min() if arriba else fila.max()
+                y = (fila.min() if arriba else fila.max()) / self.k
                 s = 1 if arriba else -1
-                largo = min(alto, len(fila) * 0.55)
+                largo = min(alto, len(fila) / self.k * 0.55)
                 a, b = x0 + i * paso, x0 + (i + 1) * paso
                 if picos:
                     d = self.poli((a, y - s * 12), (b, y - s * 12), (b, y), ((a + b) / 2, y + s * largo), (a, y))
                 else:
                     d = self.poli((a + 1, y - s * 12), (b - 1, y - s * 12), (b - 1, y + s * largo), (a + 1, y + s * largo))
                 self.tinta(d & m, color)
-                self.tinta(d & ~mueve(d, -2, 0) & m, GRIS)
+                self.tinta(d & ~mueve(d, -self.px(2), 0) & m, GRIS)
 
     # -------------------------------------------------- cosas
     def palo(self, x, y, t, cual, color):
@@ -237,7 +254,7 @@ class Retrato:
         """El filo de color por la derecha y por arriba: despega la figura del fondo."""
         m = self.a[..., 3] > 200
         dentro = m & ~engorda(~m, 2)
-        filo = dentro & ~mueve(dentro, -an, 2)
+        filo = dentro & ~mueve(dentro, -self.px(an), self.px(2))
         self.tinta(filo, color, 150)
 
 
@@ -856,74 +873,277 @@ JEFES = {"pez": pez, "tragaperras": tragaperras, "ruleta": ruleta, "baccarat": b
          "dados": dados, "revolver": revolver, "bingo": bingo, "trilero": trilero, "cajero": cajero,
          "coctelero": coctelero, "poker": poker, "dueno": dueno}
 
-# Los personajes: capucha, ropa, ojos y qué les distingue
-PERSONAJES = {
-    "tahur": (("3a2852", "7f5aa6", "b48cdc"), SANGRE, ORO, "cartas"),
-    "borracho": (("6c6474", GRIS, CREMA), ("a8501c", NARANJA, "ffb070"), ROJO, "botella"),
-    "crupier": (FIELTRO, PAPEL, ROJO, "fichas"),
-    "guarda": (("0c0812", "2a1f3d", "4a3466"), TINTA, ROJO, "porra"),
-    "heredera": (("a8642c", ORO, "ffe9a0"), ("2e6fb0", CIELO, "c8f0ff"), CIELO, "joya"),
-    "mago": (("1c3c70", AZUL, CIELO), TRAJE, CIELO, "chispa"),
-}
+# ================================================================ los personajes
+# Un busto cada uno, mirando a la derecha: hacia el jefe. Los mismos que los muñecos de la partida
+# (tools/generar_personajes.py).
+PELO_VERDE = ("1c5a4a", "2e8b6b", "6ccf94")
+RUBIO = ("a8642c", "f7c64a", "ffe9a0")
+CANAS = ("6c6474", "a89a8e", "f7ecd2")
+SEDA = ("2e6fb0", "6fc3e8", "c8f0ff")
+CAPA = ("1c3c70", "2e6fb0", "6fc3e8")
+NARANJA3 = ("a8501c", "f0813c", "ffb070")
+UNIFORME = ("1c1628", "3c3054", "5c4a80")
 
 
-def personaje(pid, g):
-    capucha, ropa, ojos, cosa = PERSONAJES[pid]
+def _cabeza(r, dx=0, dy=0, ancho=1.0):
+    """La cara de tres cuartos sobre la que se monta cada uno."""
+    f = lambda x, y: (160 + dx + (x - 160) * ancho, y + dy)
+    r.pieza(r.poli(f(130, 180), f(196, 180), f(200, 232), f(126, 232)), PIEL, 2, (0, -14), None)
+    r.pieza(r.poli(f(98, 72), f(212, 66), f(226, 120), f(222, 168), f(196, 204), f(158, 208), f(118, 184), f(98, 132)), PIEL, 3, (-9, -9), (4, 4))
+    r.pieza(r.elipse(*f(98, 134), 12, 18), PIEL, 2, (-3, -4), (2, 2))
+
+
+def _mirada(r, y, iris, rx=17, ry=14, inclina=6, dx=0, ceja=NEGRO, mira=(0.25, 0.08), g=9):
+    for x, s in ((146, 1), (198, -1)):
+        r.ojo(x + dx, y, rx * (1 if s > 0 else 0.85), ry, inclina * s, iris, mira, r=ry * 0.58, cierre=0.3)
+        r.ceja(x + dx, y - ry - 5, rx + 6, inclina * 1.1 * s, g, ceja)
+
+
+def _nariz(r, dx=0, dy=0, tonos=PIEL):
+    r.pieza(r.poli((174 + dx, 124 + dy), (184 + dx, 124 + dy), (202 + dx, 158 + dy), (170 + dx, 160 + dy)), tonos, 2, (-3, -3), (2, 1))
+
+
+def _manga_y_mano(r, g, tonos, guante=PAPEL):
+    x, y = 250, mezcla(262, 232, suave(g))
+    r.pieza(r.capsula((214, 310), (x, y + 20), 24, 17), tonos, 3, (-6, -4), (3, 3))
+    return x, y
+
+
+def pj_tahur(g):
     r = Retrato()
     t = suave(g)
-    v = 6 * math.sin(g * math.pi * 2)  # el vuelo de la capa
+    capucha = ("3a2852", "7f5aa6", "b48cdc")
+    v = 6 * math.sin(g * math.pi * 2)
     r.pieza(r.poli((96, 150), (40, 196), (4 - v, 300), (304 + v, 300), (268, 200), (222, 150)), capucha, 3, (-10, -7), (5, 5))
-    r.pieza(r.poli((112, 206), (208, 206), (236, 300), (84, 300)), ropa, 3, (-8, -4), (4, 4))
+    r.pieza(r.poli((112, 206), (208, 206), (236, 300), (84, 300)), SANGRE, 3, (-8, -4), (4, 4))
     r.pieza(r.poli((150, 214), (170, 214), (176, 300), (144, 300)), PAPEL, 2, (-4, 0), (2, 0))
-    # Capucha y cara en sombra, mirando a la derecha: hacia el jefe
+    for y in (252, 280):
+        r.pieza(r.elipse(128, y, 5, 5), LATON, 2, (-1, -1), (1, 1))
     r.pieza(r.poli((72, 160), (66, 86), (100, 32), (156, 10), (214, 28), (250, 82), (252, 158), (216, 216), (112, 218)), capucha, 3, (-12, -12), (6, 6))
-    r.pieza(r.poli((108, 150), (106, 96), (136, 62), (186, 54), (228, 80), (236, 146), (210, 200), (142, 202)), ("0c0812", "1c1424", None), 2, None, None)
-    cara = r.poli((122, 146), (120, 112), (146, 90), (192, 84), (222, 104), (226, 146), (204, 188), (150, 190))
-    r.tinta(cara, "5a2a24")
-    r.tinta(cara & r.poli((168, 100), (240, 80), (240, 200), (186, 200)), "8a4428")
-    for x, s in ((152, 1), (202, -1)):
-        m = r.elipse(x, 136, 18, 12) & r.poli((x - 24, 130 - s * 6), (x + 24, 130 + s * 6), (x + 24, 170), (x - 24, 170))
+    r.trazo([(96, 70), (118, 40), (156, 26)], "b48cdc", 4)
+    r.pieza(r.poli((104, 150), (102, 96), (134, 60), (188, 52), (230, 80), (238, 146), (212, 202), (140, 204)), ("0c0812", "1c1424", None), 2, None, None)
+    cara = r.poli((122, 150), (120, 112), (146, 88), (194, 82), (224, 104), (228, 150), (206, 190), (150, 192))
+    r.tinta(cara, "2a1a30")
+    r.tinta(cara & r.poli((176, 140), (240, 120), (240, 210), (160, 210)), "5a2a34")
+    for x, s in ((152, 1), (204, -1)):
+        m = r.elipse(x, 134, 20, 13) & r.poli((x - 26, 126 - s * 7), (x + 26, 126 + s * 7), (x + 26, 170), (x - 26, 170))
+        r.tinta(engorda(m, 5), "5a3a18")
         r.tinta(engorda(m, 2), NEGRO)
-        r.tinta(m, ojos)
-        r.tinta(r.elipse(x + 5, 137, 6, 6) & m, BLANCO)
-    r.trazo([(160, 170), (184, 172), (202, 166 - 6 * t)], NEGRO, 4)
-    r.trazo([(162, 168), (184, 170), (200, 164 - 6 * t)], CREMA, 2)
-    r.pieza(r.poli((112, 200), (208, 200), (222, 222), (160, 236), (98, 222)), ropa, 3, (-4, -6), (3, 3))
-    x, y = 250, mezcla(262, 232, t)
-    r.pieza(r.capsula((214, 306), (x, y + 18), 22, 16), capucha, 3, (-6, -4), (3, 3))
-    if cosa == "cartas":
-        for i in range(4):
-            a = 0.1 + (i - 1.5) * 0.3 * mezcla(0.5, 1.0, t)
-            r.naipe(x + math.sin(a) * 50, y - math.cos(a) * 50, 40, 58, a, "pcdt"[i])
-    elif cosa == "botella":
-        r.pieza(r.caja(x - 17, y - 58, 34, 62, 7), FIELTRO, 3, (-6, -5), (3, 3))
-        r.pieza(r.caja(x - 7, y - 86, 14, 32, 3), FIELTRO, 2, (-3, 0), (2, 2))
-        r.tinta(r.caja(x - 15, y - 42, 30, 24), CREMA)
-        r.palo(x, y - 30, 9, "d", ROJO)
-    elif cosa == "fichas":
-        for i in range(5):
-            r.pieza(r.elipse(x + math.sin(i * 1.3 + g * 3) * 4, y - 22 - i * 11, 25, 9), (SANGRE, PAPEL, LATON, FIELTRO, SANGRE)[i], 2, (-3, -4), (2, 2))
-    elif cosa == "porra":
-        r.pieza(r.capsula((x - 4, y + 6), (x + 24 - 14 * t, y - 92), 9), TINTA, 3, (-3, -3), (2, 2))
-    elif cosa == "joya":
-        q = 32 + 3 * math.sin(g * math.tau)
-        r.pieza(r.poli((x - q, y - 48), (x - q / 2, y - 70), (x + q / 2, y - 70), (x + q, y - 48), (x, y - 8)), ("2e6fb0", CIELO, "c8f0ff"), 3, (-7, -6), (3, 3))
-        r.linea((x - q, y - 48), (x + q, y - 48), BLANCO, 2)
-        r.linea((x - q / 2, y - 48), (x, y - 8), BLANCO, 2)
-    else:
-        for k, col in ((34, AZUL), (24, CIELO), (13, BLANCO)):
-            q = [(x + math.cos(i * math.tau / 16 + g * 2) * k * (1 if i % 2 else 0.5), y - 48 + math.sin(i * math.tau / 16 + g * 2) * k * (1 if i % 2 else 0.5)) for i in range(16)]
-            r.tinta(r.poli(*q), col)
+        r.tinta(m, ORO)
+        r.tinta(m & ~mueve(m, 0, 5), "f0813c")
+        r.tinta(r.elipse(x + 6, 136, 5, 7) & m, NEGRO)
+        r.tinta(r.elipse(x - 4, 132, 3, 3) & m, BLANCO)
+    r.boca(r.poli((158, 168), (184, 172), (210, 162 - 6 * t), (202, 174 + 5 * t), (182, 180 + 6 * t), (164, 176)), 6, 6, picos=False)
+    r.pieza(r.poli((112, 200), (208, 200), (222, 222), (160, 236), (98, 222)), SANGRE, 3, (-4, -6), (3, 3))
+    r.pieza(r.elipse(160, 220, 9, 9), LATON, 2, (-2, -2), (1, 1))
+    x, y = _manga_y_mano(r, g, capucha)
+    for i in range(4):
+        a = 0.1 + (i - 1.5) * 0.3 * mezcla(0.5, 1.0, t)
+        r.naipe(x + math.sin(a) * 50, y - math.cos(a) * 50, 40, 58, a, "pcdt"[i])
     r.mano(x, y, -1.4, 0.95, PAPEL, 0.1)
-    r.contraluz(ojos)
+    r.contraluz(ORO)
     return r
+
+
+def pj_borracho(g):
+    r = Retrato()
+    v = 4 * math.sin(g * math.pi * 2)
+    r.pieza(r.poli((104, 214), (218, 214), (292, 254), (304, 300), (12, 300), (28, 250)), NARANJA3, 3, (-10, -6), (5, 5))
+    r.pieza(r.poli((132, 214), (200, 214), (182, 300), (150, 300)), PAPEL, 2, (-5, 0), (2, 0))
+    r.pieza(r.poli((154, 236), (176, 232), (186, 300), (158, 300)), GRANA, 2, (-4, 0), (2, 0))
+    r.pieza(r.poli((150, 222), (182, 220), (174, 242), (156, 242)), GRANA, 2, (-3, -3), (2, 2))
+    for s in ((104, 212, 150, 262, 128, 224), (218, 212, 184, 262, 204, 224)):
+        r.pieza(r.poli(s[:2], s[2:4], s[4:]), NARANJA3, 2, (-3, -3), (2, 2))
+    _cabeza(r, 0, v * 0.5)
+    y = v * 0.5
+    # Barba de una semana
+    r.pieza(r.poli((104, 150 + y), (126, 164 + y), (168, 170 + y), (218, 156 + y), (220, 180 + y), (198, 216 + y), (158, 222 + y), (120, 200 + y)), CANAS, 3, (-7, -9), (3, 4))
+    for i in range(6):
+        r.linea((128 + i * 14, 192 + y), (132 + i * 13, 208 + y), "6c6474", 2)
+    r.boca(r.poli((146, 182 + y), (196, 178 + y), (188, 194 + y + 8 * g), (154, 196 + y + 8 * g)), 5, 6, abajo=False, picos=False)
+    _mirada(r, 128 + y, AZUL, 17, 13, 3, 0, "a89a8e")
+    for x in (146, 198):  # ojeras
+        r.linea((x - 14, 146 + y), (x + 12, 146 + y), "b0502c", 3)
+    r.pieza(r.elipse(192, 156 + y, 19, 15), SANGRE, 3, (-4, -5), (3, 3))
+    r.tinta(r.elipse(186, 151 + y, 4, 3), BLANCO)
+    r.tinta(r.elipse(132, 160 + y, 13, 7), "d63d4f", 110)
+    # Los pelos, de punta
+    r.pieza(r.poli((88, 134 + y), (72, 104 + y), (84, 96 + y), (66, 66 + y), (90, 62 + y), (86, 28 + y), (114, 42 + y), (128, 10 + y), (150, 36 + y), (176, 8 + y), (190, 36 + y),
+                    (222, 22 + y), (220, 50 + y), (246, 60 + y), (228, 82 + y), (226, 100 + y), (204, 78 + y), (160, 84 + y), (122, 78 + y), (110, 106 + y), (106, 136 + y)), CANAS, 3, (-8, -9), (4, 5))
+    r.trazo([(104, 66 + y), (124, 48 + y), (150, 52 + y)], CREMA, 4)
+    x, yy = _manga_y_mano(r, g, NARANJA3)
+    r.pieza(r.caja(x - 19, yy - 62, 38, 66, 8), FIELTRO, 3, (-6, -5), (3, 3))
+    r.pieza(r.caja(x - 8, yy - 96, 16, 38, 3), FIELTRO, 3, (-3, 0), (2, 2))
+    r.tinta(r.caja(x - 16, yy - 46, 33, 26), CREMA)
+    r.palo(x, yy - 33, 10, "d", ROJO)
+    r.mano(x, yy, -1.4, 0.95, PIEL, 0.1)
+    for i in range(3):  # burbujas
+        k = (g + i / 3) % 1.0
+        r.pieza(r.elipse(x + 14 + 9 * math.sin(k * 7 + i), yy - 100 - 50 * k, 4 + 2 * i, 4 + 2 * i), SEDA, 1, (-1, -1), (1, 1))
+    r.contraluz(NARANJA)
+    return r
+
+
+def pj_crupier(g):
+    r = Retrato()
+    # Melena por detrás
+    r.pieza(r.poli((82, 90), (232, 84), (244, 170), (236, 214), (206, 224), (112, 228), (76, 214), (70, 160)), PELO_VERDE, 3, (-9, -10), (5, 5))
+    r.pieza(r.poli((112, 222), (208, 222), (274, 252), (292, 300), (24, 300), (42, 250)), PAPEL, 3, (-9, -6), (4, 4))
+    r.pieza(r.poli((104, 226), (142, 232), (162, 300), (78, 300)), TINTA, 3, (-5, 0), (3, 2))
+    r.pieza(r.poli((216, 226), (180, 232), (162, 300), (244, 300)), TINTA, 3, (-5, 0), (3, 2))
+    r.pieza(r.poli((44, 262), (72, 252), (80, 270), (40, 282)), SANGRE, 2, (-3, -4), (2, 2))
+    _cabeza(r, 0, 0, 0.94)
+    _mirada(r, 132, VERDE, 18, 15, 5, 0, "1c5a4a", g=7)
+    for x, s in ((146, -1), (198, 1)):  # pestañas
+        r.linea((x + s * 18, 126), (x + s * 26, 118), NEGRO, 4)
+    _nariz(r, 2, 0)
+    r.tinta(r.elipse(128, 160, 14, 8), "ff7a78", 150)
+    r.tinta(r.elipse(210, 156, 9, 7), "ff7a78", 150)
+    t = suave(g)
+    r.pieza(r.poli((156, 178), (178, 172), (186, 175), (194, 171), (212, 173 - 5 * t), (196, 188 + 3 * t), (172, 190 + 3 * t)), SANGRE, 2, (-3, -4), (2, 2))
+    r.linea((160, 179), (208, 174 - 4 * t), GRANA[0], 3)
+    # Flequillo, moño y visera
+    r.pieza(r.poli((84, 150), (80, 84), (112, 50), (214, 44), (234, 86), (230, 112), (206, 96), (150, 98), (116, 104), (106, 150)), PELO_VERDE, 3, (-7, -8), (4, 5))
+    r.trazo([(98, 104), (110, 76), (140, 62)], MENTA, 4)
+    r.pieza(r.elipse(150, 34, 36, 26), PELO_VERDE, 3, (-6, -7), (4, 4))
+    r.pieza(r.poli((82, 84), (160, 70), (238, 78), (236, 94), (160, 88), (84, 102)), LATON, 3, (-3, -4), (2, 2))
+    vis = r.poli((140, 90), (238, 86), (274, 104), (246, 118), (160, 112))
+    r.tinta(engorda(vis, 3), NEGRO)
+    r.tinta(vis, MENTA)
+    r.tinta(vis & ~mueve(vis, 0, -7), VERDE)
+    r.pieza(r.poli((160, 238), (124, 222), (126, 254)), SANGRE, 2, (-3, -4), (2, 2))
+    r.pieza(r.poli((162, 238), (198, 222), (196, 254)), SANGRE, 2, (-3, -4), (2, 2))
+    r.pieza(r.caja(152, 229, 18, 18, 4), LATON, 2, (-2, -2), (1, 1))
+    r.pieza(r.elipse(104, 168, 6, 8), LATON, 2, (-2, -2), (1, 1))
+    x, y = _manga_y_mano(r, g, PAPEL)
+    for i in range(6):
+        r.pieza(r.elipse(x + math.sin(i * 1.3 + g * 3) * 4, y - 22 - i * 11, 26, 9), (SANGRE, PAPEL, LATON, FIELTRO, SANGRE, PAPEL)[i], 2, (-3, -4), (2, 2))
+    r.mano(x, y, -1.4, 0.95, PIEL, 0.1)
+    r.contraluz(MENTA)
+    return r
+
+
+def pj_heredera(g):
+    r = Retrato()
+    v = 4 * math.sin(g * math.pi * 2)
+    r.pieza(r.poli((92, 60), (226, 56), (250, 130), (246 + v, 226), (262 + v, 286), (206, 262), (112, 262), (44 - v, 290), (66 - v, 220), (70, 130)), RUBIO, 3, (-10, -10), (5, 5))
+    r.pieza(r.poli((116, 218), (206, 218), (256, 244), (262, 300), (58, 300), (64, 244)), PIEL, 3, (-9, -7), (4, 4))
+    r.pieza(r.poli((82, 262), (126, 252), (160, 266), (196, 252), (240, 262), (246, 300), (74, 300)), SEDA, 3, (-7, -5), (4, 4))
+    _cabeza(r, 0, 0, 0.92)
+    _mirada(r, 130, AZUL, 19, 17, 3, 0, "a8642c", g=6)
+    for x, s in ((146, -1), (198, 1)):
+        for k in (0, 1):
+            r.linea((x + s * 17, 124 - k * 5), (x + s * 27, 117 - k * 7), NEGRO, 4)
+    _nariz(r, 1, 0)
+    r.tinta(r.elipse(128, 160, 14, 8), "ff7a78", 140)
+    t = suave(g)
+    r.pieza(r.poli((160, 180), (180, 174), (187, 177), (194, 173), (208, 176 - 3 * t), (194, 190), (174, 191)), SANGRE, 2, (-3, -4), (2, 2))
+    r.linea((163, 181), (205, 177 - 3 * t), GRANA[0], 3)
+    # Flequillo a un lado
+    r.pieza(r.poli((78, 176), (72, 96), (104, 48), (168, 34), (222, 54), (238, 110), (234, 142), (220, 104), (186, 78), (150, 92), (118, 110), (106, 150), (100, 190)), RUBIO, 3, (-7, -8), (4, 5))
+    r.trazo([(92, 110), (106, 76), (144, 54)], "ffe9a0", 5)
+    r.trazo([(168, 48), (198, 58), (216, 78)], "ffe9a0", 3)
+    # Tiara y perlas
+    r.pieza(r.poli((104, 58), (112, 24), (132, 40), (158, 4), (184, 36), (206, 18), (216, 52), (160, 42)), LATON, 3, (-4, -5), (3, 3))
+    r.pieza(r.poli((158, 14), (168, 26), (158, 38), (148, 26)), SEDA, 2, (-2, -2), (1, 1))
+    for i in range(9):
+        a = math.pi * (0.12 + 0.095 * i)
+        r.pieza(r.elipse(162 + math.cos(a) * 54, 214 + math.sin(a) * 26, 7, 7), PAPEL, 2, (-2, -2), (1, 1))
+    r.pieza(r.poli((103, 160), (109, 170), (103, 182), (97, 170)), SEDA, 2, (-1, -2), (1, 1))
+    x, y = _manga_y_mano(r, g, PIEL)
+    q = 34 + 3 * math.sin(g * math.tau)
+    r.pieza(r.poli((x - q, y - 50), (x - q / 2, y - 73), (x + q / 2, y - 73), (x + q, y - 50), (x, y - 8)), SEDA, 3, (-7, -6), (3, 3))
+    r.linea((x - q, y - 50), (x + q, y - 50), BLANCO, 2)
+    r.linea((x - q / 2, y - 50), (x, y - 8), BLANCO, 2)
+    r.mano(x, y, -1.4, 0.95, PAPEL, 0.1)
+    r.contraluz(CIELO)
+    return r
+
+
+def pj_mago(g):
+    r = Retrato()
+    v = 6 * math.sin(g * math.pi * 2)
+    r.pieza(r.poli((96, 196), (46, 172), (30, 230), (2 - v, 300), (312 + v, 300), (292, 226), (270, 172), (222, 196)), CAPA, 3, (-10, -8), (5, 5))
+    r.pieza(r.poli((112, 218), (212, 218), (244, 300), (78, 300)), TRAJE, 3, (-8, -5), (4, 4))
+    r.pieza(r.poli((136, 218), (192, 218), (164, 296)), PAPEL, 2, (-4, 0), (2, 0))
+    _cabeza(r, 0, 6)
+    r.pieza(r.poli((88, 92), (112, 88), (112, 140), (100, 168), (88, 150)), TINTA, 3, (-3, -4), (3, 3))
+    _mirada(r, 136, MORADO, 17, 14, 6, 0)
+    _nariz(r, 2, 6)
+    t = suave(g)
+    # Bigote retorcido y perilla
+    r.boca(r.poli((160, 188), (206, 184), (198, 192 + 8 * t), (168, 194 + 8 * t)), 5, 6, abajo=False, picos=False)
+    r.trazo([(186, 176), (166, 186), (142, 184), (128, 168 - 4 * t), (134, 158 - 4 * t)], NEGRO, 9)
+    r.trazo([(186, 176), (204, 184), (224, 180), (236, 162 - 4 * t), (230, 154 - 4 * t)], NEGRO, 9)
+    r.trazo([(180, 176), (164, 183), (144, 181)], "3c3054", 3)
+    r.pieza(r.poli((172, 206), (196, 204), (184, 232)), TINTA, 2, (-2, -3), (2, 2))
+    # Chistera
+    r.pieza(r.poli((96, 92), (84, 4), (232, 4), (220, 92)), CAPA, 3, (-10, 0), (6, 0))
+    r.tinta(r.poli((112, 8), (124, 8), (126, 60), (116, 60)), CIELO)
+    r.pieza(r.poli((92, 62), (226, 60), (222, 86), (96, 88)), LATON, 2, (-4, -5), (3, 3))
+    r.palo(160, 74, 10, "p", NEGRO)
+    r.pieza(r.elipse(160, 94, 104, 15), CAPA, 3, (-5, -7), (3, 4))
+    r.pieza(r.poli((162, 240), (128, 224), (130, 256)), LATON, 2, (-3, -4), (2, 2))
+    r.pieza(r.poli((164, 240), (198, 224), (196, 256)), LATON, 2, (-3, -4), (2, 2))
+    x, y = _manga_y_mano(r, g, TRAJE)
+    r.pieza(r.capsula((x - 10, y + 12), (x + 16 - 6 * t, y - 62), 5), TINTA, 2, (-2, -2), (1, 1))
+    px, py = x + 18 - 6 * t, y - 72
+    for k, col in ((36, AZUL), (26, CIELO), (14, BLANCO)):
+        r.tinta(r.poli(*[(px + math.cos(i * math.tau / 16 + g * 2) * k * (1 if i % 2 else 0.45), py + math.sin(i * math.tau / 16 + g * 2) * k * (1 if i % 2 else 0.45)) for i in range(16)]), col)
+    r.mano(x, y, -1.4, 0.95, PAPEL, 0.1)
+    r.contraluz(CIELO)
+    return r
+
+
+def pj_guarda(g):
+    r = Retrato()
+    t = suave(g)
+    r.pieza(r.poli((92, 190), (228, 190), (300, 226), (320, 270), (320, 300), (0, 300), (0, 262), (22, 222)), UNIFORME, 3, (-12, -8), (6, 6))
+    r.pieza(r.poli((132, 210), (196, 210), (180, 300), (148, 300)), PAPEL, 2, (-5, 0), (2, 0))
+    r.pieza(r.poli((154, 222), (174, 222), (180, 300), (148, 300)), SANGRE, 2, (-4, 0), (2, 0))
+    for q in (((116, 206), (66, 224), (92, 258), (80, 266), (142, 300)), ((212, 206), (256, 222), (234, 258), (246, 266), (188, 300))):
+        r.pieza(r.poli(*q), UNIFORME, 3, (-5, -4), (3, 3))
+    # Cuello de toro y cabeza rapada
+    r.pieza(r.poli((112, 150), (216, 150), (222, 222), (104, 222)), PIEL, 3, (-8, -12), (3, 0))
+    r.pieza(r.poli((88, 96), (100, 48), (138, 18), (190, 16), (224, 44), (236, 100), (234, 164), (206, 206), (138, 210), (98, 172)), PIEL, 3, (-12, -12), (6, 6))
+    r.tinta(r.elipse(134, 46, 18, 9), "ffd4a8")
+    r.pieza(r.elipse(92, 126, 13, 20), PIEL, 2, (-3, -4), (2, 2))
+    # Perilla, boca apretada
+    r.pieza(r.poli((132, 160), (212, 156), (222, 172), (204, 214), (146, 218), (124, 180)), UNIFORME, 3, (-6, -7), (3, 3))
+    r.boca(r.poli((150, 176), (208, 172 - 5 * t), (202, 182 + 6 * t), (156, 186 + 6 * t)), 7, 7, picos=False)
+    r.tinta(r.caja(176, 170, 8, 12) & ~r.caja(176, 183, 8, 9), ORO)
+    _nariz(r, 6, -8)
+    r.ceja(144, 88, 30, 9, 10, "b0502c")
+    r.ceja(204, 88, 24, -9, 10, "b0502c")
+    # Gafas de sol
+    r.linea((92, 112), (124, 108), NEGRO, 7)
+    for x, an in ((146, 32), (208, 26)):
+        m = r.poli((x - an, 98), (x + an, 96), (x + an - 4, 128), (x + 4, 134), (x - an + 6, 126))
+        r.pieza(m, TINTA, 3, (-4, -4), (3, 3))
+        z = -40 + 90 * g
+        r.tinta(r.poli((x + z - 6, 90), (x + z + 6, 90), (x + z - 8, 140), (x + z - 20, 140)) & m, "c8c0d4")
+    r.linea((174, 104), (186, 104), NEGRO, 6)
+    # El pinganillo
+    r.pieza(r.elipse(92, 130, 6, 6), METAL, 2, (-1, -1), (1, 1))
+    r.trazo([(90, 138), (84, 154), (92, 168), (86, 184), (94, 200), (90, 216)], CIELO, 3)
+    # Cruje los nudillos
+    x, y = 236 - 10 * t, 262 - 14 * t
+    r.pieza(r.capsula((300, 310), (x + 24, y + 14), 30, 24), UNIFORME, 3, (-7, -5), (4, 4))
+    r.mano(x, y, math.pi, 1.35, PIEL, 0.0, -1)
+    r.contraluz(ROJO)
+    return r
+
+
+PERSONAJES = {"tahur": pj_tahur, "borracho": pj_borracho, "crupier": pj_crupier, "guarda": pj_guarda,
+              "heredera": pj_heredera, "mago": pj_mago}
 
 
 def tira(dibuja, nombre, n=FOTOGRAMAS):
     filas = -(-n // COLUMNAS)
-    img = Image.new("RGBA", (AN * min(n, COLUMNAS), AL * filas))
+    an, al = round(AN * Retrato.escala), round(AL * Retrato.escala)
+    img = Image.new("RGBA", (an * min(n, COLUMNAS), al * filas))
     for i in range(n):
-        img.paste(Image.fromarray(dibuja(i / (n - 1)).a), ((i % COLUMNAS) * AN, (i // COLUMNAS) * AL))
+        img.paste(Image.fromarray(dibuja(i / (n - 1)).a), ((i % COLUMNAS) * an, (i // COLUMNAS) * al))
     SALIDA.mkdir(parents=True, exist_ok=True)
     img.save(SALIDA / f"{nombre}.png", optimize=True)
 
@@ -933,6 +1153,9 @@ if __name__ == "__main__":
     for nombre, f in JEFES.items():
         if not pedidos or nombre in pedidos:
             tira(f, nombre)
-    for nombre in PERSONAJES:
+    for nombre, f in PERSONAJES.items():
         if not pedidos or nombre in pedidos:
-            tira(lambda g, n=nombre: personaje(n, g), "pj_" + nombre, 5)
+            tira(f, "pj_" + nombre, 5)
+    if not pedidos or "dueno" in pedidos:  # a la mitad, al otro lado de la mesa en la última apuesta
+        Retrato.escala = 0.5
+        tira(dueno, "dueno_mesa")

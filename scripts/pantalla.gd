@@ -572,7 +572,8 @@ func _dibujar_derecha() -> void:
 	if _gano or _tex_causa == null:
 		var y := 118.0 + (sin(_t * 8.0) * 4.0 if _gano else 0.0)
 		var columna := 2 + int(_t * 9.0) % 4 if _gano else int(_t * 2.0) % 2
-		draw_texture_rect_region(_tex_jugador, Rect2(x + ancho * 0.5 - 32.0, y, 64, 64), Rect2(columna * 16, 0, 16, 16))
+		draw_texture_rect_region(_tex_jugador, Rect2(x + ancho * 0.5 - 48.0, y - 14.0, 96, 96),
+				PersonajesDB.recorte(columna))
 	else:
 		_centrado(Idioma.t("TE HA GANADO"), x, 122, ancho, COLOR_GRIS)
 		var cuadro := Vector2(_tex_causa.get_width() / float(_marcos_causa), _tex_causa.get_height())
@@ -663,7 +664,7 @@ func _dibujar_novedad(n: Dictionary, p: Vector2) -> void:
 			draw_texture(n.tex, p + Vector2(10, 16))
 		"personaje", "traje":
 			draw_texture(_tex_cerrada, p)
-			draw_texture_rect_region(n.tex, Rect2(p + Vector2(0, 6), Vector2(32, 32)), Rect2(0, 0, 16, 16))
+			draw_texture_rect_region(n.tex, Rect2(p + Vector2(4, 10), Vector2(24, 24)), PersonajesDB.recorte(0))
 		"dorso":
 			draw_texture(_tex_cerrada, p)
 			draw_texture(n.tex, p + Vector2(8, 11))

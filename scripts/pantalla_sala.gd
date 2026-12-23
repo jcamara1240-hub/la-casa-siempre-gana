@@ -448,6 +448,6 @@ func _dibujar_jugador(caja: Rect2, nombre: String, presente: bool, personaje: St
 		return
 	var columna := 2 + int(_t * 8.0) % 4
 	draw_texture_rect_region(PersonajesDB.textura(personaje),
-			Rect2(x + caja.size.x * 0.5 - 24, caja.position.y + 36, 48, 48),
-			Rect2(columna * 16, 0, 16, 16))
+			Rect2(x + caja.size.x * 0.5 - 36, caja.position.y + 28, 72, 72),
+			PersonajesDB.recorte(columna))
 	_centrado(PersonajesDB.nombre(personaje).to_upper(), caja.position.y + 102, COLOR_CREMA, false, x, caja.size.x)

@@ -1829,17 +1829,16 @@ func _crear_evento() -> void:
 	var r := _crear_recogible(Recogible.Clase.EVENTO, "res://assets/personajes/npc.png", Sala.CENTRO)
 	r.hframes = 6
 	r.frame = PanelEvento.TIPOS.find(actual.evento)
-	r.scale = Vector2(2, 2)
 
 
 ## El fantasma es tu personaje de la última partida, translúcido; el coleccionista tiene su dibujo.
 func _crear_raro(cual: String) -> void:
 	var r := _crear_recogible(Recogible.Clase.EVENTO, "res://assets/personajes/coleccionista.png", Sala.CENTRO)
-	r.scale = Vector2(2, 2)
 	if cual == "fantasma":
+		r.scale = Vector2(2, 2)
 		r.texture = PersonajesDB.textura(Progreso.ultimo_personaje if Progreso.ultimo_personaje != "" else "tahur")
-		r.hframes = r.texture.get_width() / 16
-		r.vframes = r.texture.get_height() / 16
+		r.hframes = 6
+		r.vframes = 3
 		r.modulate = Color(0.6, 0.85, 1.0, 0.55)
 	mostrar_cartel(Idioma.t("TU FANTASMA") if cual == "fantasma" else Idioma.t("EL COLECCIONISTA"),
 			Idioma.t("ESTO NO PASA TODAS LAS NOCHES"))

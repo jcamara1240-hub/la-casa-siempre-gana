@@ -120,10 +120,13 @@ func _puerta(caja: Rect2, lado: int, viaje: float) -> void:
 ## El arco de los números, con la aguja, y el nombre de la planta al llegar.
 func _indicador(temblor: Vector2, viaje: float) -> void:
 	var c := Vector2(320, 118) + temblor
+	var ancho := Juego.fuente_grande.get_string_size(_nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 24.0
+	var cartel := maxf(160.0, ancho + 24.0)  # los nombres largos (y los traducidos) también caben
+	var fondo := Rect2(c + Vector2(-cartel * 0.5, 0), Vector2(cartel, 80))
 	draw_circle(c, 74.0, Color8(20, 16, 30))
-	draw_rect(Rect2(c + Vector2(-80, 0), Vector2(160, 80)), Color8(20, 16, 30))
+	draw_rect(fondo, Color8(20, 16, 30))
 	draw_arc(c, 74.0, PI, TAU, 40, COLOR_ORO, 3.0)
-	draw_rect(Rect2(c + Vector2(-80, 0), Vector2(160, 80)), COLOR_ORO, false, 1.0)
+	draw_rect(fondo, COLOR_ORO, false, 1.0)
 	var pisos := 5
 	for i in pisos:
 		var a := PI + PI * (i + 0.5) / pisos
@@ -140,7 +143,6 @@ func _indicador(temblor: Vector2, viaje: float) -> void:
 	draw_string(Juego.fuente, c + Vector2(-80, 24), Idioma.t("PISO %d") % _a, HORIZONTAL_ALIGNMENT_CENTER, 160, 8,
 			Color8(168, 154, 142))
 	if viaje >= 0.75:
-		var ancho := Juego.fuente_grande.get_string_size(_nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 24.0
 		var placa := Rect2(320.0 - ancho * 0.5, c.y + 36.0, ancho, 26)
 		draw_rect(placa, Color8(20, 16, 30))
 		draw_rect(placa, COLOR_ORO, false, 1.0)
