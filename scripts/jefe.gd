@@ -162,6 +162,10 @@ func dano_golpe() -> int:
 	return 2 if furioso() else 1
 
 
+func _color_golpe() -> Color:
+	return Color(1.5, 1.4, 1.4)
+
+
 func _blanco_lejano(horda: Horda) -> Node2D:
 	var lista: Array = horda.vivos()
 	var lejano: Node2D = _blanco(horda)

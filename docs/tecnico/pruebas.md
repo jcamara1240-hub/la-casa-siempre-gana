@@ -181,3 +181,7 @@ código distinto de 0. Así se buscó el cuelgue de la 2.6 (ver
 una imagen de cada una. `tests/trailer.gd` monta las escenas del tráiler dentro del juego real
 y se graba con `--write-movie`. Ninguno de los dos es una prueba: los dos necesitan pantalla y
 sirven para el material de las tiendas (`media/`).
+
+El tráiler se hace en tres pasos: `tests/trailer.gd` graba las tomas (60 fps, un idioma cada vez),
+`tools/musica_trailer.py` sintetiza la música y `tools/montar_trailer.py` corta las tomas al compás y pone cámara,
+rótulos y sonido. El guion entero (qué sale en cada compás) está al principio de `montar_trailer.py`.

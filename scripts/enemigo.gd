@@ -761,7 +761,7 @@ func _cubilete(delta: float, horda: Horda) -> void:
 func _tick_estados(delta: float, horda: Horda) -> void:
 	if _flash > 0.0:
 		_flash -= delta
-		modulate = Color(4, 4, 4) if _flash > 0.0 else _color_base()
+		modulate = _color_golpe() if _flash > 0.0 else _color_base()
 	if _frio_t > 0.0:
 		_frio_t -= delta
 		if _frio_t <= 0.0 and _flash <= 0.0:
@@ -788,12 +788,17 @@ func _color_base() -> Color:
 	return Color.WHITE
 
 
+## El destello al recibir. Los jefes lo llevan más suave: les dan tan seguido que se quedaban en blanco.
+func _color_golpe() -> Color:
+	return Color(4, 4, 4)
+
+
 func aplicar_golpe(dano: float, retroceso: Vector2) -> void:
 	vida -= dano
 	if tipo != "portero":
 		empuje += retroceso * RETROCESO_EXTRA
 	_flash = 0.07
-	modulate = Color(4, 4, 4)
+	modulate = _color_golpe()
 	# Se aplasta en la dirección del golpe y recupera la forma enseguida.
 	if _aplaste <= 0.0:
 		_escala_base = scale
