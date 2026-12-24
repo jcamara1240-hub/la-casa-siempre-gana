@@ -3,6 +3,8 @@ cámara, pone los rótulos con la letra del juego y mezcla el sonido.
 
 Un compás son 100 fotogramas a 60 por segundo; un pulso, 25. Todo el guion va en compases.
 
+Las tomas en español van en una carpeta con el mismo nombre acabado en "es" (tomas y tomases).
+
 Uso:  python tools/montar_trailer.py TOMAS musica.wav salida.mp4 es|en [fotograma...]
 Con fotogramas al final, solo los dibuja a PNG junto a la salida, para mirarlos antes de montar.
 """
@@ -29,6 +31,7 @@ REGISTRO = (TOMAS / "log.txt").read_text()
 MARCAS = {a: int(b) for a, b in re.findall(r"MARCA (\S+) (\d+)", REGISTRO)}
 # Dónde estaban el jugador y su rival (o su compañero) en cada fotograma
 SITIOS = {int(a): tuple(map(int, b)) for a, *b in re.findall(r"^P (\d+) (-?\d+) (-?\d+) (-?\d+) (-?\d+)", REGISTRO, re.M)}
+TOMAS_ES = TOMAS if IDIOMA == "es" else TOMAS.with_name(TOMAS.name + "es")
 
 
 def di(es, en):
@@ -207,7 +210,9 @@ MONEDA = np.array(Image.open(RAIZ / "assets/encuentros/moneda_grande.png").conve
 
 def toma(marca, n):
     f = max(MARCAS[marca] + n, 0)
-    img = cv2.imread(str(TOMAS / f"f{f:08d}.png"))
+    # El cartel del final, siempre con el nombre con el que se busca el juego: el de la toma en español
+    carpeta = TOMAS_ES if marca == "final" else TOMAS
+    img = cv2.imread(str(carpeta / f"f{f:08d}.png"))
     return cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
 
 
