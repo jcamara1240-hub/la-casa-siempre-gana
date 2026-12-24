@@ -87,8 +87,6 @@ func _vigilar_casa() -> void:
 	if a.fase == 0 or a.fase == 2:
 		a.opcion = 0 if a.fase == 0 else randi() % 3
 		a._aceptar()
-	elif a.fase == 4 and a._t > 1.0 and randi() % 100 == 0:
-		a.acusar()
 
 
 func _correr() -> void:

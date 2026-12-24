@@ -67,6 +67,7 @@ const COLOR_SOMBRA := Color(0.03, 0.02, 0.07, 0.42)
 const COLOR_HOLLIN := Color(0.05, 0.03, 0.09)
 
 var tranquilo := false  # accesibilidad: el decorado, despacio
+var pareja := false  # dos jugadores: la tienda se reparte de otra manera
 var solidos: Array = []  # Rect2 de las columnas: los enemigos las esquivan empujándose.
 var mesas: Array = []  # Mesa
 var cajas_mesas: Array = []  # Rect2 de las mesas que aún chocan (de pie o volcadas)
@@ -173,7 +174,17 @@ func _preparar_decorado() -> void:
 	_marco = load("res://assets/pisos/%d_marco.png" % n)
 	_columna = load("res://assets/pisos/%d_columna.png" % n)
 	_decorado.tranquilo = tranquilo
+	_decorado.tendero = _sitio_tendero()
 	_decorado.preparar(n, _suelo_propio() < 0, _vecinas.has(Vector2i.UP))
+
+
+## Quien despacha en la tienda: al fondo, en medio; si ahí hay una puerta, a un lado.
+func _sitio_tendero() -> Vector2:
+	if tipo_sala() != GeneradorMazmorra.Tipo.TIENDA:
+		return Vector2.ZERO
+	if not _vecinas.has(Vector2i.UP):
+		return Vector2(320, 62)
+	return Vector2(320, 186) if pareja else Vector2(212, 62)
 
 
 ## La fila de suelos.png de las salas con suelo suyo (tienda, tesoro, evento, apuestas), o -1.

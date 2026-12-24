@@ -555,6 +555,7 @@ func _guardar_punto() -> void:
 
 
 func _pintar_piso() -> void:
+	_sala.pareja = Juego.coop
 	_sala.tranquilo = not Juego.sacudida or Juego.sacudida_suave
 	_sala.ambientar(Juego.piso)
 
@@ -1826,9 +1827,11 @@ func _crear_evento() -> void:
 	if PanelEvento.APARTE.has(actual.evento):
 		_crear_raro(String(actual.evento))
 		return
-	var r := _crear_recogible(Recogible.Clase.EVENTO, "res://assets/personajes/npc.png", Sala.CENTRO)
+	var r := _crear_recogible(Recogible.Clase.EVENTO, "res://assets/encuentros/puestos.png", Sala.CENTRO)
 	r.hframes = 6
+	r.vframes = 4
 	r.frame = PanelEvento.TIPOS.find(actual.evento)
+	r.datos = {"radio": 42.0}  # un puesto entero: se habla desde el mostrador, no encima
 
 
 ## El fantasma es tu personaje de la última partida, translúcido; el coleccionista tiene su dibujo.
@@ -1952,7 +1955,7 @@ func _crear_cofre() -> void:
 	if Juego.coop and jugadores.size() > 1:
 		for i in _indices_botin():
 			var cofre := _crear_recogible(Recogible.Clase.COFRE, "res://assets/objetos/cofre.png",
-					Sala.CENTRO + Vector2(-76 + 32 * i, 0))
+					Sala.CENTRO + Vector2(-88 + 40 * i, 0))
 			cofre.hframes = 2
 			cofre.frame = 1 if actual.get(_clave_cofre(i), false) else 0
 			_dar_dueno(cofre, i)
@@ -1996,7 +1999,7 @@ func _crear_premio_tesoro() -> void:
 			continue
 		var id := _premio_de(i)
 		if id != "":
-			_crear_objeto_suelo(id, Sala.CENTRO + Vector2(46 + 32 * i, 0), i if Juego.coop else -1)
+			_crear_objeto_suelo(id, Sala.CENTRO + Vector2(46 + 40 * i, 0), i if Juego.coop else -1)
 
 
 func _crear_objeto_suelo(id: String, posicion: Vector2, dueno := -1, del_bote := false) -> Recogible:

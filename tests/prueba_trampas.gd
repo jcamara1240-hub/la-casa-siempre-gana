@@ -75,7 +75,9 @@ func _probar_faenas() -> void:
 		_ok(J.cartas == fila and J.bote >= 3, "%s: y todo vuelve a su sitio" % tipo)
 	# Sin acusar, se queda como la dejó.
 	await _preparar("bote")
-	await _esperar(420)
+	for _i in 420:  # si algo para la partida (una frase, un aviso), la ventana también se para
+		paused = false
+		await _esperar(1)
 	_ok(J.trampas_pilladas == 0 and not m._trampas.se_puede_acusar(), "pasado el rato ya no se la puede pillar")
 
 
@@ -158,7 +160,7 @@ func _caer() -> void:
 
 func _probar_apuesta() -> void:
 	var a = m._apuesta
-	for i in 300:  # el reparto siempre es justo... salvo por el Dueño
+	for i in 300:  # el reparto siempre es justo
 		a.repartir()
 		if not (a.mias.max() > a.suya and a.mias.min() < a.suya and not a.mias.has(a.suya)):
 			_ok(false, "reparto raro: %s contra %d" % [a.mias, a.suya])
@@ -167,7 +169,6 @@ func _probar_apuesta() -> void:
 	_ok(a.visible and paused, "al caer se abre la última apuesta")
 	a.suya = 8
 	a.mias = [12, 3, 5]
-	a.tramposo = false
 	a._ir_a(U.Fase.ELEGIR)
 	a.elegir(0)
 	await _esperar(260)
@@ -181,22 +182,9 @@ func _probar_apuesta() -> void:
 	await _caer()
 	a.suya = 8
 	a.mias = [12, 3, 5]
-	a.tramposo = true
 	a._ir_a(U.Fase.ELEGIR)
-	a.elegir(0)
-	await _esperar(90)
-	_ok(a.fase == U.Fase.TRAMPA, "el Dueño cambia su carta cuando va a perder")
-	_ok(a.acusar() and a.gana, "y si lo pillas, ganas")
-	await _esperar(180)
-	_ok(J.vida == 1, "y vuelves")
-
-	await _caer()
-	a.suya = 8
-	a.mias = [12, 3, 5]
-	a.tramposo = true
-	a._ir_a(U.Fase.ELEGIR)
-	a.elegir(0)
-	await _esperar(420)
-	_ok(not a.visible and not a.gana, "si no lo pillas, pierdes")
+	a.elegir(1)
+	await _esperar(260)
+	_ok(not a.visible and not a.gana, "con una más baja, pierdes")
 	_ok(m._pantalla.visible, "y sale el final de siempre")
 	paused = false

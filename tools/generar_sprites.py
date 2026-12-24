@@ -462,20 +462,6 @@ def proyectiles():
         frames.append(img)
     guardar(hoja(frames), "efectos/explosion.png")
 
-    frames = []
-    for f in range(4):
-        img = lienzo(8, 8)
-        ancho = [6, 4, 2, 4][f]
-        x = 4 - ancho // 2
-        rect(img, x, 0, ancho, 8, "k")
-        if ancho > 2:
-            rect(img, x + 1, 1, ancho - 2, 6, "y")
-            pon(img, x + 1, 1, "c")
-        else:
-            rect(img, x, 1, ancho, 6, "o")
-        frames.append(img)
-    guardar(hoja(frames), "objetos/moneda.png")
-
     llena = [
         ".kk..kk..", "kRRkkRRk.", "kRcRRRRk.", "kRRRRRRk.", ".kRRRRk..", "..kRRk...", "...kk....",
     ]
@@ -726,50 +712,7 @@ def objetos_punchy():
     guardar(icono_ordago(), "objetos/ordago.png")
 
 
-def bote():
-    """El Bote: seis montones de fichas, cada uno un poco más alto que el anterior."""
-    frames = []
-    for nivel in range(1, 7):
-        img = lienzo(24, 22)
-        # (x, fichas) de cada columna, de atrás adelante.
-        columnas = [(8, nivel), (2, max(nivel - 1, 0)), (14, max(nivel - 2, 0))]
-        for x, n in columnas:
-            for k in range(n):
-                y = 18 - k * 2 - (0 if x != 8 else 1)
-                color, canto = (("y", "o") if nivel == 6 else (("R", "r"), ("B", "b"), ("m", "g"))[k % 3])
-                rect(img, x, y, 8, 2, canto)
-                rect(img, x + 1, y, 1, 2, "c"); rect(img, x + 6, y, 1, 2, "c")
-                rect(img, x, y - 1, 8, 1, color)
-        frames.append(contorno(img))
-    guardar(hoja(frames), "objetos/bote.png")
-
-
 def objetos():
-    cerrado = [
-        "................", "................", "..kkkkkkkkkkkk..", ".kooooooooooook.", ".koyyyyyyyyyyok.",
-        ".kooooooooooook.", ".kkkkkkyykkkkkk.", ".kdddddkykdddddk", ".krrrrrkkkrrrrk.", ".krrrrrrrrrrrrk.",
-        ".krrrrrrrrrrrrk.", ".kkkkkkkkkkkkkk.", "................",
-    ]
-    abierto = [
-        "..kkkkkkkkkkkk..", ".kooooooooooook.", ".koyyyyyyyyyyok.", ".kkkkkkkkkkkkkk.", ".kdyydyycdydyyk.",
-        ".kdddddddddddkk.", ".kkkkkkyykkkkkk.", ".kdddddkykdddddk", ".krrrrrkkkrrrrk.", ".krrrrrrrrrrrrk.",
-        ".krrrrrrrrrrrrk.", ".kkkkkkkkkkkkkk.", "................",
-    ]
-    guardar(hoja([sprite(cerrado, 16), sprite(abierto, 16)]), "objetos/cofre.png")
-
-    pedestal = lienzo(16, 16)
-    rect(pedestal, 2, 11, 12, 5, "k"); rect(pedestal, 3, 11, 10, 3, "v"); rect(pedestal, 3, 14, 10, 1, "p")
-    rect(pedestal, 4, 9, 8, 2, "k"); rect(pedestal, 5, 9, 6, 1, "s")
-    guardar(pedestal, "objetos/pedestal.png")
-
-    trampilla = lienzo(32, 32)
-    rect(trampilla, 0, 0, 32, 32, "k")
-    rect(trampilla, 2, 2, 28, 28, "y")
-    rect(trampilla, 4, 4, 24, 24, "k")
-    for i in range(5):
-        rect(trampilla, 6 + i * 2, 6 + i * 3, 20 - i * 4, 3, "d" if i % 2 else "p")
-    guardar(trampilla, "objetos/trampilla.png")
-
     dorso = lienzo(16, 22)
     rect(dorso, 0, 0, 16, 22, "k"); rect(dorso, 1, 1, 14, 20, "y"); rect(dorso, 2, 2, 12, 18, "r")
     for j in range(3, 19, 4):
@@ -1505,13 +1448,6 @@ def eventos():
     rect(trofeo, 3, 0, 6, 6, "y"); rect(trofeo, 1, 1, 2, 3, "o"); rect(trofeo, 9, 1, 2, 3, "o"); rect(trofeo, 5, 6, 2, 3, "y"); rect(trofeo, 3, 9, 6, 2, "o")
     guardar(contorno(trofeo), "objetos/trofeo.png")
 
-    copa = lienzo(32, 28)
-    for y in range(2, 26):
-        ancho = 8 + (y * 6) // 24
-        rect(copa, 16 - ancho, y, ancho * 2, 1, "r" if y % 6 else "R")
-    rect(copa, 7, 24, 18, 2, "o")
-    guardar(contorno(copa), "objetos/copa_trile.png")
-
 
 def icono_app():
     icono = icono_ficha("R", "r").resize((120, 120), Image.NEAREST)
@@ -1579,76 +1515,8 @@ def simbolos_tragaperras():
     guardar(hoja(f), "objetos/simbolos_tragaperras.png")
 
 
-def tragaperras_sala():
-    """La tragaperras de la sala: un mueble rojo y oro con tres rodillos, la palanca y la bandeja."""
-    img = lienzo(32, 46)
-    rect(img, 3, 6, 24, 38, "r"); rect(img, 4, 6, 22, 37, "R")
-    rect(img, 3, 1, 24, 7, "y"); rect(img, 4, 2, 22, 5, "o")
-    for x in range(5, 26, 3):
-        pon(img, x, 4, "c" if x % 2 else "y")  # las bombillas del marquesina
-    rect(img, 5, 11, 20, 12, "k")
-    for i in range(3):
-        rect(img, 6 + i * 6, 12, 5, 10, "c")
-        texto(img, 7 + i * 6, 14, "7", "R")
-    rect(img, 5, 16, 20, 1, "y")  # la línea de premio
-    rect(img, 6, 27, 18, 4, "d"); rect(img, 13, 28, 4, 2, "y")  # ranura de monedas
-    rect(img, 5, 36, 20, 5, "k"); rect(img, 6, 37, 18, 3, "s"); rect(img, 9, 38, 3, 1, "y"); rect(img, 16, 38, 2, 1, "y")
-    rect(img, 3, 43, 24, 2, "r")
-    rect(img, 27, 12, 2, 2, "s"); rect(img, 28, 5, 1, 9, "s"); rect(img, 27, 3, 3, 3, "R"); pon(img, 27, 3, "c")
-    guardar(contorno(img), "objetos/tragaperras.png")
-
-
-def mesa_ruleta_sala():
-    """La mesa de ruleta vista desde arriba: el plato a la izquierda y el tapete de apuestas."""
-    img = lienzo(68, 42)
-    rect(img, 1, 3, 66, 36, "o"); rect(img, 0, 5, 68, 32, "o")
-    rect(img, 2, 5, 64, 32, "G"); rect(img, 3, 4, 62, 34, "G")
-    rect(img, 2, 36, 64, 2, "g")
-    cx, cy = 17.5, 20.5
-    for y in range(img.height):
-        for x in range(img.width):
-            dx, dy = x - cx, y - cy
-            r = math.hypot(dx, dy)
-            if r > 14.5:
-                continue
-            if r > 13.0:
-                pon(img, x, y, "o")
-            elif r > 8.0:
-                sector = int((math.atan2(dy, dx) + math.pi) / (2 * math.pi) * 18)
-                pon(img, x, y, "R" if sector % 2 else "k")
-            elif r > 6.5:
-                pon(img, x, y, "y")
-            else:
-                pon(img, x, y, "r" if r > 2 else "y")
-    pon(img, 17, 9, "G"); pon(img, 18, 9, "G")
-    pon(img, 24, 12, "c")  # la bola
-    # Tapete de apuestas: casillas rojas y negras y el cero en verde.
-    rect(img, 36, 8, 28, 26, "c")
-    rect(img, 37, 9, 4, 24, "m")
-    for j in range(3):
-        for i in range(5):
-            rect(img, 42 + i * 4 + 1 - 1, 9 + j * 8, 3, 7, "R" if (i + j) % 2 == 0 else "k")
-    rect(img, 50, 26, 4, 3, "y")  # una ficha apostada
-    rect(img, 4, 37, 4, 4, "r"); rect(img, 60, 37, 4, 4, "r")
-    guardar(contorno(img), "objetos/mesa_ruleta.png")
-
-
 def sala_apuestas():
-    simbolos_tragaperras(); tragaperras_sala(); mesa_ruleta_sala()
-
-
-def tablon():
-    """El tablón de los tratos: corcho con marco de madera, tres papeles clavados y dos patas."""
-    img = lienzo(48, 40)
-    rect(img, 6, 30, 4, 9, "u"); rect(img, 38, 30, 4, 9, "u")
-    rect(img, 1, 2, 46, 29, "u"); rect(img, 1, 2, 46, 2, "t"); rect(img, 3, 5, 42, 23, "t")
-    for x, y, al, letra in ((6, 8, 16, "c"), (19, 7, 18, "c"), (33, 9, 15, "c")):
-        rect(img, x, y, 10, al, letra)
-        for k in range(3):
-            rect(img, x + 2, y + 5 + k * 3, 6 if k < 2 else 4, 1, "k")
-        rect(img, x + 4, y, 2, 2, "R")
-    rect(img, 21, 20, 6, 3, "r")  # el sello del que está en medio
-    guardar(contorno(img), "objetos/tablon.png")
+    simbolos_tragaperras()
 
 
 def main():
@@ -1659,8 +1527,6 @@ def main():
     proyectiles(); objetos(); baldosas(); cartas(); pasivos(); eventos(); icono_app()
     efectos_punchy(); objetos_punchy(); efectos_ronda2()
     sala_apuestas()
-    bote()
-    tablon()
 
 
 if __name__ == "__main__":

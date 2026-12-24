@@ -195,7 +195,9 @@ func _textos_caben() -> void:
 			for premio in TratosDB.PREMIOS:
 				var t := {"id": id, "premio": premio}
 				var texto := TratosDB.nombre(t) + ("" if TratosDB.es_objetivo(t) else " (%s)" % TratosDB.descripcion(t))
-				if ancho.call("%s: %s" % [texto, TratosDB.texto_premio(t, 5)]) > m._panel._caja_boton(0).size.x - 8.0:
+				# En el papel del tablón: hasta siete líneas de texto y dos de premio.
+				if (lineas.call(TratosDB.nombre(t), 114.0) + lineas.call(TratosDB.descripcion(t), 114.0) > 7
+						or lineas.call(TratosDB.texto_premio(t, 5), 114.0) > 2):
 					largos.append([idioma, texto])
 		for id in EncargosDB.ENCARGOS:
 			var e := {"id": id, "meta": EncargosDB.ENCARGOS[id].metas[2]}

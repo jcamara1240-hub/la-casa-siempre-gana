@@ -2,14 +2,13 @@ class_name UltimaApuesta
 extends Control
 ## La última apuesta: al caer, una vez por partida, el Dueño te ofrece jugártela a la carta más alta.
 ## Él enseña la suya y tú eliges una de tres tapadas. Si la tuya es mayor, vuelves con medio corazón.
-## Y a veces, cuando va a perder, cambia su carta por debajo de la mesa: si ves el guante y gritas
-## ¡TRAMPA!, ganas en el acto.
+## Es lo único del casino en lo que no hace trampas: lo que sale, sale.
 ##
 ## Solo decide y enseña; levantar al jugador o acabar la partida lo hace main.gd con la señal.
 
 signal terminada(gana: bool)
 
-enum Fase { OFERTA, ENSENAR, ELEGIR, VUELTA, TRAMPA, RESULTADO }
+enum Fase { OFERTA, ENSENAR, ELEGIR, VUELTA, RESULTADO }
 
 const COLOR_CREMA := Color8(247, 236, 210)
 const COLOR_ORO := Color8(247, 198, 74)
@@ -18,8 +17,6 @@ const COLOR_DUENO := Color8(232, 160, 190)
 const COLOR_GRIS := Color8(168, 154, 142)
 const CARTA := Vector2(50, 70)
 const Y_MIAS := 208.0
-const PROB_TRAMPA := 0.6  # de las veces que iba a perder
-const TIEMPO_TRAMPA := 2.4  # lo que se ve el guante sobre la mesa
 const LETRAS := {11: "J", 12: "Q", 13: "K", 14: "A"}
 const SEGURO := 0.6  # al abrirse, un instante sin aceptar: se llega aquí aporreando teclas
 
@@ -28,15 +25,12 @@ var opcion := 0
 var suya := 8
 var mias: Array = [2, 7, 12]
 var elegida := -1
-var tramposo := false
 var gana := false
 
 var _t := 0.0
 var _total_t := 0.0
 var _azar := RandomNumberGenerator.new()
 var _retrato: Texture2D
-var _guante: Texture2D
-var _suya_falsa := 0
 
 
 func _ready() -> void:
@@ -44,7 +38,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	_retrato = load("res://assets/retratos/dueno_mesa.png")
-	_guante = load("res://assets/pisos/guante.png")
 
 
 ## Se puede jugar una vez por partida, y no donde hay marca que comparar ni con otro ordenador.
@@ -80,7 +73,6 @@ func repartir() -> void:
 		var x: int = mias[i]
 		mias[i] = mias[j]
 		mias[j] = x
-	tramposo = _azar.randf() < PROB_TRAMPA
 
 
 func _ir_a(nueva: Fase) -> void:
@@ -102,12 +94,6 @@ func _process(delta: float) -> void:
 		Fase.VUELTA:
 			if _t > 1.25:
 				_resolver()
-		Fase.TRAMPA:
-			if _t > TIEMPO_TRAMPA:  # no lo has visto: su carta es ahora la buena
-				suya = _suya_falsa
-				gana = false
-				_ir_a(Fase.RESULTADO)
-				Sonido.tocar("perder")
 		Fase.RESULTADO:
 			if _t > 2.0:
 				_cerrar()
@@ -124,25 +110,8 @@ func elegir(i: int) -> void:
 func _resolver() -> void:
 	gana = int(mias[elegida]) > suya
 	Sonido.tocar("carta")
-	if gana and tramposo and int(mias[elegida]) < 14:
-		_suya_falsa = _azar.randi_range(int(mias[elegida]) + 1, 14)
-		_ir_a(Fase.TRAMPA)
-		return
 	_ir_a(Fase.RESULTADO)
 	Sonido.tocar("premio_gordo" if gana else "perder")
-
-
-## ¡TRAMPA!: solo vale mientras está el guante en la mesa. Gritar antes de tiempo no cuesta nada.
-func acusar() -> bool:
-	if fase != Fase.TRAMPA:
-		return false
-	Progreso.sumar("trampas", 1)
-	Juego.trampas_pilladas += 1
-	gana = true
-	_ir_a(Fase.RESULTADO)
-	Sonido.tocar("impacto_fuerte", 0.8)
-	Sonido.tocar("premio_gordo")
-	return true
 
 
 func _cerrar() -> void:
@@ -173,11 +142,6 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if not visible:
 		return
 	get_viewport().set_input_as_handled()
-	if ((evento is InputEventKey and evento.pressed and not evento.echo and Teclas.es("trampa",
-			evento.physical_keycode))
-			or (fase == Fase.TRAMPA and Mando.accion(evento) == "trampa")):
-		acusar()
-		return
 	var cuantas := 2 if fase == Fase.OFERTA else 3
 	match Mando.tecla_panel(evento, true):
 		KEY_LEFT, KEY_UP:
@@ -198,9 +162,7 @@ func _gui_input(evento: InputEvent) -> void:
 		opcion = sobre
 		Sonido.tocar("mover")
 	if evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT:
-		if fase == Fase.TRAMPA:
-			acusar()  # con el ratón o el dedo, señalar el guante es acusarlo
-		elif sobre >= 0 or fase == Fase.RESULTADO:
+		if sobre >= 0 or fase == Fase.RESULTADO:
 			_aceptar()
 
 
@@ -231,15 +193,14 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 252.0, Color8(24, 72, 58))
 	draw_arc(Vector2.ZERO, 236.0, 0.0, TAU, 72, Color(COLOR_ORO, 0.3), 1.5)
 	draw_set_transform(Vector2.ZERO)
-	# Él, enorme, al otro lado de la mesa. Se inclina cuando le toca perder.
-	var acerca := 1.0 if fase == Fase.TRAMPA else 0.0
-	# Se le va viendo la sonrisa según la cosa se decide; al hacer trampa, enseña la carta de la manga.
+	# Él, enorme, al otro lado de la mesa. Se le va viendo la sonrisa según la cosa se decide, y si
+	# gana, se ríe.
+	var risa := absf(sin(_t * 14.0)) * 5.0 if fase == Fase.RESULTADO and not gana else 0.0
 	var cuadro := 0
 	match fase:
 		Fase.ELEGIR, Fase.VUELTA: cuadro = 3
-		Fase.TRAMPA: cuadro = mini(4 + int(_t * 8.0), 9)
-		Fase.RESULTADO: cuadro = 0 if gana else 9
-	draw_texture_rect_region(_retrato, Rect2(240.0, -2.0 + roundf(sin(_total_t * 1.4) * 2.0 + acerca * 4.0), 160, 150),
+		Fase.RESULTADO: cuadro = 0 if gana else 3
+	draw_texture_rect_region(_retrato, Rect2(240.0, -2.0 + roundf(sin(_total_t * 1.4) * 2.0 - risa), 160, 150),
 			Rect2(cuadro % 5 * 160, cuadro / 5 * 150, 160, 150), Color(vela, vela, vela))
 	_carta(Rect2(Vector2(295, 128), CARTA), suya, _giro_suya(), false)
 	if fase != Fase.OFERTA:
@@ -249,15 +210,13 @@ func _draw() -> void:
 				caja.position.y -= 8.0
 				draw_rect(caja.grow(3.0), Color(COLOR_ORO, 0.6 + 0.4 * sin(_total_t * 8.0)))
 			if i == elegida:
-				caja.position.y -= 14.0
+				caja.position.y -= 6.0
 			var giro := 0.0
 			if i == elegida and fase == Fase.VUELTA:
 				giro = clampf((_t - 0.75) / 0.4, 0.0, 1.0)
-			elif elegida >= 0 and fase in [Fase.TRAMPA, Fase.RESULTADO] and (i == elegida or fase == Fase.RESULTADO):
+			elif elegida >= 0 and fase == Fase.RESULTADO:
 				giro = 1.0
 			_carta(caja, int(mias[i]), giro, elegida >= 0 and i != elegida)
-	if fase == Fase.TRAMPA:
-		_dibujar_guante()
 	_dibujar_textos()
 
 
@@ -293,16 +252,6 @@ func _carta(caja: Rect2, valor: int, giro: float, apagada: bool) -> void:
 	Portada._palo(self, c + Vector2(0, 8), palo, color)
 
 
-func _dibujar_guante() -> void:
-	var dentro := smoothstep(0.0, 1.0, _t / 0.7)
-	var punta := Vector2(330.0 + 70.0 * (1.0 - dentro), 150)
-	draw_circle(punta + Vector2(20, 8), 34.0, Color(1, 1, 1, 0.08))
-	draw_set_transform(punta, -PI * 0.5, Vector2(2.0, 2.0))
-	draw_texture_rect_region(_guante, Rect2(-16, 0, 32, 40), Rect2(32 if _t > 0.8 else 0, 0, 32, 40))
-	draw_rect(Rect2(-5, 40, 11, 130), Color8(42, 31, 61))
-	draw_set_transform(Vector2.ZERO)
-
-
 func _dibujar_textos() -> void:
 	var titulo := ""
 	var pie := ""
@@ -316,19 +265,13 @@ func _dibujar_textos() -> void:
 			pie = Idioma.t("UNA DE LAS TRES ME GANA SEGURO. OTRA, NUNCA.")
 		Fase.VUELTA:
 			titulo = Idioma.t("VAMOS A VER...")
-		Fase.TRAMPA:
-			titulo = Idioma.t("UN MOMENTO. ESA CARTA ESTABA MAL PUESTA.")
-			pie = (Idioma.t("¡TÓCALO!") if Juego.tactil else Idioma.t("%s: ¡TRAMPA!")
-					% (Mando.nombre("trampa") if Mando.activo else Teclas.nombre("trampa")))
-			color = COLOR_ROJO if int(_t * 8.0) % 2 == 0 else COLOR_CREMA
 		Fase.RESULTADO:
 			titulo = Idioma.t("SIGUES EN LA PARTIDA") if gana else Idioma.t("LA CASA SIEMPRE GANA")
 			pie = Idioma.t("NO TE ACOSTUMBRES.") if gana else Idioma.t("HA SIDO UN PLACER.")
 			color = COLOR_ORO if gana else COLOR_ROJO
 	draw_rect(Rect2(0, 316, 640, 44), Color(0.03, 0.02, 0.05, 0.85))
 	draw_string(Juego.fuente_grande, Vector2(0, 334), titulo, HORIZONTAL_ALIGNMENT_CENTER, 640, 16, color)
-	draw_string(Juego.fuente, Vector2(0, 350), pie, HORIZONTAL_ALIGNMENT_CENTER, 640, 8,
-			color if fase == Fase.TRAMPA else COLOR_GRIS)
+	draw_string(Juego.fuente, Vector2(0, 350), pie, HORIZONTAL_ALIGNMENT_CENTER, 640, 8, COLOR_GRIS)
 	if fase != Fase.OFERTA:
 		return
 	for i in 2:

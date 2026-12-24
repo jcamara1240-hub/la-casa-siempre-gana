@@ -18,17 +18,21 @@ var con_suelo := true  # el agua y la lava, solo donde se ve el suelo del piso
 var puerta_arriba := false
 var tranquilo := false  # sin sacudida o con ella suave (accesibilidad): todo va despacio
 
+var tendero := Vector2.ZERO  # en la tienda, dónde está quien despacha
+
 var _t := 0.0
 var _cosas: Array = []  # partículas: {"p", "v", "f"}
 var _causticas: Texture2D
 var _lava: Texture2D
 var _pez: Texture2D
+var _tendero: Texture2D
 
 
 func _ready() -> void:
 	_causticas = load("res://assets/pisos/causticas.png")
 	_lava = load("res://assets/pisos/5_lava.png")
 	_pez = load("res://assets/pisos/pez.png")
+	_tendero = load("res://assets/encuentros/tendero.png")
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 
 
@@ -56,6 +60,11 @@ func _draw() -> void:
 		3: _invernadero()
 		4: _oro()
 		5: _sotano()
+	if tendero != Vector2.ZERO:
+		var ciclo := fmod(_t, 3.6)  # respira y, de vez en cuando, parpadea
+		var cuadro := 3 if ciclo > 3.45 else (1 if fmod(_t, 1.2) > 0.6 else 0)
+		draw_texture_rect_region(_tendero, Rect2(tendero - Vector2(48, 30), Vector2(96, 60)),
+				Rect2(cuadro * 96, 0, 96, 60))
 
 
 ## ¿Está eso delante del hueco de la puerta de arriba?

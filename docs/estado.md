@@ -34,7 +34,7 @@
 - **Tablón de tratos y encuentros raros** (`scripts/tratos_db.gd`, `scripts/tablon.gd`): en la primera sala de cada piso, seis mutaciones y cinco retos posibles. Los raros (el fantasma de tu última partida, el coleccionista, la noche de suerte) salen en un 7 % de los pisos. Nada de esto en el reto diario, el desfile ni la primera partida.
 - **Momentos grandes** (`Jugo.onda_color`, `lluvia_monedas`, `lluvia_cartas`): élite que cae, jefe a media vida (`Jefe.enfurecido`, que además borra sus balas), récord de combo y mano secreta.
 - **Música**: `piso4`, `jefe3` y `dueno` (solo para el Dueño), con sus capas.
-- `Red.VERSION` 2.8-3: el invitado recibe el parte del final y descubre las manos. Los encargos que miran contadores que solo lleva el anfitrión no le avanzan.
+- `Red.VERSION` 2.8-4: el invitado recibe el parte del final y descubre las manos. Los encargos que miran contadores que solo lleva el anfitrión no le avanzan.
 - Con el bot (60 partidas normales, antes y después) el piso medio pasa de 1,28 a 1,33: la dificultad no ha cambiado.
 - Prueba nueva: `prueba_novedades`.
 
@@ -46,9 +46,17 @@
 - **Enemigos y jefes redibujados** (`tools/generar_enemigos.py`): fichas, dados, naipes, bufón, cubilete, cámara y los trece jefes, a juego con sus retratos. Los radios de choque no cambian. El Trilero tiene dibujo propio (`trilero.png`).
 - **Personajes redibujados** (`tools/generar_personajes.py`): los seis protagonistas (con su traje de gala), los enemigos con cara, los clientes, el coleccionista y el Dueño. Los protagonistas van en cuadros de 24x24 (`PersonajesDB.CUADRO`); la caja de choque no cambia. Los bustos de la presentación son los mismos personajes.
 - **Trampas** (`scripts/trampas.gd`): un guante blanco cambia dos cartas, sisa monedas, baja el Bote, sube un precio o cuela una oleada. Acción nueva `trampa` (T, B en el mando, botón táctil). Pillarla lo deshace y paga; acusar sin motivo cuesta 6. La primera de la partida es segura. No salen en el reto diario, el desfile ni el ensayo. Las lleva el anfitrión; el invitado ve el guante y acusa por la red.
-- **La última apuesta** (`scripts/ultima_apuesta.gd`): al caer, una vez por partida, a la carta más alta contra el Dueño. Tampoco sale en el reto diario, el desfile, el ensayo ni en línea.
+- **La última apuesta** (`scripts/ultima_apuesta.gd`): al caer, una vez por partida, a la carta más alta contra el Dueño, sin trampas. Tampoco sale en el reto diario, el desfile, el ensayo ni en línea.
 - Con `-s` las dos cosas arrancan apagadas, como la presentación de los jefes; el bot las enciende con `trampas=N` y `apuesta=1`.
 - Prueba nueva: `prueba_trampas`.
+
+## Encuentros con escena (rama `encuentros`)
+- **El panel** (`scripts/panel_evento.gd`) solo lleva la lógica y los botones. Lo que se ve lo pinta `scripts/escena_evento.gd`, que mira sus datos: por eso el invitado online ve las mismas animaciones. Un encuentro nuevo necesita `fondo_X.png` y, si hay quien atienda, `busto_X.png` (10 fotogramas de 320x300) en `assets/encuentros/`.
+- La caja fuerte pasa por la fase `ABRIENDO` (1,5 s): lo de dentro se decide al abrirse la puerta, con el mismo azar de siempre.
+- **En la sala**, cada encuentro es un puesto entero animado (`puestos.png`, 6 columnas por 4 fotogramas) y la tienda tiene tendero (lo pinta `decorado.gd`).
+- Todo lo dibuja `tools/generar_encuentros.py`, también la moneda, el cofre, el pedestal, la trampilla, el Bote, la tragaperras, la ruleta y el tablón.
+- **La última apuesta ya no tiene trampas**: gana la carta más alta y punto.
+- `Red.VERSION` 2.8-4.
 
 ## Lo que falta
 Mejoras pedidas pero sin empezar (se lanzaron agentes y el límite de uso los cortó nada más arrancar; tenían 0-6 líneas cada uno). Al retomar, el plan está en los prompts de los agentes dentro de este documento:

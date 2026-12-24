@@ -600,7 +600,7 @@ func _paneles_con_teclado() -> void:
 	m.actual["evento_hecho1"] = false
 	J.oro = 40
 	J.oro2 = 40
-	var npc = m._crear_recogible(EVENTO, "res://assets/personajes/npc.png", j2.position)
+	var npc = m._crear_recogible(EVENTO, "res://assets/encuentros/puestos.png", j2.position)
 	npc.hframes = 6
 	await _esperar(3)
 	_ok(panel.visible and m._dueno_panel == j2 and J.titular == 1, "el J2 llega a la caja fuerte: el panel es suyo")
@@ -611,7 +611,9 @@ func _paneles_con_teclado() -> void:
 	await _tecla(KEY_DOWN)
 	_ok(panel._sobre == 0, "la flecha del J2 señala la primera caja")
 	await _tecla(KEY_ENTER)
-	_ok(panel._fase == panel.Fase.FIN, "e Intro la abre")
+	_ok(panel._fase == panel.Fase.ABRIENDO and panel._caja == 0, "e Intro empieza a abrirla")
+	await _esperar(100)
+	_ok(panel._fase == panel.Fase.FIN and not panel._premio.is_empty(), "y al abrirse la puerta se ve lo de dentro")
 	await _tecla(KEY_DOWN)
 	await _tecla(KEY_ENTER)
 	_ok(not panel.visible and m.actual.get("evento_hecho1", false) and not paused, "y con Intro en Marcharse se va")
@@ -627,7 +629,7 @@ func _paneles_con_teclado() -> void:
 	J.deuda = 0
 	J.oro = 0
 	J.oro2 = 0
-	npc = m._crear_recogible(EVENTO, "res://assets/personajes/npc.png", j2.position)
+	npc = m._crear_recogible(EVENTO, "res://assets/encuentros/puestos.png", j2.position)
 	npc.hframes = 6
 	await _esperar(3)
 	await _esperar(30)
@@ -643,7 +645,7 @@ func _paneles_con_teclado() -> void:
 	m.actual["evento"] = "mendigo"
 	m.actual["evento_hecho"] = false
 	J.oro = 10
-	npc = m._crear_recogible(EVENTO, "res://assets/personajes/npc.png", j1.position)
+	npc = m._crear_recogible(EVENTO, "res://assets/encuentros/puestos.png", j1.position)
 	npc.hframes = 6
 	await _esperar(3)
 	_ok(panel.visible and m._dueno_panel == j1 and J.titular == 0, "el J1 llega al mendigo: el panel es suyo")

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgqeclkjyhq3u"
-path="res://.godot/imported/npc.png-ececa704d559e226e76d790e8b518004.ctex"
+uid="uid://b81b1ivv22oj3"
+path="res://.godot/imported/caja_fuerte.png-3b4277b3c40a50a851fff02fc601b5c2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/personajes/npc.png"
-dest_files=["res://.godot/imported/npc.png-ececa704d559e226e76d790e8b518004.ctex"]
+source_file="res://assets/encuentros/caja_fuerte.png"
+dest_files=["res://.godot/imported/caja_fuerte.png-3b4277b3c40a50a851fff02fc601b5c2.ctex"]
 
 [params]
 

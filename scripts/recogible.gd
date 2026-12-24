@@ -42,7 +42,7 @@ func quien_toca() -> Node2D:
 	for j in lista:
 		if Juego.coop and datos.has("dueno") and int(datos.dueno) != j.indice:
 			continue  # es del otro
-		if not j.caido and position.distance_to(j.position) <= RADIO[clase]:
+		if not j.caido and position.distance_to(j.position) <= float(datos.get("radio", RADIO[clase])):
 			return j
 	return null
 
@@ -51,6 +51,8 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	if clase == Clase.MONEDA:
 		_mover_moneda(delta)
+	if clase == Clase.EVENTO and vframes == 4:  # los puestos: una columna para cada uno y cuatro fotogramas
+		frame = frame % hframes + int(_t * 4.0) % 4 * hframes
 	if clase == Clase.TRAMPILLA and not _armada:
 		_armada = not tocando()
 		return

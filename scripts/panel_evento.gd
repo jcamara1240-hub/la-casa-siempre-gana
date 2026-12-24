@@ -1,10 +1,11 @@
 class_name PanelEvento
 extends Control
-## Las salas de evento: trileros, doble o nada, prestamista y barra.
+## Las salas de evento: trileros, doble o nada, prestamista, barra... Aquí va lo que pasa y los botones;
+## lo que se ve lo pinta EscenaEvento con estos mismos datos.
 
 signal cerrado(carta: String)
 
-enum Fase { MENU, ENSENAR, MEZCLA, ELEGIR, RESULTADO, LANZANDO, FIN }
+enum Fase { MENU, ENSENAR, MEZCLA, ELEGIR, RESULTADO, LANZANDO, FIN, ABRIENDO }
 
 const TIPOS := ["trileros", "doble_nada", "prestamista", "barra", "mendigo", "caja_fuerte"]
 ## Los que no se reparten como los demás: el tablón está en la primera sala de cada piso, y a los
@@ -15,9 +16,9 @@ const PAGO_TRILEROS := 2.5
 const RONDAS_TRILEROS := 3
 const PROB_DOBLAR := 0.47
 const MAX_DOBLES := 5
-const X_COPAS := [220.0, 320.0, 420.0]
-const COLOR_CREMA := Color8(247, 236, 210)
-const COLOR_ORO := Color8(247, 198, 74)
+const X_COPAS := [380.0, 475.0, 570.0]
+const TIEMPO_MONEDA := 1.1  # lo que está en el aire
+const TIEMPO_CAJA := 1.5  # lo que tarda en abrirse la caja fuerte
 
 var _tipo := ""
 var _fase := Fase.MENU
@@ -39,18 +40,25 @@ var _ritmo := 0.3
 var _a := 0
 var _b := 1
 var _copa_mando := -1  # con el mando: el hueco (0, 1 o 2) de la copa señalada
+var _gesto := 0  # sube cada vez que quien te atiende hace lo suyo (sirve, saca los billetes...)
+var _contento := false  # al acabar el doble o nada: si te has ido cobrando
+var _premio := {}  # lo que te llevas, para enseñarlo: clase (oro, carta, objeto, corazon, trampa), id y n
+var _caja := -1  # la caja fuerte elegida
+var _cartas: Array = []  # las que te enseñan para elegir, una por botón
+var _notas: Array = []  # los papeles del tablón, uno por botón
 var _seguro := 0.0  # al abrirse, un instante sin aceptar con el mando (ver Selector)
 ## El azar de los juegos de la sala. Sale de la semilla de la sala: en el reto diario la misma
 ## jugada da el mismo resultado a todo el mundo (y recargar la partida no cambia la suerte).
 var _azar := RandomNumberGenerator.new()
-var _tex_copa: Texture2D = load("res://assets/objetos/copa_trile.png")
-var _tex_moneda: Texture2D = load("res://assets/objetos/moneda.png")
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	size = Vector2(640, 304)
 	visible = false
+	var escena := EscenaEvento.new()
+	escena.p = self
+	add_child(escena)
 
 
 func abrir(tipo: String, azar: RandomNumberGenerator = null) -> void:
@@ -65,6 +73,8 @@ func abrir(tipo: String, azar: RandomNumberGenerator = null) -> void:
 	_pote = 0
 	_dobles = 0
 	_revelar = -1
+	_caja = -1
+	_contento = false
 	_copas = [0.0, 1.0, 2.0]
 	_seguro = Selector.SEGURO_MANDO
 	visible = true
@@ -92,6 +102,9 @@ func _ir_a(fase: Fase, texto: String) -> void:
 	_fase = fase
 	_texto = texto
 	_botones.clear()
+	_cartas = []
+	_notas = []
+	_premio = {}
 	_sobre = -1
 	_copa_mando = -1
 
@@ -127,8 +140,8 @@ func _menu_inicial() -> void:
 			_salir()
 		"caja_fuerte":
 			_ir_a(Fase.MENU, Idioma.t("TRES CAJAS Y UNA SOLA LLAVE. NO TODAS TRAEN COSAS BUENAS."))
-			for letra in ["A", "B", "C"]:
-				_boton(Idioma.t("ABRIR LA CAJA %s") % letra, _abrir_caja)
+			for i in 3:
+				_boton(Idioma.t("ABRIR LA CAJA %s") % "ABC"[i], _elegir_caja.bind(i))
 			_salir()
 		"tablon":
 			_menu_tablon()
@@ -217,7 +230,7 @@ func _menu_doble(texto: String) -> void:
 func _lanzar() -> void:
 	Sonido.tocar("mezclar")
 	_ir_a(Fase.LANZANDO, Idioma.t("LA MONEDA ESTÁ EN EL AIRE..."))
-	_reloj = 0.8
+	_reloj = TIEMPO_MONEDA
 
 
 func _resolver_lanzamiento() -> void:
@@ -239,6 +252,7 @@ func _cobrar() -> void:
 	Juego.ganar_oro(_pote)
 	Sonido.tocar("comprar")
 	_ir_a(Fase.FIN, Idioma.t("TE LLEVAS %d MONEDAS.") % _pote)
+	_contento = true
 	_pote = 0
 	_salir()
 
@@ -255,6 +269,7 @@ func _vender_corazon() -> void:
 	Juego.vender_corazon()
 	Sonido.tocar("comprar")
 	_ir_a(Fase.FIN, Idioma.t("UN PLACER HACER NEGOCIOS."))
+	_dar({"clase": "oro", "n": 30})
 	_salir()
 
 
@@ -262,6 +277,7 @@ func _prestamo() -> void:
 	Juego.pedir_prestamo()
 	Sonido.tocar("comprar")
 	_ir_a(Fase.FIN, Idioma.t("SI NO PAGAS, TE COBRO UN CORAZÓN."))
+	_dar({"clase": "oro", "n": 40})
 	_salir()
 
 
@@ -274,29 +290,50 @@ func _dar_mendigo() -> void:
 		Juego.dar_objeto(objeto)
 		Sonido.tocar("objeto")
 		_ir_a(Fase.FIN, Idioma.t("A CAMBIO TE DA ESTO: %s.") % ObjetosDB.nombre(objeto).to_upper())
+		_dar({"clase": "objeto", "id": objeto})
 	else:
 		Sonido.tocar("clic")
 		_ir_a(Fase.FIN, Idioma.t("TE LO AGRADECE MUCHO. Y YA ESTÁ."))
+		_gesto += 1
 	_salir()
+
+
+## Se gira la rueda y la puerta tarda un poco: lo de dentro se sabe cuando se abre.
+func _elegir_caja(i: int) -> void:
+	_caja = i
+	Sonido.tocar("rodillo")
+	_ir_a(Fase.ABRIENDO, Idioma.t("CLIC... CLIC... CLIC..."))
+	_reloj = TIEMPO_CAJA
 
 
 func _abrir_caja() -> void:
 	var texto := ""
+	var premio := {}
 	match _azar.randi() % 3:
 		0:
 			Juego.ganar_oro(25)
+			premio = {"clase": "oro", "n": 25}
 			Sonido.tocar("ganar")
 			texto = Idioma.t("DENTRO HAY 25 MONEDAS.")
 		1:
 			_carta = Juego.robar_cartas(1, 1.0, _azar)[0]
+			premio = {"clase": "carta", "id": _carta}
 			Sonido.tocar("carta_coger")
 			texto = Idioma.t("DENTRO HAY UNA CARTA: %s.") % CartasDB.nombre(_carta).to_upper()
 		_:
+			premio = {"clase": "trampa", "n": -(Juego.oro_de() / 2)}
 			Juego.gastar_oro(Juego.oro_de() / 2)
 			Sonido.tocar("perder")
 			texto = Idioma.t("ERA UNA TRAMPA: PIERDES LA MITAD DE TUS MONEDAS.")
 	_ir_a(Fase.FIN, texto)
+	_dar(premio)
 	_salir()
+
+
+## Lo que se enseña en grande, con quien te lo da haciendo su gesto.
+func _dar(premio: Dictionary) -> void:
+	_premio = premio
+	_gesto += 1
 
 
 # ---------------------------------------------------------------- el tablón
@@ -307,6 +344,9 @@ func _menu_tablon() -> void:
 		if not TratosDB.es_objetivo(trato):
 			texto += " (%s)" % TratosDB.descripcion(trato)
 		_boton("%s: %s" % [texto, TratosDB.texto_premio(trato, Juego.piso)], _firmar.bind(trato))
+		_notas.append({"titulo": TratosDB.nombre(trato), "desc": TratosDB.descripcion(trato),
+			"objetivo": TratosDB.es_objetivo(trato), "premio": trato.premio,
+			"pago": TratosDB.texto_premio(trato, Juego.piso)})
 	_boton(Idioma.t("NO FIRMAR NADA"), _cerrar)
 
 
@@ -330,6 +370,7 @@ func _menu_fantasma() -> void:
 	cartas.sort_custom(func(a, b): return CartasDB.CARTAS[a].rareza > CartasDB.CARTAS[b].rareza)
 	for id in cartas.slice(0, 3):
 		_boton(CartasDB.nombre(id).to_upper(), _llevarse.bind(id), not Juego.carta_al_tope(id))
+		_cartas.append(id)
 	_salir()
 
 
@@ -337,6 +378,7 @@ func _llevarse(id: String) -> void:
 	_carta = id
 	Sonido.tocar("carta_coger")
 	_ir_a(Fase.FIN, Idioma.t("ESTA VEZ, LLEGA MÁS LEJOS."))
+	_dar({"clase": "carta", "id": id})
 	_salir()
 
 
@@ -354,6 +396,7 @@ func _menu_coleccionista() -> void:
 		var id: String = legendarias.pop_at(_azar.randi() % legendarias.size())
 		_boton(CartasDB.nombre(id).to_upper(), _cambiar_carta.bind(mia, id),
 				not Juego.dejaria_sin_ataques(mia, id) and not Juego.carta_al_tope(id, mia))
+		_cartas.append(id)
 	_salir()
 
 
@@ -361,6 +404,7 @@ func _cambiar_carta(ranura: int, id: String) -> void:
 	Juego.sustituir_carta(ranura, id)
 	Sonido.tocar("transformacion")
 	_ir_a(Fase.FIN, CartasDB.descripcion(id).to_upper())
+	_dar({"clase": "carta", "id": id})
 	_salir()
 
 
@@ -393,6 +437,7 @@ func _copa() -> void:
 	Juego.gastar_oro(8)
 	Juego.curar(2)
 	_usos += 1
+	_gesto += 1
 	Sonido.tocar("ganar")
 	_menu_barra()
 
@@ -401,25 +446,31 @@ func _chupito() -> void:
 	Juego.gastar_oro(5)
 	_usos += 1
 	var texto := ""
+	var premio := {}
 	match _azar.randi() % 4:
 		0:
 			Juego.curar(2)
+			premio = {"clase": "corazon"}
 			texto = Idioma.t("SIENTA BIEN: RECUPERAS UN CORAZÓN.")
 			Sonido.tocar("ganar")
 		1:
 			Juego.ganar_oro(15)
+			premio = {"clase": "oro", "n": 15}
 			texto = Idioma.t("ENCUENTRAS 15 MONEDAS EN EL FONDO DEL VASO.")
 			Sonido.tocar("ganar")
 		2:
 			_carta = Juego.robar_cartas(1, 0.0, _azar)[0]
+			premio = {"clase": "carta", "id": _carta}
 			texto = Idioma.t("APARECE UNA CARTA BAJO EL POSAVASOS: %s.") % CartasDB.nombre(_carta).to_upper()
 			Sonido.tocar("carta_coger")
 		_:
+			premio = {"clase": "trampa"}
 			if Juego.vida_titular() > 1:
 				Juego.herir(1)
 			texto = Idioma.t("NO DEBISTE BEBER ESO: PIERDES MEDIO CORAZÓN.")
 			Sonido.tocar("perder")
 	_ir_a(Fase.FIN, texto)
+	_dar(premio)
 	_salir()
 
 
@@ -428,8 +479,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_seguro = maxf(_seguro - delta, 0.0)
-	queue_redraw()
-	if _fase not in [Fase.ENSENAR, Fase.MEZCLA, Fase.LANZANDO]:
+	if _fase not in [Fase.ENSENAR, Fase.MEZCLA, Fase.LANZANDO, Fase.ABRIENDO]:
 		return
 	_reloj -= delta
 	if _reloj > 0.0:
@@ -449,6 +499,8 @@ func _process(delta: float) -> void:
 					_copa_mando = 1
 		Fase.LANZANDO:
 			_resolver_lanzamiento()
+		Fase.ABRIENDO:
+			_abrir_caja()
 
 
 func _x_copa(i: int) -> float:
@@ -468,11 +520,35 @@ func _y_arco(i: int) -> float:
 
 
 func _caja_copa(i: int) -> Rect2:
-	return Rect2(_x_copa(i) - 18.0, 118.0, 36.0, 44.0)
+	return Rect2(_x_copa(i) - 26.0, 118.0, 52.0, 66.0)
 
 
+func _caja_grande(i: int) -> Rect2:
+	return Rect2(104.0 + i * 160.0, 84.0, 112.0, 112.0)
+
+
+func _caja_carta(i: int) -> Rect2:
+	return Rect2(443.0 + (i - (_cartas.size() - 1) * 0.5) * 92.0, 108.0, 64.0, 88.0)
+
+
+## Dónde va cada botón. En el tablón son los papeles; en la caja fuerte, uno debajo de cada caja; en
+## los demás, una columna a la derecha del personaje: debajo de lo que haya en juego, si hay algo.
 func _caja_boton(i: int) -> Rect2:
-	return Rect2(150.0, 208.0 + i * 20.0, 340.0, 17.0)
+	var ultimo := i == _botones.size() - 1
+	if _tipo == "tablon":
+		return Rect2(230, 253, 180, 20) if ultimo else Rect2(126.0 + i * 131.0, 72.0, 126.0, 170.0)
+	if _tipo == "caja_fuerte":
+		return Rect2(230, 254, 180, 20) if ultimo else Rect2(96.0 + i * 160.0, 206.0, 128.0, 20.0)
+	if _tipo in ["trileros", "doble_nada"] or not _premio.is_empty() or not _cartas.is_empty():
+		return Rect2(322.0, 208.0 + i * 23.0, 306.0, 19.0)
+	return Rect2(322.0, 128.0 + i * 30.0, 306.0, 24.0)
+
+
+## Lo que también vale para ese botón: la propia caja fuerte o la carta que te enseñan.
+func _caja_dibujo(i: int) -> Rect2:
+	if _tipo == "caja_fuerte" and _fase == Fase.MENU and i < 3:
+		return _caja_grande(i)
+	return _caja_carta(i) if i < _cartas.size() else Rect2()
 
 
 func _gui_input(evento: InputEvent) -> void:
@@ -518,10 +594,11 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if activos.is_empty():
 		return
 	match tecla:
-		KEY_UP, KEY_DOWN:
+		KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT:
+			var baja := tecla in [KEY_DOWN, KEY_RIGHT]
 			var k := activos.find(_sobre)
-			k = ((0 if tecla == KEY_DOWN else activos.size() - 1) if k == -1
-					else wrapi(k + (1 if tecla == KEY_DOWN else -1), 0, activos.size()))
+			k = ((0 if baja else activos.size() - 1) if k == -1
+					else wrapi(k + (1 if baja else -1), 0, activos.size()))
 			_sobre = activos[k]
 			Sonido.tocar("mover")
 		KEY_ESCAPE:
@@ -538,7 +615,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 func _boton_en(p: Vector2) -> int:
 	for i in _botones.size():
-		if _caja_boton(i).has_point(p):
+		if _caja_boton(i).has_point(p) or _caja_dibujo(i).has_point(p):
 			return i
 	return -1
 
@@ -553,44 +630,3 @@ func actuar_al_azar() -> bool:
 		return false
 	validos[randi() % validos.size()].accion.call()
 	return true
-
-
-func _draw() -> void:
-	draw_rect(Rect2(0, 0, 640, 304), Color(0.06, 0.05, 0.1, 0.9))
-	draw_string(Juego.fuente_grande, Vector2(0, 42), _titulo(), HORIZONTAL_ALIGNMENT_CENTER, 640, 16, COLOR_ORO)
-	draw_multiline_string(Juego.fuente, Vector2(60, 66), _texto, HORIZONTAL_ALIGNMENT_CENTER, 520, 8, 2, COLOR_CREMA)
-	draw_texture_rect_region(_tex_moneda, Rect2(296, 80, 8, 8), Rect2(0, 0, 8, 8))
-	draw_string(Juego.fuente, Vector2(308, 88), str(Juego.oro_de()), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, COLOR_ORO)
-	match _tipo:
-		"trileros": _dibujar_trileros()
-		"doble_nada": _dibujar_doble()
-	for i in _botones.size():
-		var caja := _caja_boton(i)
-		var activo: bool = _botones[i].activo
-		var color := Color8(122, 90, 160) if i == _sobre and activo else Color8(42, 31, 61)
-		draw_rect(caja, color)
-		draw_rect(caja, Color8(74, 52, 102), false, 1.0)
-		draw_string(Juego.fuente, caja.position + Vector2(0, 12), _botones[i].texto, HORIZONTAL_ALIGNMENT_CENTER,
-				caja.size.x, 8, COLOR_CREMA if activo else Color8(120, 110, 120))
-
-
-func _dibujar_trileros() -> void:
-	draw_rect(Rect2(170, 150, 300, 22), Color8(31, 92, 80))
-	var hay_moneda := _revelar != -1 or _fase == Fase.RESULTADO
-	if hay_moneda:
-		draw_texture_rect_region(_tex_moneda, Rect2(_x_copa(_bola) - 8, 146, 16, 16), Rect2(0, 0, 8, 8))
-	for i in 3:
-		var subir := -26.0 if i == _revelar or (_fase == Fase.RESULTADO and i == _bola) else 0.0
-		var y := 124.0 + subir + _y_arco(i)
-		var resaltar := (_fase == Fase.ELEGIR
-				and (_caja_copa(i).has_point(get_local_mouse_position()) or int(_copas[i]) == _copa_mando))
-		draw_texture(_tex_copa, Vector2(_x_copa(i) - 16.0, y), Color(1.25, 1.25, 1.25) if resaltar else Color.WHITE)
-
-
-func _dibujar_doble() -> void:
-	var ancho := 32.0
-	if _fase == Fase.LANZANDO:
-		ancho = 4.0 + abs(sin(_reloj * 16.0)) * 28.0
-	draw_texture_rect_region(_tex_moneda, Rect2(320 - ancho * 0.5, 118, ancho, 32), Rect2(0, 0, 8, 8))
-	if _pote > 0:
-		draw_string(Juego.fuente_grande, Vector2(0, 182), str(_pote), HORIZONTAL_ALIGNMENT_CENTER, 640, 16, COLOR_ORO)

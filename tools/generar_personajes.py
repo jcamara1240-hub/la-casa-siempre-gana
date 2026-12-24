@@ -1000,8 +1000,6 @@ def coleccionista():
 
 
 def clientes():
-    cuadros = [Image.fromarray(f().a) for f in (trilero, maquina, prestamista, camarera, mendigo, caja_fuerte)]
-    guardar(hoja(cuadros, 6), "npc")
     guardar(Image.fromarray(coleccionista().a), "coleccionista")
 
 
