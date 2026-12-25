@@ -58,6 +58,7 @@
 
 ### Repaso general
 - **Pantallas con decorado** (`assets/pantallas`, las dibuja `tools/generar_pantallas.py`): tragaperras, ruleta, derrota, victoria, epílogo, elegir personaje y el telón de los menús. `Portada.telon/caja/boton` son las piezas comunes. En el selector, las cartas raras y legendarias llevan rayos detrás.
+- **Cartas ilustradas:** las 88 redibujadas con `tools/generar_cartas.py`, en 32x44 (`assets/cartas`) y en 64x88 (`assets/cartas/grandes`, `CartasDB.textura_grande`) para cuando se elige.
 - **Comprar con la fila llena y cancelar** devuelve el dinero y la carta sigue a la venta (`_devolver_compra`).
 - **Trampas:** el guante de la oleada sale en su sitio también para el invitado; si mueves la fila mientras llega, vuelve a elegir; lo comprado con recargo se devuelve al pillarla.
 - **Monedas que seguían como antes del recorte:** codicia (ahora agranda la bolsa), trileros, tratos y el premio por pillar una trampa.

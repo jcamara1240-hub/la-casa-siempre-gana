@@ -280,16 +280,6 @@ def palo(img, x, y, nombre, letra):
                 pon(img, x + i, y + j, letra)
 
 
-def icono_naipe(nombre_palo, letra_carta):
-    color = "R" if nombre_palo in ("corazon", "diamante") else "k"
-    img = lienzo(12, 12)
-    rect(img, 1, 0, 10, 12, "k")
-    rect(img, 2, 1, 8, 10, "c")
-    texto(img, 3, 1, letra_carta, color)
-    palo(img, 4, 6, nombre_palo, color)
-    return img
-
-
 def mini_naipe(letra_carta, color="k"):
     img = lienzo(7, 11)
     rect(img, 0, 0, 7, 11, "k")
@@ -327,15 +317,6 @@ def icono_ficha(claro, oscuro):
     return img
 
 
-def con_flecha(base):
-    img = base.copy()
-    for j, f in enumerate(["..c..", ".ccc.", "ccccc", "..c..", "..c.."]):
-        for i, c in enumerate(f):
-            if c == "c":
-                pon(img, 7 + i - 1, j, "m")
-    return img
-
-
 def icono_dado(n, fondo="c", punto="k"):
     img = lienzo(12, 12)
     rect(img, 1, 1, 10, 10, "k")
@@ -349,37 +330,6 @@ def icono_dado(n, fondo="c", punto="k"):
         rect(img, x, y, 2, 2, punto)
     return img
 
-
-def rejilla_palos(colocacion):
-    """Varios palos en un icono: se leen mejor que varios naipes solapados."""
-    img = lienzo(12, 12)
-    for x, y, nombre, letra in colocacion:
-        palo(img, x, y, nombre, letra)
-    return img
-
-
-def dos_dados():
-    img = lienzo(12, 12)
-    a = icono_dado(5).resize((8, 8), Image.NEAREST)
-    b = icono_dado(3).resize((8, 8), Image.NEAREST)
-    img.alpha_composite(a, (0, 0))
-    img.alpha_composite(b, (4, 4))
-    return img
-
-
-def tres_fichas():
-    img = lienzo(12, 12)
-    for i, (x, y, c, o) in enumerate(((0, 0, "R", "r"), (5, 2, "G", "g"), (2, 6, "B", "b"))):
-        img.alpha_composite(icono_ficha(c, o).resize((7, 7), Image.NEAREST), (x, y))
-    return img
-
-
-def tres_sietes():
-    img = lienzo(12, 12)
-    rect(img, 0, 2, 12, 8, "k")
-    for x in (1, 5, 9):
-        texto(img, x, 3, "7", "R")
-    return img
 
 def rodillos():
     """Los símbolos de la Tragaperras: van en sprites aparte porque giran."""
@@ -809,160 +759,10 @@ def baldosas():
 
 
 # ---------------------------------------------------------------- cartas
-ICONOS = {
-    "bala": ["............", "............", "......kkkk..", ".yy..kyyyyk.", "...ookyccyyk", "yyyyokyccyyk",
-             "...ookyyyyok", ".yy..kyyook.", "......kkkk..", "............"],
-    "rayo": ["......kkkkk.", ".....kyycyk.", "....kyyyk...", "...kyyyk....", "..kyyyykkk..", ".kkkkyyyyk..",
-             "....kyyyk...", "...kyyk.....", "...kyk......", "..kyk.......", "..kk........"],
-    "cuchilla": ["..........kk", ".........kck", "........kcsk", ".......kcsk.", "......kcsk..", ".....kcsk...",
-                 ".kk.kcsk....", ".kykksk.....", "..kyyk......", ".kkrkyk.....", "krrk.kk.....", "kkk........."],
-    "explosion": ["....k...k...", ".k.kyk.kyk.k", "kyk.kyykyk.k", ".kyyyooyyyk.", "..kyoRRoyk..", "kkyoRccRoyk.",
-                  "kyyoRccRoyyk", ".kkyoRRoykk.", "..kyyooyyk..", ".kyk.kyk.kyk", ".k...k...k.."],
-    "abanico": ["...........k", "..........ky", "........kky.", ".....kkyy...", "..kkyy......", "kkyyyyyyyyyy",
-                "..kkyy......", ".....kkyy...", "........kky.", "..........ky", "...........k"],
-    "nova": [".....kk.....", ".....yy.....", ".y...kk...y.", "..y......y..", "....kkkk....", "yy.kyccyk.yy",
-             "yy.kyccyk.yy", "....kkkk....", "..y......y..", ".y...kk...y.", ".....yy.....", ".....kk....."],
-    "afilar": ["....kk......", "...kcck.....", "...kcsk.....", "...kcsk..kk.", "...kcsk.kyyk", "...kcsk.kyyk",
-               "...kcsk..kk.", "...kcsk.....", ".kkkyykkk...", "...krrk.....", "...krrk.....", "...kkkk....."],
-    "doble": ["...kkk.kkk..", "..kyycyyyck.", "..kyyyykyyk.", "...kkk.kkk..", "............", "....cc......",
-              "....cc......", "..cccccc....", "..cccccc....", "....cc......", "....cc......"],
-    "perforar": ["............", "...k....k...", "...kk...kk..", "kkkkckkkkck.", "ccccsyyyccsk", "ccccsyyyccsk",
-                 "kkkkckkkkck.", "...kk...kk..", "...k....k...", "............"],
-    "quemar": [".....k......", "....kRk.....", "....kRRk....", "..k.kRoRk...", ".kRkRooRk.k.", ".kRRoooRRkRk",
-               "kRRoyyoooRRk", "kRooycyyooRk", "kRoyycyyyoRk", ".kRoyyyyoRk.", "..kkkkkkkk.."],
-    "rebote": ["............", ".kk.......kk", "kyyk.....k..", "kyyk....k...", ".kk.k..k....", "....k.k.....",
-               ".....k......", "kkkkkkkkkkkk", "ssssssssssss", "dddddddddddd"],
-    "hielo": [".....kk.....", "..k..kBk..k.", ".kBk.kBk.kBk", "..kBkkBkkBk.", "...kBcBBBk..", "kkkkBBcBkkkk",
-              "kBBBBcBBBBBk", "kkkkBBBBkkkk", "...kBkkBk...", "..kBk..kBk..", ".kBk....kBk.", "..k......k.."],
-    "tapete": ["kkkkkkkkkkkk", "kGGGGGGGGGGk", "kGmGGGGGGmGk", "kGGGGkkGGGGk", "kGGGkyykGGGk", "kGGGkyykGGGk",
-               "kGGGGkkGGGGk", "kGmGGGGGGmGk", "kGGGGGGGGGGk", "kkkkkkkkkkkk"],
-    "eco": ["............", "...kk..y...o", "..kyk.yy.o.o", "kkyyk..y.o.o", "kyyyk..y.o.o", "kyyyk..y.o.o",
-            "kkyyk..y.o.o", "..kyk.yy.o.o", "...kk..y...o", "............"],
-    "doble_nada": [".kkkkkkkkkk.", "kyyyyyyyyyyk", "kyk.yyyy.kyk", "kyyk.yy.kyyk", "kyyyk..kyyyk", "kyyyy..yyyyk",
-                   "kyyyk..kyyyk", "kyyk.yy.kyyk", "kyk.yyyy.kyk", "kyyyyyyyyyyk", ".kkkkkkkkkk."],
-    "propina": ["...kkkkkk...", "..kyyyyyyk..", ".kyokkkkoyk.", ".kyokyyyyyk.", ".kyyokkyyyk.", ".kyyyyyokyk.",
-                ".kyokkkkoyk.", "..kyyyyyyk..", "...kkkkkk...", "............"],
-    "escalera": ["............", ".........kkk", ".........kyk", ".......kkkyk", ".......kyyyk", ".....kkkyyyk",
-                 ".....kyyyyyk", "...kkkyyyyyk", "...kyyyyyyyk", ".kkkyyyyyyyk", ".kkkkkkkkkkk"],
-}
-ICONOS.update({
-    "abanico": ["....kkk.....", "..kkccck....", ".kccckcck...", "kcckcckcck..", "kckcckcckk..", "kkcckcckcck.",
-                ".kcckcck.ck.", "..kckck..k..", "...kkk......"],
-    "bola": icono_ficha("c", "s"),
-    "dados": dos_dados(),
-    "boomerang": ["............", "...kkkkkk...", "..kBBBBBBk..", ".kBBkkkkBBk.", ".kBk....kBk.", ".kBk....kBk.",
-                  ".kk......kk.", "............", "kyk......kyk", ".k........k."],
-    "lluvia": tres_fichas(),
-    "molotov": ["...kk.oy....", "...kk..o....", "...kk.......", "..kBBk......", ".kBBBBk.....", ".kBcBBk.....",
-                ".kBcBBk.....", ".kBRRRk.....", ".kRRRRk.....", ".kkkkkk....."],
-    "jackpot": tres_sietes(),
-    "as_picas": icono_naipe("picas", "A"),
-    "reparto": rejilla_palos([(0, 0, "diamante", "c"), (7, 3, "diamante", "c"), (0, 7, "diamante", "c")]),
-    "ciega_peq": icono_ficha("B", "b"),
-    "ciega_grande": icono_ficha("R", "r"),
-    "marcada": ["..kkkkkkkk..", "..kccccRck..", "..kccRRcck..", "..kcRRccck..", "..kRRcccck..", "..kcRccRck..",
-                "..kccccRck..", "..kcccccck..", "..kkkkkkkk.."],
-    "ficha_oro": icono_ficha("y", "o"),
-    "subir": con_flecha(icono_ficha("G", "g")),
-    "resto": tres_fichas(),
-    "comodin": ["R....y....b.", "RR..yyy..bb.", ".RRyyyyybb..", ".RRRyyybbb..", "..kccccck...", "..ckckcck...",
-                "..ccccccc...", "..cRcccRc...", "...cRRRc....", "....ccc....."],
-    "alfombra": ["kkkkkkkkkkkk", "RRyRRRRRRyRR", "RRRRRRRRRRRR", "RRyRRRRRRyRR", "rrrrrrrrrrrr", "RRyRRRRRRyRR",
-                 "RRRRRRRRRRRR", "RRyRRRRRRyRR", "kkkkkkkkkkkk"],
-    "pareja": varios_naipes(["K", "K"], ["R", "R"]),
-    "trio": rejilla_palos([(3, 0, "picas", "y"), (0, 6, "picas", "y"), (6, 6, "picas", "y")]),
-    "poker": rejilla_palos([(0, 0, "picas", "c"), (6, 0, "corazon", "R"), (0, 6, "trebol", "c"), (6, 6, "diamante", "R")]),
-    "full": rejilla_palos([(0, 0, "corazon", "R"), (6, 0, "corazon", "R"), (0, 6, "picas", "c"), (6, 6, "picas", "c")]),
-    "color": icono_naipe("diamante", "C"),
-    "cara_cruz": ["...kkkkkk...", "..kyyyyyyk..", ".kyokkkkoyk.", ".kyokooooyk.", ".kyokooooyk.", ".kyokooooyk.",
-                  ".kyokkkkoyk.", "..kyyyyyyk..", "...kkkkkk..."],
-    "all_in": ["..kkkkkkkk..", ".kRcRcRcRk..", ".kkkkkkkkk..", ".kGcGcGcGk..", ".kkkkkkkkk..", ".kBcBcBcBk..",
-               ".kkkkkkkkk..", ".kycycycyk..", ".kkkkkkkkk.."],
-    "racha": ICONOS["quemar"],
-    "hucha": ["..........k.", "..kkkkkkk.k.", ".kRRRRRRRk..", "kcRkRRRRRRkk", "kRRRRRRRRRkk", "kRRRRRRRRRk.",
-              ".kRRRRRRRk..", "..kRk.kRk...", "..kkk.kkk..."],
-    "mano_muerta": ["...kkkkkk...", "..kccccccK..", ".kccccccccK.", ".kckkcckkcK.", ".kckkcckkcK.", ".kcccckccck.",
-                    "..kcccccck..", "...kckckk...", "...kkkkk...."],
-    "solitario": icono_naipe("trebol", "1"),
-    "casa": [".....kk.....", "....kyyk....", "...kyyyyk...", "..kyyyyyyk..", ".kkkkkkkkkk.", "..kRRRRRRk..",
-             "..kRRkkRRk..", "..kRRkkRRk..", "..kkkkkkkk.."],
-})
-ICONOS["mano_muerta"] = [f.replace("K", "k") for f in ICONOS["mano_muerta"]]
 
-def letra_icono(cad, color):
-    img = lienzo(12, 12)
-    rect(img, 0, 2, 12, 8, "k")
-    texto(img, 6 - ancho_texto(cad) // 2, 4, cad, color)
-    return img
-
-
-ICONOS.update({
-    "billete": ["............", "kkkkkkkkkkkk", "kGGGGGGGGGGk", "kGmGGkkGGmGk", "kGGGkyykGGGk", "kGGGkyykGGGk", "kGmGGkkGGmGk",
-                "kGGGGGGGGGGk", "kkkkkkkkkkkk"],
-    "taco": ["..........kk", ".........kok", "........koyk", ".......koyk.", "......koyk..", ".....koyk...", "....koyk....",
-             "...koyk.....", "..krrk......", ".krrk.......", "krrk........", "kkk........."],
-    "bola8": [".." + "kkkkkkkk" + "..", ".kkkkkkkkkk.", "kkkkccckkkkk", "kkkckkkckkkk", "kkkkccckkkkk", "kkkckkkckkkk", "kkkkccckkkkk",
-              "kkkkkkkkkkkk", ".kkkkkkkkkk.", "..kkkkkkkk.."],
-    "dardo": ["...........k", "..........kR", ".........kRk", "....k...kRk.", "....kk.kRk..", ".kkkkkkRk...", ".kyyyyyk....", ".kkkkkk.....",
-              "....kk......", "....k......."],
-    "ruleta_gira": icono_ficha("R", "k"),
-    "cortar": varios_naipes(["A", "2"], ["R", "k"]),
-    "sobre": ["............", "kkkkkkkkkkkk", "kckkccckkckk", "kcckcckkcckk", "kccckkkccckk", "kcccccccccck", "kcccccccccck", "kkkkkkkkkkkk"],
-    "mano": ICONOS["quemar"],
-    "doble_pareja": rejilla_palos([(0, 0, "corazon", "R"), (6, 0, "corazon", "R"), (0, 6, "diamante", "y"), (6, 6, "diamante", "y")]),
-    "carta_alta": icono_naipe("picas", "K"),
-    "siete": letra_icono("7", "y"),
-    "tres_ataques": letra_icono("3", "R"),
-    "bancarrota": letra_icono("0", "s"),
-    "mesa_llena": ["kkkkkkkkkkkk", "kGcGcGcGcGck", "kGGGGGGGGGGk", "kGcGcGcGcGck", "kGGGGGGGGGGk", "kGcGcGcGcGck", "kkkkkkkkkkkk"],
-    "rojo_negro": ["kkkkkkrRRRRR", "kkkkkkrRRRRR", "kkkkkkrRRRRR", "kkkkkkrRRRRR", "kkkkkkrRRRRR", "kkkkkkrRRRRR", "kkkkkkrRRRRR", "kkkkkkrRRRRR", "kkkkkkrRRRRR"],
-})
 
 # Iconos que antes copiaban a otros (y no se distinguían en la fila).
-def icono_racha():
-    """Racha Caliente: tres llamas que crecen de izquierda a derecha."""
-    img = lienzo(12, 12)
-    llamas = (
-        (0, [".R.", "RoR", "RyR", ".R."]),
-        (3, ["..R.", ".RR.", ".RoR", "RooR", "RoyR", "RyyR", ".RR."]),
-        (7, ["...R.", "..RR.", "..RoR", ".RooR", ".RoyR", "RooyR", "RoyyR", "RycyR", "RyyoR", ".RRR."]),
-    )
-    for x, filas in llamas:
-        img.alpha_composite(sprite(filas, len(filas[0])), (x, 11 - len(filas)))
-    return contorno(img)
 
-
-def icono_fajo():
-    """Fajo Volador: un taco de billetes con su faja de papel y rayas de velocidad."""
-    img = lienzo(12, 12)
-    rect(img, 2, 2, 10, 8, "k"); rect(img, 3, 3, 8, 3, "G")
-    rect(img, 3, 6, 8, 1, "m"); rect(img, 3, 7, 8, 1, "g"); rect(img, 3, 8, 8, 1, "m")
-    rect(img, 6, 2, 2, 8, "c"); rect(img, 7, 3, 1, 6, "s")
-    pon(img, 4, 4, "m"); pon(img, 9, 4, "m")
-    for y in (3, 6, 9):
-        rect(img, 0, y, 2 if y != 6 else 1, 1, "c")
-    return img
-
-
-def icono_resto():
-    """Todo al Resto: dos pilas de monedas, la de la derecha más alta."""
-    img = lienzo(12, 12)
-    for x, n in ((0, 3), (6, 5)):
-        for i in range(n):
-            y = 10 - i * 2
-            rect(img, x, y - 1, 6, 3, "k")
-            rect(img, x + 1, y, 4, 1, "o"); rect(img, x + 1, y - 1, 4, 1, "y")
-        pon(img, x + 2, 10 - (n - 1) * 2 - 1, "c")
-    return img
-
-
-ICONOS.update({
-    "mano": ["...R.R.R....", "..RoRoRoR...", "..kykykyk...", "..kckckck.k.", "..kckckckkck", "..kckckckcck",
-             ".kkcccccccck", "kcckccccccck", ".kcccccccck.", "..kccccccck.", "...kcccccck.", "....kkkkkk.."],
-    "racha": icono_racha(),
-    "resto": icono_resto(),
-    "billete": icono_fajo(),
-})
 
 CARTAS_VISUAL = {
     "bala": ("ataque", 0, "5"), "rayo": ("ataque", 0, "3"), "cuchilla": ("ataque", 1, "4"),
@@ -991,214 +791,6 @@ ESTILO_CARTA = {"ataque": ("R", "r"), "mod": ("B", "b"), "mult": ("y", "o")}
 
 # ---------------------------------------------------------------- cartas del arsenal de los años 20
 # Se dibujan sin borde y contorno() les pone el negro: así se leen sobre el fondo morado.
-def icono_recortada():
-    img = lienzo(12, 12)
-    rect(img, 4, 4, 6, 1, "c"); rect(img, 4, 5, 6, 1, "s")  # los dos cañones, serrados
-    rect(img, 3, 4, 1, 3, "s"); rect(img, 5, 6, 3, 1, "o")  # báscula y guardamanos
-    rect(img, 1, 4, 2, 2, "o"); rect(img, 1, 6, 2, 1, "r"); rect(img, 1, 7, 1, 2, "r")  # culata cortada en pistola
-    pon(img, 4, 7, "s")
-    img = contorno(img)
-    for x, y in ((11, 2), (11, 4), (11, 6), (11, 8)):
-        pon(img, x, y, "y")
-    return img
-
-
-def icono_tommy():
-    img = lienzo(12, 12)
-    rect(img, 1, 3, 2, 2, "o"); pon(img, 1, 5, "r")  # culata
-    rect(img, 3, 3, 5, 2, "s"); rect(img, 3, 3, 5, 1, "c")  # cajón
-    rect(img, 8, 3, 3, 1, "s"); pon(img, 8, 2, "s"); pon(img, 10, 2, "s")  # cañón con aletas
-    rect(img, 3, 5, 1, 3, "o")  # empuñadura
-    elipse(img, 6.0, 6.6, 1.7, 1.9, "s"); pon(img, 6, 6, "k"); pon(img, 5, 6, "c")  # el tambor
-    rect(img, 9, 4, 1, 3, "o")  # empuñadura delantera
-    img = contorno(img)
-    pon(img, 11, 2, "y"); pon(img, 11, 4, "y")
-    return img
-
-
-def icono_ruleta_rusa():
-    img = lienzo(12, 12)
-    for y in range(12):
-        for x in range(12):
-            r = math.hypot(x - 5.5, y - 5.5)
-            if r <= 5.8:
-                pon(img, x, y, "k" if r > 5.0 else "s")
-    for i in range(6):
-        a = -math.pi / 2 + math.tau * i / 6
-        cx, cy = round(5.5 + math.cos(a) * 3.0 - 0.5), round(5.5 + math.sin(a) * 3.0 - 0.5)
-        rect(img, cx, cy, 2, 2, "y" if i == 0 else "k")
-        if i == 0:
-            pon(img, cx, cy, "c"); pon(img, cx + 1, cy + 1, "o")
-    rect(img, 5, 5, 2, 2, "d")
-    pon(img, 3, 2, "c")
-    return img
-
-
-def icono_dinamita():
-    img = lienzo(12, 12)
-    rect(img, 3, 4, 4, 7, "R"); rect(img, 6, 4, 1, 7, "r"); rect(img, 3, 4, 1, 7, "o")
-    rect(img, 3, 7, 4, 1, "c")  # la faja de papel
-    pon(img, 5, 3, "c"); pon(img, 6, 2, "c"); pon(img, 7, 1, "c")  # mecha
-    img = contorno(img)
-    for x, y, c in ((8, 0, "y"), (9, 1, "o"), (8, 1, "c"), (10, 0, "y"), (9, 2, "y")):
-        pon(img, x, y, c)
-    return img
-
-
-def icono_laser():
-    img = lienzo(12, 12)
-    rect(img, 1, 7, 3, 3, "s"); pon(img, 1, 7, "c"); rect(img, 2, 10, 2, 1, "p")  # el emisor de la cámara acorazada
-    img = contorno(img)
-    pon(img, 3, 7, "R")
-    for i in range(7):
-        x, y = 4 + i, 6 - i
-        pon(img, x, y, "c")  # el rayo
-        pon(img, x, y + 1, "R")
-        pon(img, x - 1, y, "R")
-    for x, y, c in ((10, 0, "y"), (11, 1, "y"), (11, 0, "c"), (9, 0, "o"), (11, 2, "o")):
-        pon(img, x, y, c)
-    return img
-
-
-def icono_corcho():
-    img = lienzo(12, 12)
-    rect(img, 1, 6, 4, 5, "g"); rect(img, 2, 6, 1, 5, "G")  # la botella
-    rect(img, 2, 4, 2, 2, "y"); rect(img, 1, 6, 4, 1, "y")  # papel dorado
-    rect(img, 1, 8, 4, 2, "c")  # etiqueta
-    pon(img, 2, 8, "R"); pon(img, 3, 9, "R")
-    rect(img, 7, 1, 3, 2, "o"); pon(img, 7, 1, "y"); rect(img, 8, 3, 1, 1, "o")  # el corcho volando
-    img = contorno(img)
-    for x, y in ((3, 2), (4, 3), (5, 2), (4, 1), (6, 4)):
-        pon(img, x, y, "c")  # la espuma
-    return img
-
-
-def icono_mina():
-    img = lienzo(12, 12)
-    elipse(img, 5.5, 8.3, 5.2, 2.6, "r")  # el canto
-    for y in range(12):
-        for x in range(12):
-            dx, dy = (x - 5.5) / 5.2, (y - 7.0) / 2.6
-            if dx * dx + dy * dy <= 1.0:
-                a = math.atan2(dy, dx) % (math.pi / 3)
-                pon(img, x, y, ("c" if a < math.pi / 6 else "R") if dx * dx + dy * dy > 0.4 else "r")
-    rect(img, 4, 5, 4, 2, "k")  # el detonador
-    rect(img, 5, 3, 2, 2, "R"); pon(img, 5, 3, "c")  # y su luz
-    img = contorno(img)
-    for x, y in ((5, 0), (6, 0), (2, 2), (9, 2), (3, 1), (8, 1)):
-        pon(img, x, y, "y")
-    return img
-
-
-def icono_botella():
-    """Una botella rota cogida por el cuello: el cristal roto arriba y unas esquirlas."""
-    img = sprite([
-        "............",
-        "............",
-        "............",
-        "............",
-        "...GGGGGG...",
-        "...mGGGGG...",
-        "...mGGGGG...",
-        "....mGGG....",
-        ".....GG.....",
-        ".....GG.....",
-        ".....gg.....",
-        "............",
-    ], 12)
-    img = contorno(img)
-    for x, y0 in ((3, 0), (4, 2), (5, 1), (6, 3), (7, 2), (8, 1)):
-        for y in range(y0, 4):
-            pon(img, x, y, "B" if y > y0 else "c")
-    for x, y in ((10, 2), (11, 4), (10, 6)):
-        pon(img, x, y, "c")
-    return img
-
-
-def icono_trucada():
-    img = lienzo(12, 12)
-    for x, y in ((0, 10), (1, 9), (1, 8), (2, 7), (3, 6), (4, 6)):
-        pon(img, x, y, "B")  # la estela curva
-    rect(img, 5, 4, 3, 3, "y"); pon(img, 5, 4, "c"); rect(img, 8, 5, 1, 1, "o"); pon(img, 7, 6, "o")
-    img = contorno(img)
-    for x, y in ((10, 9), (11, 10), (9, 10), (10, 11), (10, 10)):
-        pon(img, x, y, "R")  # la diana
-    pon(img, 10, 10, "c")
-    return img
-
-
-def icono_empujon():
-    img = lienzo(12, 12)
-    elipse(img, 7.0, 6.0, 3.6, 3.4, "R")  # el guante de boxeo
-    rect(img, 5, 3, 3, 2, "R"); pon(img, 8, 4, "c"); pon(img, 9, 4, "c")
-    rect(img, 3, 7, 2, 2, "r")
-    rect(img, 2, 4, 2, 5, "c")  # el puño de la manga
-    img = contorno(img)
-    for y in (3, 6, 9):
-        rect(img, 0, y, 1 if y != 6 else 1, 1, "c")
-    return img
-
-
-def icono_metralla():
-    img = lienzo(12, 12)
-    elipse(img, 2.5, 5.5, 2.0, 2.4, "o"); rect(img, 2, 5, 1, 2, "y")  # el estallido
-    for pts in (((7, 1), (8, 1), (8, 2), (9, 2)), ((8, 5), (9, 5), (10, 5), (9, 6), (8, 6)), ((7, 10), (8, 10), (8, 9), (9, 9))):
-        for i, (x, y) in enumerate(pts):
-            pon(img, x, y, "c" if i == 0 else "s")  # las esquirlas
-    img = contorno(img)
-    for x, y in ((5, 3), (6, 2), (6, 5), (5, 8), (6, 9)):
-        pon(img, x, y, "y")
-    return img
-
-
-def icono_calibre():
-    img = sprite([
-        "............",
-        ".....o......",
-        "....coo.....",
-        "....cor.....",
-        "...cooor....",
-        "...rrrrr....",
-        "...cyyyo....",
-        "...cyyyo....",
-        "...cyyyo....",
-        "...cyyyo....",
-        "..ooooooo...",
-        "............",
-    ], 12)
-    return contorno(img)
-
-
-def icono_fiebre():
-    img = lienzo(12, 12)
-    rect(img, 4, 1, 3, 8, "c"); rect(img, 5, 3, 1, 6, "R")  # el termómetro
-    elipse(img, 5.0, 9.0, 2.0, 2.0, "R"); pon(img, 4, 8, "c")
-    for y in (2, 4, 6):
-        pon(img, 6, y, "s")
-    img = contorno(img)
-    for x, y, c in ((9, 4, "o"), (10, 3, "y"), (9, 6, "y"), (10, 7, "o"), (10, 5, "R"), (1, 3, "o"), (1, 5, "y")):
-        pon(img, x, y, c)  # está que arde
-    return img
-
-
-def icono_pelos():
-    img = sprite([
-        "............",
-        "............",
-        "...ss.ss....",
-        "..scssss....",
-        "..scssss....",
-        "..kkkkkk....",
-        "s.ssssss.s..",
-        "sscccccccs..",
-        ".ssssssss...",
-        "............",
-    ], 12)
-    img = contorno(img)
-    pon(img, 6, 3, "d"); pon(img, 6, 4, "k")  # el agujero de la bala
-    rect(img, 8, 3, 2, 1, "c")
-    rect(img, 10, 2, 2, 3, "y"); pon(img, 11, 3, "o")
-    return img
 
 
 def icono_ordago():
@@ -1224,13 +816,6 @@ def icono_ordago():
     return img
 
 
-ICONOS.update({
-    "recortada": icono_recortada(), "tommy": icono_tommy(), "ruleta_rusa": icono_ruleta_rusa(),
-    "dinamita": icono_dinamita(), "laser": icono_laser(), "corcho": icono_corcho(), "mina": icono_mina(),
-    "botella": icono_botella(), "trucada": icono_trucada(), "empujon": icono_empujon(),
-    "metralla": icono_metralla(), "calibre": icono_calibre(), "fiebre": icono_fiebre(),
-    "pelos": icono_pelos(), "ordago": icono_ordago(),
-})
 CARTAS_VISUAL.update({
     "recortada": ("ataque", 0, "2"), "tommy": ("ataque", 1, "1.5"), "ruleta_rusa": ("ataque", 1, "6"),
     "dinamita": ("ataque", 1, "14"), "laser": ("ataque", 2, "9"), "corcho": ("ataque", 0, "5"),
@@ -1241,37 +826,8 @@ CARTAS_VISUAL.update({
 
 
 # ---------------------------------------------------------------- las cartas que la Crupier roba a los jefes
-def icono_bola_bingo():
-    img = lienzo(12, 12)
-    elipse(img, 6, 6, 5, 5, "R"); elipse(img, 6, 6, 3, 3, "c")
-    texto(img, 5, 4, "9", "k")
-    return contorno(img)
 
 
-ICONOS.update({
-    "jefe_pez": ["............", "....kkkk....", "..kkRRRRkk.k", ".kRRRRRRRRkR", "kRcRRRoRRRRR", "kRkRRoRRoRRR",
-                 "kRRRRRoRRRRR", ".kRRRRRRRRkR", "..kkoooRkk.k", "....kkkk...."],
-    "jefe_tragaperras": ["........kkk.", ".......kRRRk", ".......kRcRk", ".......kRRRk", "........ksk.", "........ksk.",
-                         "........ksk.", ".kkkkkkkksk.", ".kyyyyyyksk.", ".kyooooykk..", ".kyyyyyyk...", ".kkkkkkkk..."],
-    "jefe_ruleta": icono_ficha("G", "R"),
-    "jefe_baccarat": ["............", "....kkkkk...", "..kkBBcBBk..", ".kBBcBBBBBk.", "kBBcBBkBBBk.", "kBcBBBBkBBk.",
-                      "kBBBkBBBBk..", ".kBBBkBBk...", "..kkBBkk....", "....kk......"],
-    "jefe_blackjack": varios_naipes(["A", "K"], ["k", "R"]),
-    "jefe_dados": icono_dado(6, "R", "c"),
-    "jefe_revolver": [".....kk.....", "....kook....", "...kooook...", "...kooook...", "...kooook...", "...kyyyyk...",
-                      "...kycyyk...", "...kycyyk...", "...kycyyk...", "...kyyyyk...", "..koooooook.", "..kkkkkkkk.."],
-    "jefe_bingo": icono_bola_bingo(),
-    "jefe_trilero": ["............", "...kkkkkk...", "...koyyok...", "..kRRRRRRk..", "..kRcRRRRk..", "..kRcRRRRk..",
-                     ".kRRcRRRRRk.", ".kRRRRRRRRk.", ".kRRRRRRRRk.", "kyyyyyyyyyyk", "kkkkkkkkkkkk"],
-    "jefe_cajero": ["............", "kkkkkkkkkkkk", "kssssssssssk", "kskkkkkkkksk", "kskyykyyyksk", "kskoyykoyksk",
-                    "kskkkkkkkksk", "kssssyyssssk", "ksssskkssssk", "kkkkkkkkkkkk"],
-    "jefe_coctelero": [".........kk.", "kkkkkkkkkRk.", "kccccccckRRk", ".kBBBBBBkkk.", "..kBRBBk....", "...kBBk.....",
-                       "....kk......", "....kc......", "....kc......", "..kkkkkk....", "..kcccck....", "..kkkkkk...."],
-    "jefe_poker": ["..kkkkkkkk..", ".kcccccccck.", ".kckkcckkck.", ".kcccccccck.", ".kccccccsck.", ".kcccccccck.",
-                   ".kckkkkkkck.", ".kcccccccck.", ".kcccccccck.", "..kkkkkkkk.."],
-    "jefe_dueno": ["............", ".kkkkkkkkkk.", ".kcccccccck.", ".kccccycyck.", ".kcccycyyck.", ".kcyycyccck.",
-                   ".kyccycycck.", ".kcycycyyck.", ".kcccccccck.", ".kcoooooock.", ".kkkkkkkkkk."],
-})
 CARTAS_VISUAL.update({
     "jefe_pez": ("ataque", 2, "7"), "jefe_tragaperras": ("mult", 2, "X2.5"), "jefe_ruleta": ("ataque", 2, "6"),
     "jefe_baccarat": ("mod", 2, "+2"), "jefe_blackjack": ("mult", 2, "X5"), "jefe_dados": ("ataque", 2, "8"),
@@ -1282,31 +838,7 @@ CARTAS_VISUAL.update({
 
 
 def cartas():
-    for id_carta, (tipo, rareza, etiqueta) in CARTAS_VISUAL.items():
-        claro, oscuro = ESTILO_CARTA[tipo]
-        img = lienzo(32, 44)
-        rect(img, 1, 0, 30, 44, "k"); rect(img, 0, 1, 32, 42, "k")
-        rect(img, 1, 1, 30, 42, claro)
-        rect(img, 2, 2, 28, 40, oscuro)
-        rect(img, 3, 3, 26, 26, "k")
-        rect(img, 4, 4, 24, 24, "d")
-        icono = ICONOS[id_carta] if isinstance(ICONOS[id_carta], Image.Image) else sprite(ICONOS[id_carta], 12)
-        grande = icono.resize((24, icono.height * 2), Image.NEAREST)
-        y_icono = 4 + (24 - grande.height) // 2
-        img.alpha_composite(grande, (4, y_icono))
-        # Las pepitas de rareza, encima del icono: si el icono llega hasta ellas, con un marco negro.
-        for r in range(rareza + 1):
-            x = 5 + r * 4
-            tapa = any(grande.getpixel((i - 4, j - y_icono))[3] for i in (x, x + 1) for j in (5, 6)
-                       if 0 <= j - y_icono < grande.height)
-            if tapa:
-                rect(img, x - 1, 4, 4, 4, "k")
-            rect(img, x, 5, 2, 2, "y" if rareza else "s")
-        if etiqueta:
-            texto(img, 16 - ancho_texto(etiqueta) // 2, 33, etiqueta, "c")
-        else:
-            rect(img, 13, 35, 6, 2, claro)
-        guardar(img, f"cartas/{id_carta}.png")
+    """Las ranuras vacías. Las cartas de verdad las dibuja generar_cartas.py."""
     hueco = lienzo(32, 44)
     rect(hueco, 1, 0, 30, 44, "d"); rect(hueco, 0, 1, 32, 42, "d"); rect(hueco, 2, 2, 28, 40, "k")
     guardar(hueco, "cartas/_hueco.png")

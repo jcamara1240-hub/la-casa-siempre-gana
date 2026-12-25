@@ -208,7 +208,7 @@ pruebas pueden crear cualquier pantalla con `.new()`.
 
 ### Gráficos y sonido generados
 
-Los sprites salen de `tools/generar_sprites.py` (y los personajes, de `tools/generar_personajes.py`, `generar_enemigos.py`, `generar_encuentros.py`, `generar_pantallas.py` y `generar_retratos.py`; dibujos en texto y reglas de color sobre una
+Los sprites salen de `tools/generar_sprites.py` (y los personajes, de `tools/generar_personajes.py`, `generar_enemigos.py`, `generar_encuentros.py`, `generar_pantallas.py` y `generar_retratos.py`; las cartas, de `generar_cartas.py`; dibujos en texto y reglas de color sobre una
 paleta) y los sonidos y la música de `tools/generar_sonidos.py` (síntesis, sin muestras).
 
 **Por qué.** Coherencia (una paleta, un estilo), licencias limpias (nada de terceros) y

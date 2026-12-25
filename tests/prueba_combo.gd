@@ -22,9 +22,12 @@ func _igual(obtenido, esperado, que: String) -> void:
 
 func _cartas_validas() -> void:
 	for id in CartasDB.CARTAS:
-		if CartasDB.textura(id) == null:
+		var chica := CartasDB.textura(id)
+		var grande := CartasDB.textura_grande(id)
+		if (chica == null or grande == null or chica.get_size() != Vector2(32, 44)
+				or grande.get_size() != Vector2(64, 88)):
 			_fallos += 1
-			print("MAL  falta el dibujo de ", id)
+			print("MAL  falta el dibujo (pequeño o grande) de ", id)
 	for id in ObjetosDB.OBJETOS:
 		if ObjetosDB.textura(id) == null:
 			_fallos += 1

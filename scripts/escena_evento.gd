@@ -104,6 +104,10 @@ func _process(delta: float) -> void:
 		return
 	if _tipo != p._tipo:
 		_empezar()
+	for id in p._cartas:  # en el invitado online llegan ya puestas
+		CartasDB.textura_grande(String(id))
+	if p._premio.get("clase", "") == "carta":
+		CartasDB.textura_grande(String(p._premio.id))
 	queue_redraw()
 	_t += delta
 	_entrada = minf(_entrada + delta / 0.35, 1.0)
@@ -398,8 +402,8 @@ func _cifra(c: Vector2, texto: String, color: Color) -> void:
 
 
 func _carta(id: String, c: Vector2, escala: float, tinte := Color.WHITE) -> void:
-	var tex := CartasDB.textura(id)
-	var lado := tex.get_size() * escala
+	var tex := CartasDB.textura_grande(id)
+	var lado := tex.get_size() * escala * 0.5  # la escala se da sobre la carta pequeña
 	draw_rect(Rect2(c - lado * 0.5 + Vector2(3, 4), lado), Color(0, 0, 0, 0.45))
 	draw_texture_rect(tex, Rect2(c - lado * 0.5, lado), false, tinte)
 

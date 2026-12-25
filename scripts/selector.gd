@@ -34,7 +34,7 @@ func abrir(ids: Array, titulo: String) -> void:
 	_ids = ids
 	_titulo = titulo
 	# Se cargan aquí y no al pintar: una textura cargada durante _draw sale en blanco.
-	_texturas = ids.map(func(id): return CartasDB.textura(id))
+	_texturas = ids.map(func(id): return CartasDB.textura_grande(id))
 	_completan = ids.map(func(id): return ManosDB.completa(id, Juego.cartas_de()))
 	_sobre = 0 if Mando.activo else -2
 	_seguro = SEGURO_MANDO

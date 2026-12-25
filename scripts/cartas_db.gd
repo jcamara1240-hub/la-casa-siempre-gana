@@ -221,6 +221,8 @@ const CARTAS := {
 		"desc": "x4 a todo lo que tiene a la izquierda."},
 }
 
+static var _grandes := {}
+
 
 ## Las que se roban a los jefes: fuera de la baraja normal.
 static func es_de_jefe(id: String) -> bool:
@@ -247,3 +249,11 @@ static func descripcion(id: String) -> String:
 
 static func textura(id: String) -> Texture2D:
 	return load("res://assets/cartas/%s.png" % id)
+
+
+## La misma carta al doble (64x88), con el dibujo en detalle: para cuando se elige. Se guarda, y hay que
+## pedirla antes de pintar: una textura cargada durante _draw sale en blanco.
+static func textura_grande(id: String) -> Texture2D:
+	if not _grandes.has(id):
+		_grandes[id] = load("res://assets/cartas/grandes/%s.png" % id)
+	return _grandes[id]
