@@ -112,31 +112,57 @@ func danar(e: Enemigo, dano: float, retroceso: Vector2, color := Color8(247, 236
 		e.muerto = true
 
 
+## Que no se amontonen ni se metan en columnas, mesas o paredes. Es lo que más cuesta con la sala
+## llena, así que va sobre listas planas y mira cada pareja una sola vez, moviendo a los dos.
 func _separar_y_contener() -> void:
-	for e in enemigos:
-		if e is Jefe:
-			continue
-		var c := _celda(e.position)
-		for y in range(c.y - 1, c.y + 2):
-			for x in range(c.x - 1, c.x + 2):
-				var lista = _rejilla.get(Vector2i(x, y))
-				if lista == null:
+	var n := enemigos.size()
+	var pos := PackedVector2Array()
+	var radios := PackedFloat32Array()
+	var quietos := PackedByteArray()  # el jefe empuja a los demás, pero a él no lo mueve nadie
+	pos.resize(n)
+	radios.resize(n)
+	quietos.resize(n)
+	var celdas := {}
+	for i in n:
+		var e: Enemigo = enemigos[i]
+		pos[i] = e.position
+		radios[i] = e.radio
+		quietos[i] = 1 if e is Jefe else 0
+		var cx := floori(e.position.x / CELDA)
+		var cy := floori(e.position.y / CELDA)
+		for y in range(cy - 1, cy + 2):
+			for x in range(cx - 1, cx + 2):
+				var vecinos = celdas.get(x * 1000 + y)
+				if vecinos == null:
 					continue
-				for otro in lista:
-					if otro == e:
+				for j: int in vecinos:
+					var d := pos[i] - pos[j]
+					var minimo := radios[i] + radios[j]
+					var l2 := d.length_squared()
+					if l2 >= minimo * minimo or l2 < 0.000001:
 						continue
-					var d: Vector2 = e.position - otro.position
-					var minimo: float = e.radio + otro.radio
-					var l := d.length()
-					if l < minimo and l > 0.001:
-						e.position += d / l * (minimo - l) * 0.5
-		for caja in sala.solidos:
-			e.position = Sala.sacar_de_caja(e.position, e.radio, caja)
-		# Las mesas, de pie o volcadas, se rodean igual que las columnas.
-		for caja in sala.cajas_mesas:
-			e.position = Sala.sacar_de_caja(e.position, e.radio, caja)
-		var zona := Sala.INTERIOR.grow(-e.radio)
-		e.position = e.position.clamp(zona.position, zona.end)
+					var l := sqrt(l2)
+					var empuja := d * ((minimo - l) * 0.5 / l)
+					if quietos[i] == 0:
+						pos[i] += empuja
+					if quietos[j] == 0:
+						pos[j] -= empuja
+		var clave := cx * 1000 + cy
+		if celdas.has(clave):
+			celdas[clave].append(i)
+		else:
+			celdas[clave] = [i]
+	var cajas: Array = sala.solidos + sala.cajas_mesas
+	for i in n:
+		if quietos[i] == 1:
+			continue
+		var p := pos[i]
+		var r := radios[i]
+		for caja: Rect2 in cajas:
+			if caja.grow(r).has_point(p):
+				p = Sala.sacar_de_caja(p, r, caja)
+		var zona := Sala.INTERIOR.grow(-r)
+		enemigos[i].position = p.clamp(zona.position, zona.end)
 
 
 ## El órdago: todos salen despedidos desde el centro y se quedan un momento aturdidos.

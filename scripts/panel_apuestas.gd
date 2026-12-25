@@ -65,6 +65,7 @@ var _ultima_casilla := -1
 var _ultimo_tic := 0
 
 var _tex_simbolos: Texture2D = load("res://assets/objetos/simbolos_tragaperras.png")
+var _tex_grandes: Texture2D = load("res://assets/objetos/simbolos_grandes.png")  # a 32: los rodillos
 var _tex_fondo: Texture2D = load("res://assets/pantallas/apuestas.png")
 var _tex_mueble: Texture2D = load("res://assets/pantallas/tragaperras.png")
 var _tex_aro: Texture2D = load("res://assets/pantallas/ruleta_aro.png")
@@ -550,8 +551,8 @@ func _simbolo_recortado(indice: int, y: float, ventana: Rect2) -> void:
 	var visible_r := destino.intersection(ventana)
 	if visible_r.size.y <= 0.0:
 		return
-	var origen := Rect2(indice * 16, (visible_r.position.y - destino.position.y) * 0.5, 16, visible_r.size.y * 0.5)
-	draw_texture_rect_region(_tex_simbolos, visible_r, origen)
+	var origen := Rect2(indice * 32, visible_r.position.y - destino.position.y, 32, visible_r.size.y)
+	draw_texture_rect_region(_tex_grandes, visible_r, origen)
 
 
 func _dibujar_tragaperras() -> void:

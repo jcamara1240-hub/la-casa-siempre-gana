@@ -2,6 +2,10 @@ class_name Hud
 extends Control
 ## Vidas, oro, mapa y barra del jefe, pintados sobre el muro de arriba.
 
+## La pieza que representa a cada transformación en su distintivo.
+const EMBLEMAS := {"mafioso": "puro", "suertudo": "trebol", "magnate": "saco", "fullero": "baraja_doble",
+	"bribon": "antifaz", "gran_jefe": "anillo_sello", "noctambulo": "gafas", "pistolero": "gatillo",
+	"cazador": "trofeo_caza", "farolero": "petaca"}
 const COLOR_ORO_BOTE := Color8(247, 198, 74)
 
 const Ambiente := preload("res://scripts/ambiente.gd")
@@ -40,6 +44,7 @@ var barra_de: Callable
 var jefe_espejo: Array = []
 
 var _texturas_objetos := {}
+var _emblemas := {}  # las texturas de EMBLEMAS
 var _cola_logros: Array = []
 var _logro_t := 0.0
 
@@ -68,6 +73,8 @@ var _jefe_golpe_t := 0.0
 
 
 func _ready() -> void:
+	for id in ObjetosDB.TRANSFORMACIONES:
+		_emblemas[id] = ObjetosDB.textura(EMBLEMAS[id])
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = Vector2(640, 304)
 	Juego.estado_cambiado.connect(queue_redraw)
@@ -113,15 +120,16 @@ func _process(delta: float) -> void:
 	_mirar_bote(delta)
 	_mirar_jefe(delta)
 	_mover_chispas(delta)
-	if not _cola_logros.is_empty():
+	if not _cola_logros.is_empty() and not Juego.en_combate:
 		_logro_t -= delta
 		if _logro_t <= 0.0:
 			_cola_logros.pop_front()
 			_logro_t = 2.6
 
 
+## Los avisos esperan a que acabe la pelea: encima del suelo tapaban enemigos y balas.
 func _dibujar_logro() -> void:
-	if _cola_logros.is_empty():
+	if _cola_logros.is_empty() or Juego.en_combate:
 		return
 	var caja := Rect2(404, 36, 232, 22)
 	draw_rect(caja, Color8(20, 16, 30))
@@ -130,7 +138,7 @@ func _dibujar_logro() -> void:
 		var datos: Dictionary = ObjetosDB.TRANSFORMACIONES[actual.trim_prefix("paso:")]
 		var color := Color.html(datos.color)
 		_marco(caja, color)
-		draw_rect(Rect2(caja.position + Vector2(6, 6), Vector2(10, 10)), color)
+		_emblema(String(actual.trim_prefix("paso:")), Rect2(caja.position + Vector2(4, 4), Vector2(14, 14)))
 		draw_string(Juego.fuente, caja.position + Vector2(22, 9), Idioma.t("A UN PASO DE:"), HORIZONTAL_ALIGNMENT_LEFT,
 				-1, 8, Color8(168, 154, 142))
 		draw_string(Juego.fuente, caja.position + Vector2(22, 18), Idioma.t(datos.nombre).to_upper(),
@@ -546,10 +554,19 @@ func _dibujar_transformaciones() -> void:
 	for j in Juego.jugadores_n():
 		var trans := Juego.transformaciones_de(j)
 		for i in trans.size():
-			var datos: Dictionary = ObjetosDB.TRANSFORMACIONES[trans[i]]
-			var caja := _caja_transformacion(i, j)
-			draw_rect(caja, Color8(20, 16, 30))
-			draw_rect(caja.grow(-1.0), Color.html(datos.color))
+			_emblema(trans[i], _caja_transformacion(i, j).grow(0.5))
+
+
+## El distintivo de una transformación: la pieza de EMBLEMAS sobre su color.
+func _emblema(id: String, caja: Rect2) -> void:
+	var datos: Dictionary = ObjetosDB.TRANSFORMACIONES[id]
+	var color := Color.html(datos.color)
+	draw_rect(caja, Color8(20, 16, 30))
+	draw_rect(caja, color, false, 1.0)
+	draw_rect(caja.grow(-1.0), color.darkened(0.55))
+	if _emblemas.has(id):
+		var tex: Texture2D = _emblemas[id]
+		draw_texture(tex, (caja.get_center() - tex.get_size() * 0.5).round())
 
 
 func _dibujar_mapa() -> void:

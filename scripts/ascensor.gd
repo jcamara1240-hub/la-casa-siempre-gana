@@ -13,6 +13,7 @@ const COLOR_CREMA := Color8(247, 236, 210)
 const LUCES := [Color8(240, 129, 60), Color8(111, 195, 232), Color8(108, 207, 148), Color8(247, 198, 74),
 	Color8(214, 61, 79)]
 
+var _hoja: Texture2D = load("res://assets/pantallas/ascensor.png")
 var _t := 99.0
 var _de := 1
 var _a := 1
@@ -92,29 +93,20 @@ func _draw() -> void:
 	_indicador(temblor, viaje)
 
 
-## Una hoja de latón con dibujo art déco: rayos que salen de la rendija y remaches.
+## Una hoja de nogal y latón, con medio sol art déco (tools/generar_objetos.py). La derecha, del revés.
 func _puerta(caja: Rect2, lado: int, viaje: float) -> void:
 	if caja.size.x < 1.0:
 		return
-	draw_rect(caja, Color8(74, 44, 30))
-	var borde := caja.end.x if lado == 0 else caja.position.x
-	var hacia := -1.0 if lado == 0 else 1.0
-	for i in 9:
-		var y := i * 45.0
-		draw_rect(Rect2(caja.position.x, y, caja.size.x, 1), Color8(122, 78, 42))
-	for i in 7:
-		var x := borde + hacia * (18.0 + i * 46.0)
-		if x > caja.position.x + 2.0 and x < caja.end.x - 2.0:
-			draw_rect(Rect2(x - 3, 0, 6, 360), Color8(104, 64, 36))
-			draw_rect(Rect2(x - 3, 0, 1, 360), Color8(168, 112, 56))
-	for r in [40.0, 70.0, 104.0, 142.0]:
-		draw_arc(Vector2(borde, 190), minf(r, caja.size.x - 2.0) if caja.size.x > r else 0.0,
-				PI * 0.5 * (1 if lado == 0 else -1),
-				PI * 0.5 * (3 if lado == 0 else 1), 24, Color8(200, 144, 64), 2.0)
+	# Cada hoja se mete en su lado: se ve el trozo que aún asoma.
+	if lado == 0:
+		draw_texture_rect_region(_hoja, caja, Rect2(320.0 - caja.size.x, 0, caja.size.x, 360))
+	else:
+		draw_set_transform(Vector2(640, 0), 0.0, Vector2(-1, 1))
+		draw_texture_rect_region(_hoja, Rect2(0, 0, caja.size.x, 360), Rect2(320.0 - caja.size.x, 0, caja.size.x, 360))
+		draw_set_transform(Vector2.ZERO)
 	# El brillo que sube por el metal mientras baja.
 	var y_luz := 360.0 - fmod(viaje * 3.0, 1.0) * 520.0
 	draw_rect(Rect2(caja.position.x, y_luz, caja.size.x, 60).intersection(caja), Color(1.0, 0.85, 0.5, 0.07))
-	draw_rect(Rect2(borde - (4.0 if lado == 0 else 0.0), 0, 4, 360), Color8(247, 198, 74))
 
 
 ## El arco de los números, con la aguja, y el nombre de la planta al llegar.

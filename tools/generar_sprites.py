@@ -919,6 +919,7 @@ PASIVOS_HARDCORE = {
 
 
 def pasivos():
+    from generar_objetos import FINOS, SUAVES  # aquí y no arriba: ese usa este módulo
     dibujos = {
         "trebol": ["...GG..GG...", "..GmGGGGmG..", "..GGGGGGGG..", "...GGGGGG...", "..GGGGGGGG..", "..GmGGGGmG..",
                    "...GG.gGG...", ".....gg.....", "......gg....", ".......g...."],
@@ -966,7 +967,8 @@ def pasivos():
     dibujos.update({nombre: contorno(sprite(filas, 12)) for nombre, filas in PASIVOS_HARDCORE.items()})
     for nombre, dibujo in dibujos.items():
         icono = dibujo if isinstance(dibujo, Image.Image) else sprite(dibujo, 12)
-        guardar(icono, f"pasivos/{nombre}.png")
+        if nombre not in FINOS + SUAVES:
+            guardar(icono, f"pasivos/{nombre}.png")
 
     reparto = lienzo(16, 16)
     rect(reparto, 3, 2, 10, 13, "k"); rect(reparto, 4, 3, 8, 11, "b")

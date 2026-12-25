@@ -106,7 +106,7 @@ class Retrato:
             x, y, an, al, r = x * k, y * k, max(an * k, 1), max(al * k, 1), r * k
         if r:
             return self.forma(lambda d: d.rounded_rectangle([x, y, x + an - 1, y + al - 1], r, fill=1))
-        return self.forma(lambda d: d.rectangle([x, y, x + an - 1, y + al - 1], fill=1))
+        return self.forma(lambda d: d.rectangle([x, y, x + max(an - 1, 0), y + max(al - 1, 0)], fill=1))
 
     def capsula(self, p, q, r, r2=None):
         r2 = r if r2 is None else r2

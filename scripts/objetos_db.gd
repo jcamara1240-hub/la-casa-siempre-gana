@@ -121,6 +121,8 @@ const TRANSFORMACIONES := {
 		"efecto": {"ordago_extra": 1.0, "fiebre_dura": 1.0}},
 }
 
+static var _ilustraciones := {}
+
 
 ## La descripción con sus piezas, para que el jugador sepa qué buscar.
 static func descripcion_transformacion(id: String) -> String:
@@ -169,5 +171,15 @@ static func descripcion(id: String) -> String:
 	return Idioma.t(OBJETOS[id].desc)
 
 
+## A 12 píxeles: la fila de arriba.
 static func textura(id: String) -> Texture2D:
 	return load("res://assets/pasivos/%s.png" % id)
+
+
+## A 24: en el pedestal, la tienda y la colección. "tamano" "grandes": a 48, cuando te lo dan. Se
+## guardan, y hay que pedirlas antes de pintar: una textura cargada durante _draw sale en blanco.
+static func ilustracion(id: String, tamano := "medianos") -> Texture2D:
+	var ruta := "res://assets/pasivos/%s/%s.png" % [tamano, id]
+	if not _ilustraciones.has(ruta):
+		_ilustraciones[ruta] = load(ruta)
+	return _ilustraciones[ruta]

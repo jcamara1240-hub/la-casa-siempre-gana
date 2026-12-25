@@ -19,6 +19,7 @@ var _pagina := 0  # 0: cartas, 1: objetos y transformaciones, 2: manos secretas
 var _cartas: Array = []
 var _objetos: Array = []
 var _tex_cartas := {}
+var _tex_medianos := {}
 var _tex_objetos := {}
 var _cerrada: Texture2D
 var _titulo_info := ""
@@ -40,6 +41,7 @@ func _ready() -> void:
 		_tex_cartas[id] = CartasDB.textura(id)
 	for id in _objetos:
 		_tex_objetos[id] = ObjetosDB.textura(id)
+		_tex_medianos[id] = ObjetosDB.ilustracion(id)
 	# Si hay más naipes de los que caben en cinco filas de 15, se ensanchan las filas y se juntan.
 	_cartas_por_fila = maxi(POR_FILA, ceili(_cartas.size() / float(FILAS_CARTAS)))
 	_paso_cartas = minf(37.0, 524.0 / (_cartas_por_fila - 1))
@@ -256,7 +258,7 @@ func _draw() -> void:
 		var caja := _caja_objeto(i)
 		draw_rect(caja, Color8(42, 31, 61))
 		var tinte := Color.WHITE if Progreso.objeto_libre(_objetos[i]) else Color(0.08, 0.06, 0.12)
-		draw_texture(_tex_objetos[_objetos[i]], caja.position + Vector2(6, 6), tinte)
+		draw_texture(_tex_medianos[_objetos[i]], caja.position, tinte)
 	if _pagina == 2:
 		_dibujar_manos()
 	var ids: Array = ObjetosDB.TRANSFORMACIONES.keys() if _pagina == 1 else []

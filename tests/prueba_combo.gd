@@ -28,8 +28,13 @@ func _cartas_validas() -> void:
 				or grande.get_size() != Vector2(64, 88)):
 			_fallos += 1
 			print("MAL  falta el dibujo (pequeño o grande) de ", id)
+	for id in ObjetosDB.TRANSFORMACIONES:
+		if not ObjetosDB.OBJETOS.has(load("res://scripts/hud.gd").EMBLEMAS.get(id, "")):
+			_fallos += 1
+			print("MAL  falta el emblema de ", id)
 	for id in ObjetosDB.OBJETOS:
-		if ObjetosDB.textura(id) == null:
+		if (ObjetosDB.textura(id) == null or ObjetosDB.ilustracion(id) == null
+				or ObjetosDB.ilustracion(id, "grandes") == null):
 			_fallos += 1
 			print("MAL  falta el dibujo del objeto ", id)
 	print("cartas: ", CartasDB.CARTAS.size(), "  objetos: ", ObjetosDB.OBJETOS.size())

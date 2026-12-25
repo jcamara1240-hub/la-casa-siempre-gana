@@ -252,7 +252,7 @@ func _preparar_novedades() -> void:
 				entrada["tex"] = CartasDB.textura(n.id)
 				entrada["nombre"] = CartasDB.nombre(n.id)
 			"objeto":
-				entrada["tex"] = ObjetosDB.textura(n.id)
+				entrada["tex"] = ObjetosDB.ilustracion(n.id)
 				entrada["nombre"] = ObjetosDB.nombre(n.id)
 			"personaje":
 				entrada["tex"] = PersonajesDB.textura(n.id)
@@ -688,7 +688,10 @@ func _dibujar_novedad(n: Dictionary, p: Vector2) -> void:
 	match String(n.tipo):
 		"carta":
 			draw_texture(n.tex, p)
-		"objeto", "logro":
+		"objeto":
+			draw_texture(_tex_cerrada, p)
+			draw_texture(n.tex, p + Vector2(4, 10))
+		"logro":
 			draw_texture(_tex_cerrada, p)
 			draw_texture(n.tex, p + Vector2(10, 16))
 		"personaje", "traje":

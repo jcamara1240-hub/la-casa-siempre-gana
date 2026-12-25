@@ -2051,8 +2051,7 @@ func _crear_objeto_suelo(id: String, posicion: Vector2, dueno := -1, del_bote :=
 	if objeto_completa(id, dueno) != "":
 		r.add_child(Brillo.new(Vector2(0, -12), 12.0))
 	var icono := Sprite2D.new()
-	icono.texture = ObjetosDB.textura(id)
-	icono.scale = Vector2(2, 2)
+	icono.texture = ObjetosDB.ilustracion(id)
 	icono.position = Vector2(0, -12)
 	r.add_child(icono)
 	return r
@@ -2131,30 +2130,17 @@ func _icono_articulo(id: String, dueno := -1) -> Sprite2D:
 	var icono := Sprite2D.new()
 	icono.position = Vector2(0, -22)
 	if id.begins_with(PREFIJO_OBJETO):
-		icono.texture = ObjetosDB.textura(id.trim_prefix(PREFIJO_OBJETO))
-		icono.scale = Vector2(2, 2)
+		icono.texture = ObjetosDB.ilustracion(id.trim_prefix(PREFIJO_OBJETO))
 		icono.position = Vector2(0, -12)
 		_ver_objeto(id.trim_prefix(PREFIJO_OBJETO))
 		if objeto_completa(id.trim_prefix(PREFIJO_OBJETO), dueno) != "":
-			icono.add_child(Brillo.new(Vector2.ZERO, 6.0))
+			icono.add_child(Brillo.new(Vector2.ZERO, 12.0))
 		return icono
-	match id:
-		ARTICULO_CORAZON:
-			icono.texture = load("res://assets/objetos/corazon.png")
-			icono.hframes = 3
-			icono.scale = Vector2(2, 2)
-			icono.position = Vector2(0, -12)
-		ARTICULO_RANURA:
-			icono.texture = load("res://assets/cartas/_cerrada.png")
-		ARTICULO_REBARAJAR:
-			icono.texture = load("res://assets/objetos/rebarajar.png")
-			icono.position = Vector2(0, -12)
-		ARTICULO_ORDAGO:
-			icono.texture = Jugo.textura("res://assets/objetos/ordago.png")
-			icono.scale = Vector2(2, 2)
-			icono.position = Vector2(0, -12)
-		_:
-			icono.texture = CartasDB.textura(id)
+	if CartasDB.CARTAS.has(id):
+		icono.texture = CartasDB.textura(id)
+		return icono
+	icono.texture = load("res://assets/objetos/tienda%s.png" % id)  # _corazon, _ranura, _ordago, _rebarajar
+	icono.position = Vector2(0, -12)
 	return icono
 
 

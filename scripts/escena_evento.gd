@@ -50,8 +50,8 @@ var _trozos: Array = []  # confeti y humo
 var _moneda: Texture2D = load("res://assets/objetos/moneda.png")
 var _corazon: Texture2D = load("res://assets/objetos/corazon.png")
 var _dorso: Texture2D = load("res://assets/objetos/carta_suelo.png")
-var _simbolos: Texture2D = load("res://assets/objetos/simbolos_tragaperras.png")
-var _ordago: Texture2D = load("res://assets/objetos/ordago.png")
+var _simbolos: Texture2D = load("res://assets/objetos/simbolos_grandes.png")
+var _ordago: Texture2D = load("res://assets/objetos/tienda_ordago.png")
 var _grande: Texture2D = load(CARPETA + "moneda_grande.png")
 var _tumbada: Texture2D = load(CARPETA + "moneda_mesa.png")
 var _cubilete: Texture2D = load(CARPETA + "cubilete.png")
@@ -108,6 +108,8 @@ func _process(delta: float) -> void:
 		CartasDB.textura_grande(String(id))
 	if p._premio.get("clase", "") == "carta":
 		CartasDB.textura_grande(String(p._premio.id))
+	elif p._premio.get("clase", "") == "objeto":
+		ObjetosDB.ilustracion(String(p._premio.id), "grandes")
 	queue_redraw()
 	_t += delta
 	_entrada = minf(_entrada + delta / 0.35, 1.0)
@@ -381,14 +383,15 @@ func _dibujar_premio() -> void:
 		"carta":
 			_carta(String(p._premio.id), c, 2.0 * k)
 		"objeto":
-			var tex := ObjetosDB.textura(String(p._premio.id))
-			var lado := tex.get_size() * 3.0 * k
+			var tex := ObjetosDB.ilustracion(String(p._premio.id), "grandes")
+			var lado := tex.get_size() * k
 			draw_texture_rect(tex, Rect2(c - lado * 0.5, lado), false)
 		"corazon":
-			draw_texture_rect_region(_corazon, Rect2(c - Vector2(27, 21) * k, Vector2(54, 42) * k), Rect2(0, 0, 9, 7))
+			draw_texture_rect_region(_simbolos, Rect2(c - Vector2(24, 24) * k, Vector2(48, 48) * k),
+					Rect2(64, 0, 32, 32))
 		"trampa":
 			draw_texture_rect_region(_simbolos, Rect2(c - Vector2(24, 24) * k, Vector2(48, 48) * k),
-					Rect2(96, 0, 16, 16))
+					Rect2(192, 0, 32, 32))
 		"oro":
 			_moneda_grande(c, int(_t * 7.0) % 8, k)
 	if p._premio.has("n"):
@@ -536,7 +539,7 @@ func _dibujar_tablon() -> void:
 		var tinta: Color = Color8(31, 92, 80) if nota.objetivo else Color8(143, 35, 64)
 		draw_rect(Rect2(caja.position, Vector2(caja.size.x, 32)), tinta)
 		draw_texture_rect_region(_simbolos, Rect2(caja.position + Vector2(47, 0), Vector2(32, 32)),
-				Rect2(64 if nota.objetivo else 96, 0, 16, 16))
+				Rect2(128 if nota.objetivo else 192, 0, 32, 32))
 		draw_circle(caja.position + Vector2(63, -1), 4.0, NEGRO)  # la chincheta
 		draw_circle(caja.position + Vector2(63, -1), 3.0, ROJO)
 		var y := caja.position.y + 46.0
@@ -563,7 +566,7 @@ func _dibujar_pago(nota: Dictionary, caja: Rect2, encima: bool) -> void:
 		"monedas": draw_texture(_tumbada, c - Vector2(16, 9))
 		"carta": draw_texture(_dorso, c - Vector2(8, 11))
 		"ordagos": draw_texture_rect(_ordago, Rect2(c - Vector2(12, 12), Vector2(24, 24)), false)
-		_: draw_texture_rect_region(_simbolos, Rect2(c - Vector2(16, 16), Vector2(32, 32)), Rect2(144, 0, 16, 16))
+		_: draw_texture_rect_region(_simbolos, Rect2(c - Vector2(16, 16), Vector2(32, 32)), Rect2(288, 0, 32, 32))
 	_parrafo(nota.pago, caja, caja.end.y - 14.0, Color8(168, 100, 44) if encima else NEGRO)
 
 

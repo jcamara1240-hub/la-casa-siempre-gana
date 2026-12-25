@@ -44,7 +44,7 @@ func _correr() -> void:
 	el_s.hacer_elite()
 	_ok(el_s.dano_golpe() == 1, "en solitario el élite pega 1")
 	_ok(not el_s.etiqueta().begins_with("x2 "), "en solitario sin x2 en la etiqueta")
-	_ok(el_s.self_modulate == Color(1.0, 0.82, 0.4), "en solitario el élite sigue dorado")
+	_ok(el_s.self_modulate == Color(1.0, 0.94, 0.72), "en solitario el élite sigue dorado")
 	J.coop = true
 	# Objetivos: cámara al lejano, dado al cercano.
 	var j1 = m.jugador

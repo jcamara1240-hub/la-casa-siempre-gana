@@ -40,7 +40,7 @@ const PAREJA_BALAS := 1.1
 const PAREJA_ANIMO_RADIO := 120.0
 const PAREJA_VENGANZA_ELITE := 14
 const DANO_ELITE_PAREJA := 2
-const COLOR_ELITE_PAREJA := Color(1.0, 0.55, 0.4)
+const COLOR_ELITE_PAREJA := Color(1.0, 0.76, 0.66)
 const TIRADORES := ["camara", "crupier", "botones", "sota", "joker"]  # disparan al más lejano
 const RODEAN := ["ficha", "cubilete", "reina", "dado_bomba", "ratero"]  # flanquean
 const FLANCO_DIST := 70.0
@@ -193,7 +193,7 @@ func hacer_elite() -> void:
 	vida_max = vida
 	scale = Vector2.ONE * 1.4
 	radio *= 1.3
-	self_modulate = COLOR_ELITE_PAREJA if Juego.coop else Color(1.0, 0.82, 0.4)
+	self_modulate = COLOR_ELITE_PAREJA if Juego.coop else Color(1.0, 0.94, 0.72)  # un toque: lo dorado es el contorno
 	monedas_al_morir += 4  # antes 2: el botín del élite está garantizado
 	oro_prob = 1.0
 
