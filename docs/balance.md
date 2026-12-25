@@ -59,6 +59,9 @@ rebalancear un jefe concreto, se toca ahí.
 | `PRECIO_RANURA` | 25 | Precio base de una ranura extra. |
 | `BOLSA` | 7 | Monedas que sueltan entre todos los enemigos de una sala (en pareja, por 1,7). Antes salían por enemigo y con las salas llenas se ganaban unas 1.000 por piso. |
 | `BOLSA_FICHA` | 8 | Las que puede sacar aparte la carta Ficha de Oro en cada sala. |
+| `TratosDB.CODICIA_BOLSA` | 2,5 | Por cuánto crece la bolsa con el trato de la codicia. Antes, media moneda por enemigo. |
+| `PanelEvento.APUESTAS_TRILEROS` | 3, 6, 10 | Antes 5, 10 y 20: quien sigue la moneda gana siempre. |
+| `Trampas.PREMIO` / `PREMIO_PISO` | 5 / 2 | Lo que se cobra al pillar una trampa: 7 en el piso 1. Antes 14, y subía de 6 en 6. |
 | `BOTIN_ELITE_CARTA` | 0,2 | Probabilidad de que un élite deje carta. |
 | `BOTIN_ELITE_CORAZON` | 0,3 | Probabilidad de que un élite deje corazón. |
 | `CURA_DESFILE` | 4 | Dos corazones entre jefe y jefe del desfile. |

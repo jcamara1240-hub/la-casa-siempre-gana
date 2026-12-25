@@ -367,7 +367,7 @@ func _texto_boton(id: String) -> String:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 640, 360), COLOR_FONDO)
+	Portada.telon(self)
 	_centrado(Idioma.t("COOPERATIVO ONLINE"), 40, COLOR_ORO, true)
 	match _vista:
 		Vista.MENU:

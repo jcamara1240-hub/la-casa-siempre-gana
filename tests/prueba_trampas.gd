@@ -73,6 +73,12 @@ func _probar_faenas() -> void:
 		_ok(m._trampas.acusar(m.jugador), "%s: se la pilla" % tipo)
 		_ok(J.oro > maxi(oro_antes, 30), "%s: la casa paga" % tipo)
 		_ok(J.cartas == fila and J.bote >= 3, "%s: y todo vuelve a su sitio" % tipo)
+	# Si cambias la fila mientras llega el guante, nunca te la deja mejor de lo que estaba.
+	await _preparar("cartas")
+	J.cartas = ["propina", "tommy", "recortada", "bala", ""]
+	var movida: float = Combo.resolver(J.cartas, J.contexto_combo(false, 0)).total
+	await _esperar(75)
+	_ok(Combo.resolver(J.cartas, J.contexto_combo(false, 0)).total <= movida, "cartas: mover la fila no la arregla")
 	# Sin acusar, se queda como la dejó.
 	await _preparar("bote")
 	for _i in 420:  # si algo para la partida (una frase, un aviso), la ventana también se para
@@ -122,6 +128,14 @@ func _probar_precio() -> void:
 	_ok(int(datos.precio) > precio, "precio: sube")
 	m._trampas.acusar(m.jugador)
 	_ok(int(datos.precio) == maxi(1, precio / 2), "precio: al pillarla, a mitad")
+	# Si ya lo habías comprado con el recargo, te devuelven la diferencia.
+	m._trampas.limpiar()
+	m._trampas.tipo = "precio"
+	m._trampas._antes = {"datos": {"precio": 32, "vendido": true}, "precio": 20}
+	m._trampas._ventana = 1.0
+	J.oro = 0
+	m._trampas._deshacer()
+	_ok(J.oro == 22, "precio: lo comprado de más se devuelve")
 
 
 func _probar_acusar() -> void:

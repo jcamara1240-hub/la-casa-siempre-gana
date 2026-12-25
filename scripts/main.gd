@@ -178,6 +178,7 @@ var _sala_online: PantallaSala  # el vestíbulo
 var _prob_carta := 0.55
 var _cambiando_sala := false
 var _carta_pendiente := ""
+var _compra := {}  # la carta comprada que aún no tiene sitio: si se cancela, se devuelve
 var _hint_tienda := ""
 var _articulo_mostrado := ["", ""]  # por jugador: el último artículo señalado
 var _motor2: MotorCartas  # la fila del J2 (cooperativo)
@@ -413,6 +414,7 @@ func _recoger_partida() -> void:
 	_selector.cerrar()
 	_quitar_sustituir()
 	_carta_pendiente = ""
+	_compra = {}
 	_hud.jefe_espejo = []
 	_letrero_coop.visible = false
 	# Un evento o una máquina a medias (en el invitado, el dibujo del anfitrión) no se queda
@@ -490,7 +492,7 @@ func _al_cambiar_mando(dispositivo: int, conectado: bool) -> void:
 
 ## El botón "atrás" de Android hace de Esc.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not (_cinematica != null and _cinematica.en_curso()):
 		quizas_pausar()
 
 
@@ -1497,7 +1499,8 @@ func _de_la_bolsa(tipo: String, oro_prob: float, monedas: int, elite: bool) -> i
 
 
 func _llenar_bolsa() -> void:
-	_bolsa = roundi(BOLSA * (COOP_PRESUPUESTO if Juego.coop else 1.0))
+	_bolsa = roundi(BOLSA * (COOP_PRESUPUESTO if Juego.coop else 1.0)
+			* (TratosDB.CODICIA_BOLSA if TratosDB.es(Juego.trato, "codicia") else 1.0))
 	_bolsa_ficha = BOLSA_FICHA
 
 
@@ -2395,7 +2398,22 @@ func comprar(r, quien: Node2D = null) -> void:
 		ARTICULO_CORAZON: Juego.curar(2, i)  # para quien lo compra
 		ARTICULO_RANURA: Juego.anadir_ranura(i)
 		ARTICULO_ORDAGO: Juego.ganar_ordagos(1)
-		_: _dar_carta(id, i)
+		_:
+			_dar_carta(id, i)
+			if sustituyendo():
+				_compra = {"articulo": r.datos, "precio": int(r.datos.precio), "i": i}
+
+
+## Has comprado una carta con la fila llena y te arrepientes: te devuelven el dinero y vuelve a la venta.
+func _devolver_compra() -> void:
+	if _compra.is_empty():
+		return
+	var i: int = _compra.i if Juego.coop else 0
+	Juego.poner_oro(i, Juego.oro_de(i) + int(_compra.precio))
+	_compra.articulo["vendido"] = false
+	_compra = {}
+	Sonido.tocar("moneda", 0.8)
+	repintar_tienda()
 
 
 ## Por qué el jugador i no puede llevarse ese artículo aunque tenga dinero ("" si puede).
@@ -2613,6 +2631,7 @@ func _al_sustituir(ranura: int) -> void:
 		return
 	_aviso.text = ""
 	Juego.sustituir_carta(ranura, _carta_pendiente, i)
+	_compra = {}
 	_cerrar_selector()
 
 
@@ -2620,6 +2639,7 @@ func _cerrar_selector() -> void:
 	if Red.espejo:  # saltar la carta o no cambiar ninguna: también lo decide el anfitrión
 		_pareja.pedir([Pareja.I_SUSTITUIR, -1] if sustituyendo() else [Pareja.I_ELEGIR, ""])
 		return
+	_devolver_compra()
 	_selector.cerrar()
 	_quitar_sustituir()
 	_carta_pendiente = ""

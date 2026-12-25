@@ -980,7 +980,7 @@ func dar_objeto(id: String, i := -1) -> void:
 			"ranura":
 				anadir_ranura(q)
 			"monedas":
-				_poner_oro(q, oro_de(q) + int(efecto[clave]))
+				poner_oro(q, oro_de(q) + int(efecto[clave]))
 			"ordagos":
 				ordagos += int(efecto[clave])
 			_:
@@ -1057,7 +1057,7 @@ func cobrar_deuda() -> String:
 	deuda = 0
 	var q := _quien(deudor)
 	if oro_de(q) >= a_pagar:
-		_poner_oro(q, oro_de(q) - a_pagar)
+		poner_oro(q, oro_de(q) - a_pagar)
 		pagado += a_pagar
 		if pagado >= DEUDA_SALDADA:
 			marcar_logro("deuda_saldada")
@@ -1191,7 +1191,7 @@ func anadir_ranura(i := -1) -> void:
 
 ## El oro es de cada uno; oro_total cuenta lo que gana el equipo.
 func ganar_oro(cantidad: int, i := -1) -> void:
-	_poner_oro(_quien(i), oro_de(i) + cantidad)
+	poner_oro(_quien(i), oro_de(i) + cantidad)
 	oro_total += cantidad
 	estado_cambiado.emit()
 
@@ -1205,7 +1205,7 @@ func poner_bote(nivel: int) -> void:
 func gastar_oro(cantidad: int, i := -1) -> bool:
 	if oro_de(i) < cantidad:
 		return false
-	_poner_oro(_quien(i), oro_de(i) - cantidad)
+	poner_oro(_quien(i), oro_de(i) - cantidad)
 	estado_cambiado.emit()
 	return true
 
@@ -1284,11 +1284,13 @@ func oro_de(i := -1) -> int:
 	return oro2 if _quien(i) == 1 else oro
 
 
-func _poner_oro(i: int, v: int) -> void:
+## Deja a ese jugador con esas monedas, sin que cuenten como ganadas ("ganar_oro" sí las cuenta).
+func poner_oro(i: int, v: int) -> void:
 	if _quien(i) == 1:
 		oro2 = v
 	else:
 		oro = v
+	estado_cambiado.emit()
 
 
 ## Los objetos de los dos jugadores (un objeto no puede estar en los dos inventarios).

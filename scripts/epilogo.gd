@@ -14,13 +14,15 @@ var _ids: Array = []
 var _i := 0
 var _t := 0.0
 var _retrato: Texture2D
+var _fondo: Texture2D
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	size = Vector2(640, 360)
 	visible = false
-	_retrato = load("res://assets/personajes/dueno_retrato.png")
+	_retrato = load("res://assets/retratos/dueno_mesa.png")
+	_fondo = load("res://assets/pantallas/derrota.png")
 
 
 func mostrar(ids: Array) -> void:
@@ -68,7 +70,12 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 640, 360), COLOR_FONDO)
-	draw_texture_rect(_retrato, Rect2(288, 70, 64, 64), false)
+	draw_texture(_fondo, Vector2.ZERO, Color(0.7, 0.7, 0.8))
+	# Habla: los cuatro primeros fotogramas, sin cartas en la mano. Esta vez no se ríe.
+	var habla := int(_t * 7.0) % 3 if _t < FrasesDB.texto_historia(String(_ids[_i])).length() * 0.04 + 0.6 else 0
+	draw_texture_rect_region(_retrato, Rect2(240, 14 + roundf(sin(_t * 1.6) * 1.5), 160, 150),
+			Rect2(habla * 160, 0, 160, 150))
+	Portada.caja(self, Rect2(40, 166, 560, 156))
 	# Las líneas anteriores, en gris; la de ahora, entera.
 	var y := 180.0
 	for k in range(maxi(_i - 2, 0), mini(_i + 1, _ids.size())):

@@ -93,8 +93,6 @@ func limpiar() -> void:
 
 ## El que muere puede dejar la mecha encendida: avisa en el suelo, y al estallar da a todos.
 func al_morir(posicion: Vector2, tipo: String) -> void:
-	if TratosDB.es(Juego.trato, "codicia") and tipo != "jefe" and Juego.azar_combate.randf() < 0.5:
-		p._soltar_moneda(posicion)
 	if not TratosDB.es(Juego.trato, "polvora") or tipo == "jefe" or _polvora.size() >= 12:
 		return
 	if Juego.azar_combate.randf() >= TratosDB.POLVORA_PROB:

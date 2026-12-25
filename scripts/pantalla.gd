@@ -52,6 +52,9 @@ var _tex_jugador: Texture2D
 var _tex_cerrada: Texture2D
 var _tex_trofeo: Texture2D
 var _tex_dueno: Texture2D
+var _fondos: Array = []  # derrota y victoria
+var _grande: Texture2D  # detrás de todo: el Dueño riéndose o tú celebrándolo
+var _mini: Texture2D  # el retrato del jefe que te ha ganado
 var _frase := ""  # id de FrasesDB: lo que dice el Dueño
 var _objetivo: Dictionary = {}  # Progreso.siguiente_objetivo(), al terminar
 var _cartas: Array = []  # las que más daño han hecho: [{"tex", "dano", "parte"}]
@@ -72,6 +75,7 @@ func _ready() -> void:
 	_tex_cerrada = load("res://assets/cartas/_hueco.png")
 	_tex_trofeo = load("res://assets/objetos/trofeo.png")
 	_tex_dueno = load("res://assets/personajes/dueno_retrato.png")
+	_fondos = [load("res://assets/pantallas/derrota.png"), load("res://assets/pantallas/victoria.png")]
 
 
 func mostrar_final(gano: bool, historia := false) -> void:
@@ -82,6 +86,7 @@ func mostrar_final(gano: bool, historia := false) -> void:
 	_sonados.clear()
 	_monedas.clear()
 	_tex_jugador = PersonajesDB.textura(Juego.personaje)
+	_grande = load("res://assets/retratos/%s.png" % ("pj_" + Juego.personaje if gano else "dueno"))
 	_preparar_datos()
 	_preparar_novedades()
 	_preparar_frase(gano)
@@ -134,6 +139,7 @@ func _preparar_parte(gano: bool) -> void:
 	_mejor_fila = Juego.mejor_fila.filter(func(id): return id != "").map(func(id): return CartasDB.textura(id))
 	_consejo = ""
 	_tex_causa = null
+	_mini = null
 	_nombre_causa = ""
 	if gano:
 		return
@@ -157,6 +163,7 @@ func _preparar_causa() -> void:
 				ruta = "res://assets/%s.png" % DIBUJO_JEFE[id][0]
 				_marcos_causa = DIBUJO_JEFE[id][1]
 				_nombre_causa = Idioma.t(PersonajesDB.JEFES[id]).to_upper()
+				_mini = load("res://assets/pantallas/mini_%s.png" % id)
 		"enemigo":
 			var suya := "res://assets/personajes/%s.png" % id
 			if Enemigo.TIPOS.has(id) and ResourceLoader.exists(suya):
@@ -379,7 +386,7 @@ func _avanzar() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 640, 360), COLOR_FONDO)
+	_dibujar_decorado()
 	if _gano:
 		_dibujar_monedas()
 		_dibujar_rodillos()
@@ -408,6 +415,28 @@ func _draw() -> void:
 				Color8(108, 207, 148))
 
 
+## Detrás de los números: el Dueño riéndose de ti o tú, saliendo a hombros.
+func _dibujar_decorado() -> void:
+	draw_texture(_fondos[1 if _gano else 0], Vector2.ZERO)
+	var entra := smoothstep(0.0, 0.6, _t - (FIN_RODILLOS if _gano else 0.0))
+	if entra > 0.0:
+		var cuadro := clampi(int(entra * 5.0), 0, 4) if _gano else 4 + int(absf(sin(_t * 5.0)) * 5.0)
+		var salto := absf(sin(_t * (3.0 if _gano else 5.0))) * 4.0
+		draw_texture_rect_region(_grande, Rect2(160, 64 + (1.0 - entra) * 80.0 - salto, 320, 300),
+				Rect2(cuadro % 5 * 320, cuadro / 5 * 300, 320, 300), Color(1, 1, 1, 0.3 * entra))
+	if _t < _inicio_datos:
+		return
+	var a := clampf((_t - _inicio_datos) * 3.0, 0.0, 1.0)
+	var oscuro := Color(0.05, 0.03, 0.08, 0.66 * a)
+	Portada.caja(self, Rect2(16, 109, 206, _datos.size() * 13.0 + 8.0), oscuro)
+	if not _cartas.is_empty():
+		Portada.caja(self, Rect2(228, 109, 198, 104), oscuro)
+	if not _gano:
+		Portada.caja(self, Rect2(432, 109, 192, 107), oscuro)
+	if animacion_terminada() or _t >= _inicio_novedades:
+		Portada.caja(self, Rect2(16, 220, 608, 108), oscuro)
+
+
 func _dibujar_oferta() -> void:
 	var textos := {"infinito": Idioma.t("SEGUIR: MODO INFINITO"), "otra": Idioma.t("OTRA MANO"),
 			"menu": Idioma.t("SALIR AL MENÚ")}
@@ -415,15 +444,10 @@ func _dibujar_oferta() -> void:
 	for i in lista.size():
 		var caja := _caja_opcion(i)
 		var elegida := i == _opcion
-		var fuerte: bool = lista[i] != "menu"
-		draw_rect(caja,
-				Color8(143, 35, 64) if elegida and fuerte else Color8(74, 52, 102) if elegida else Color8(42, 31, 61))
-		draw_rect(caja, COLOR_ORO if elegida else COLOR_GRIS, false, 1.0)
 		var texto: String = textos[lista[i]]
 		if elegida and Mando.activo:
 			texto += "  (%s)" % Mando.nombre("aceptar")
-		draw_string(Juego.fuente, caja.position + Vector2(0, 13), texto, HORIZONTAL_ALIGNMENT_CENTER, caja.size.x, 8,
-				COLOR_CREMA)
+		Portada.boton(self, caja, texto, true, elegida)
 
 
 ## La barra del siguiente desbloqueo: debajo de lo desbloqueado, o en su sitio si no hay nada.
@@ -576,6 +600,10 @@ func _dibujar_derecha() -> void:
 				PersonajesDB.recorte(columna))
 	else:
 		_centrado(Idioma.t("TE HA GANADO"), x, 122, ancho, COLOR_GRIS)
+		if _mini != null:
+			draw_texture_rect_region(_mini, Rect2(x + ancho * 0.5 - 48.0, 125, 96, 53),
+					Rect2(int(absf(sin(_t * 2.0)) * 5.0) % 5 * 96, 8, 96, 53))
+	if not _gano and _tex_causa != null and _mini == null:
 		var cuadro := Vector2(_tex_causa.get_width() / float(_marcos_causa), _tex_causa.get_height())
 		var escala := minf(floorf(48.0 / maxf(cuadro.x, cuadro.y)), 3.0)
 		if escala < 1.0:
@@ -584,6 +612,7 @@ func _dibujar_derecha() -> void:
 		var esquina := Vector2(x + ancho * 0.5, 152) - cuadro * escala * 0.5
 		draw_texture_rect_region(_tex_causa, Rect2(esquina, cuadro * escala),
 				Rect2(Vector2(cuadro.x * marco, 0), cuadro))
+	if not _gano and _tex_causa != null:
 		_centrado(_nombre_causa, x, 187, ancho, COLOR_ROJO)
 	if Juego.desfile or Juego.infinito:
 		return

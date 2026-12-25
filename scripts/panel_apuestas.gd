@@ -21,14 +21,14 @@ const COLOR_FONDO := Color(0.06, 0.05, 0.1, 0.92)
 const PARADA_RODILLOS := [0.85, 1.25, 1.65]
 const VELOCIDAD_RODILLO := 16.0  # símbolos por segundo
 const LADO := 32.0  # cada símbolo, a doble tamaño
-const MUEBLE := Rect2(232, 50, 176, 142)
+const MUEBLE := Rect2(220, 44, 200, 156)  # el dibujo entero; las ventanas, abajo
 const X_RODILLOS := [246.0, 298.0, 350.0]
 const VENTANA := Vector2(44, 84)
 const Y_VENTANA := 82.0
 # Ruleta: la rueda a la izquierda, el tapete a la derecha.
 const DURACION_RULETA := 3.2
 const CENTRO_RUEDA := Vector2(150, 122)
-const RADIO_RUEDA := 64.0
+const RADIO_RUEDA := 72.0
 const TAPETE := Vector2(262, 70)  # esquina del tapete de números
 const CASILLA := Vector2(28, 16)
 const MAX_HISTORIAL := 10
@@ -65,6 +65,10 @@ var _ultima_casilla := -1
 var _ultimo_tic := 0
 
 var _tex_simbolos: Texture2D = load("res://assets/objetos/simbolos_tragaperras.png")
+var _tex_fondo: Texture2D = load("res://assets/pantallas/apuestas.png")
+var _tex_mueble: Texture2D = load("res://assets/pantallas/tragaperras.png")
+var _tex_aro: Texture2D = load("res://assets/pantallas/ruleta_aro.png")
+var _tex_disco: Texture2D = load("res://assets/pantallas/ruleta_disco.png")
 var _tex_moneda: Texture2D = load("res://assets/objetos/moneda.png")
 var _tex_corazon: Texture2D = load("res://assets/objetos/corazon.png")
 
@@ -492,30 +496,29 @@ func pulsar_texto(inicio: String) -> bool:
 
 # ---------------------------------------------------------------- dibujo
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 640, 304), COLOR_FONDO)
+	draw_texture(_tex_fondo, Vector2.ZERO)
 	if _destello > 0.0:
 		draw_rect(Rect2(0, 0, 640, 304), Color(COLOR_ORO, 0.18 * _destello))
 	var titulo := Idioma.t("LA TRAGAPERRAS") if _maquina == "tragaperras" else Idioma.t("LA RULETA")
+	# El cartel colgado del telón: sin él, el dorado se pierde entre los flecos
+	var largo := Juego.fuente_grande.get_string_size(titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 28.0
+	Portada.caja(self, Rect2(320.0 - largo * 0.5, 8, largo, 24), COLOR_ORO)
+	Portada.caja(self, Rect2(321.0 - largo * 0.5, 9, largo - 2.0, 22), Color8(58, 20, 44))
 	draw_string(Juego.fuente_grande, Vector2(0, 26), titulo, HORIZONTAL_ALIGNMENT_CENTER, 640, 16, COLOR_ORO)
 	_dibujar_bolsa()
 	if _maquina == "tragaperras":
 		_dibujar_tragaperras()
 	else:
 		_dibujar_ruleta()
+	if _texto != "":
+		var ancho := minf(Juego.fuente.get_string_size(_texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x, 560.0) + 24.0
+		Portada.caja(self, Rect2(320.0 - ancho * 0.5, 193, ancho, 16))
 	draw_multiline_string(Juego.fuente, Vector2(40, 204), _texto, HORIZONTAL_ALIGNMENT_CENTER, 560, 8, 2, _color_texto)
 	for i in _botones.size():
 		var b: Dictionary = _botones[i]
 		var caja: Rect2 = b.caja
 		var activo: bool = b.activo
-		var color := Color8(42, 31, 61)
-		if b.marcado:
-			color = Color8(122, 90, 40)
-		if i == _sobre and activo:
-			color = Color8(122, 90, 160)
-		draw_rect(caja, color)
-		draw_rect(caja, COLOR_ORO if b.marcado else Color8(74, 52, 102), false, 1.0)
-		draw_string(Juego.fuente, caja.position + Vector2(0, 12), b.texto, HORIZONTAL_ALIGNMENT_CENTER,
-				caja.size.x, 8, COLOR_CREMA if activo else COLOR_GRIS)
+		Portada.boton(self, caja, b.texto, activo, i == _sobre and activo, b.marcado)
 
 
 ## Monedas y corazones, debajo del título.
@@ -553,19 +556,16 @@ func _simbolo_recortado(indice: int, y: float, ventana: Rect2) -> void:
 
 func _dibujar_tragaperras() -> void:
 	# El mueble: marquesina con bombillas, tres ventanas y la palanca.
-	draw_rect(MUEBLE.grow(3.0), Color8(143, 35, 64))
-	draw_rect(MUEBLE, COLOR_ROJO.darkened(0.15))
-	draw_rect(Rect2(MUEBLE.position, Vector2(MUEBLE.size.x, 24)), COLOR_ORO.darkened(0.2))
-	draw_string(Juego.fuente_grande, MUEBLE.position + Vector2(0, 18), "7 7 7", HORIZONTAL_ALIGNMENT_CENTER,
-			MUEBLE.size.x, 16, COLOR_ROJO)
+	draw_texture(_tex_mueble, MUEBLE.position)
+	draw_string(Juego.fuente_grande, MUEBLE.position + Vector2(0, 24), "7 7 7", HORIZONTAL_ALIGNMENT_CENTER,
+			MUEBLE.size.x, 16, COLOR_ORO if _destello <= 0.0 or int(_t * 12.0) % 2 == 0 else COLOR_CREMA)
 	var girando := _fase == Fase.GIRANDO
-	for k in 12:
+	for k in 14:  # las bombillas de los lados
 		var encendida := (int(_t * (12.0 if girando else 3.0)) + k) % 3 == 0
-		var p := MUEBLE.position + Vector2(8 + k * 14.5, 3)
-		draw_rect(Rect2(p, Vector2(3, 3)), COLOR_CREMA if encendida else Color8(240, 129, 60))
+		draw_circle(MUEBLE.position + Vector2(15 if k < 7 else 185, 44 + k % 7 * 12), 1.6,
+				COLOR_CREMA if encendida else Color8(168, 100, 44))
 	for i in 3:
 		var ventana := Rect2(X_RODILLOS[i], Y_VENTANA, VENTANA.x, VENTANA.y)
-		draw_rect(ventana.grow(2.0), COLOR_NEGRO)
 		draw_rect(ventana, COLOR_CREMA)
 		var centro_y := ventana.get_center().y - LADO * 0.5
 		if _parado[i]:
@@ -587,15 +587,20 @@ func _dibujar_tragaperras() -> void:
 		draw_rect(Rect2(ventana.position, Vector2(ventana.size.x, 10)), Color(0, 0, 0, 0.28))
 		draw_rect(Rect2(ventana.position.x, ventana.end.y - 10, ventana.size.x, 10), Color(0, 0, 0, 0.28))
 	var linea_y := Y_VENTANA + VENTANA.y * 0.5
-	draw_rect(Rect2(MUEBLE.position.x + 6, linea_y, MUEBLE.size.x - 12, 1), Color(COLOR_ROJO, 0.7))
-	draw_rect(Rect2(MUEBLE.position.x + 30, MUEBLE.end.y - 18, MUEBLE.size.x - 60, 8), COLOR_NEGRO)
+	draw_rect(Rect2(MUEBLE.position.x + 24, linea_y, MUEBLE.size.x - 48, 1), Color(COLOR_ROJO, 0.7))
+	for x in [MUEBLE.position.x + 21.0, MUEBLE.end.x - 21.0]:
+		var hacia := 5.0 if x < 320.0 else -5.0
+		draw_colored_polygon(PackedVector2Array([Vector2(x, linea_y - 4), Vector2(x + hacia, linea_y),
+			Vector2(x, linea_y + 4)]), COLOR_ROJO)
 	# La palanca baja al tirar y vuelve sola.
 	var tiron := clampf(1.0 - _reloj / 0.35, 0.0, 1.0) if girando else 0.0
-	var arriba := MUEBLE.position + Vector2(MUEBLE.size.x + 10, 50)
+	var arriba := MUEBLE.position + Vector2(MUEBLE.size.x - 3, 78)
 	var bola := arriba + Vector2(0, -30 + 52 * tiron)
 	draw_rect(Rect2(arriba.x - 2, arriba.y - 2, 6, 12), Color8(168, 154, 142))
-	draw_line(arriba + Vector2(1, 4), bola, Color8(168, 154, 142), 2.0)
-	draw_circle(bola, 5.0, COLOR_ROJO)
+	draw_line(arriba + Vector2(1, 4), bola, COLOR_NEGRO, 5.0)
+	draw_line(arriba + Vector2(1, 4), bola, Color8(216, 204, 200), 3.0)
+	draw_circle(bola, 7.0, COLOR_NEGRO)
+	draw_circle(bola, 6.0, COLOR_ROJO)
 	draw_circle(bola + Vector2(-1.5, -1.5), 1.5, COLOR_CREMA)
 	_dibujar_premios()
 
@@ -609,18 +614,20 @@ func _dibujar_premios() -> void:
 		["diamante", 3, Idioma.t("UN OBJETO")], ["ordago", 3, Idioma.t("UN ÓRDAGO")]]
 	var malos := [["calavera", 3, Idioma.t("PIERDES UN CORAZÓN")], ["gato", 3, Idioma.t("TE MALDICE UNA CARTA")],
 		["pistola", 3, Idioma.t("EMBOSCADA")], ["antifaz", 3, Idioma.t("TE ROBAN %d") % (precio * 2)]]
+	Portada.caja(self, Rect2(12, 46, 204, 146))
+	Portada.caja(self, Rect2(434, 46, 200, 146))
 	draw_string(Juego.fuente, Vector2(16, 58), Idioma.t("PREMIOS"), HORIZONTAL_ALIGNMENT_CENTER, 200, 8, COLOR_ORO)
-	draw_string(Juego.fuente, Vector2(424, 58), Idioma.t("CASTIGOS"), HORIZONTAL_ALIGNMENT_CENTER, 200, 8, COLOR_ROJO)
+	draw_string(Juego.fuente, Vector2(434, 58), Idioma.t("CASTIGOS"), HORIZONTAL_ALIGNMENT_CENTER, 200, 8, COLOR_ROJO)
 	for i in buenos.size():
 		_fila_premio(Vector2(18, 64 + i * 18), buenos[i], COLOR_CREMA)
 	for i in malos.size():
-		_fila_premio(Vector2(430, 64 + i * 18), malos[i], COLOR_CREMA)
+		_fila_premio(Vector2(440, 64 + i * 18), malos[i], COLOR_CREMA)
 	var suerte := Apuestas.prob_salvar(Juego.stat("suerte"))
 	if suerte > 0.0:
-		draw_multiline_string(Juego.fuente, Vector2(430, 150),
+		draw_multiline_string(Juego.fuente, Vector2(440, 150),
 				Idioma.t("TU SUERTE ESQUIVA UN %d%% DE LOS CASTIGOS.") % roundi(suerte * 100.0),
 				HORIZONTAL_ALIGNMENT_LEFT, 190, 8, 2, Color8(108, 207, 148))
-	draw_string(Juego.fuente, Vector2(430, 186), Idioma.t("TIRADAS: %d") % Apuestas.tiradas(_sala, "tragaperras"),
+	draw_string(Juego.fuente, Vector2(440, 186), Idioma.t("TIRADAS: %d") % Apuestas.tiradas(_sala, "tragaperras"),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 8, COLOR_GRIS)
 
 
@@ -646,28 +653,10 @@ func _color_numero(n: int) -> Color:
 
 func _dibujar_ruleta() -> void:
 	var c := CENTRO_RUEDA
-	var n := Apuestas.RUEDA.size()
-	draw_circle(c, RADIO_RUEDA + 6.0, Color8(84, 44, 34))
-	draw_circle(c, RADIO_RUEDA + 3.0, Color8(240, 129, 60).darkened(0.35))
-	draw_circle(c, RADIO_RUEDA, Color8(42, 31, 61))
-	var paso := TAU / n
-	for i in n:
-		var a0 := _angulo_rueda + _angulo_casilla(i) - paso * 0.5
-		var puntos := PackedVector2Array()
-		for k in 4:
-			puntos.append(c + Vector2.RIGHT.rotated(a0 + paso * k / 3.0) * (RADIO_RUEDA - 12.0))
-		for k in 4:
-			puntos.append(c + Vector2.RIGHT.rotated(a0 + paso * (3 - k) / 3.0) * (RADIO_RUEDA - 26.0))
-		draw_colored_polygon(puntos, _color_numero(Apuestas.RUEDA[i]))
-		draw_line(c + Vector2.RIGHT.rotated(a0) * (RADIO_RUEDA - 26.0),
-				c + Vector2.RIGHT.rotated(a0) * (RADIO_RUEDA - 12.0), COLOR_ORO.darkened(0.3), 1.0)
-	draw_arc(c, RADIO_RUEDA - 12.0, 0.0, TAU, 64, COLOR_ORO.darkened(0.3), 1.0)
-	draw_circle(c, RADIO_RUEDA - 26.0, Color8(84, 44, 34))
-	draw_circle(c, RADIO_RUEDA - 32.0, Color8(31, 92, 80))
-	for k in 4:
-		var a := _angulo_rueda * 1.0 + k * PI * 0.5
-		draw_line(c, c + Vector2.RIGHT.rotated(a) * (RADIO_RUEDA - 30.0), COLOR_ORO, 2.0)
-	draw_circle(c, 5.0, COLOR_ORO)
+	draw_texture(_tex_aro, c - Vector2(80, 80))
+	draw_set_transform(c, _angulo_rueda)
+	draw_texture(_tex_disco, Vector2(-80, -80))
+	draw_set_transform(Vector2.ZERO)
 	var hay_bola := _fase == Fase.GIRANDO or not _resultado.is_empty()
 	if hay_bola:
 		var a := _angulo_bola() if _fase == Fase.GIRANDO else _angulo_rueda + _angulo_casilla(_bola_casilla)
@@ -689,6 +678,7 @@ func _dibujar_tapete() -> void:
 	var ganador := -1
 	if _fase == Fase.MENU and not _resultado.is_empty():
 		ganador = int(_resultado.numero)
+	Portada.caja(self, Rect2(TAPETE - Vector2(10, 12), Vector2(CASILLA.x * 13 + 18, 130)), Color(0.07, 0.24, 0.2, 0.92))
 	var cero := Rect2(TAPETE, Vector2(CASILLA.x, CASILLA.y * 3))
 	draw_rect(cero.grow(2.0), Color8(31, 92, 80).darkened(0.3))
 	_casilla_tapete(cero, 0, ganador)

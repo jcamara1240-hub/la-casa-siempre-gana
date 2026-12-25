@@ -23,6 +23,8 @@ const PROB := 0.3
 const MULTA := 6
 const MONEDAS_SISA := 6
 const RECARGO := 1.6
+const PREMIO := 5  # lo que paga la casa si la pillas, y lo que sube por piso
+const PREMIO_PISO := 2
 const CASTIGO_PIEZA := 3  # a la tercera pillada, la casa se disculpa con un objeto
 const COLOR_ROJO := Color8(214, 61, 79)
 const COLOR_ORO := Color8(247, 198, 74)
@@ -115,8 +117,8 @@ func al_mirar_articulo(r: Recogible) -> void:
 func cuela_oleada() -> bool:
 	if tipo != "oleada" or fase != Fase.ESPERA:
 		return false
+	_sitio = Vector2(320, 60)  # antes de entrar: es lo que se le manda al invitado online
 	_entrar(true)
-	_sitio = Vector2(320, 60)
 	_ventana = MARGEN + 3.0
 	Juego.trampas_hechas += 1
 	return true
@@ -172,7 +174,7 @@ func _empezar() -> void:
 			if cual.is_empty():
 				limpiar()
 				return
-			_antes = {"i": cual[0], "j": cual[1]}
+			_antes = {"i": cual[0], "j": cual[1], "vista": Juego.cartas_de(0).duplicate()}
 			_sitio = Vector2(_x_ranura((cual[0] + cual[1]) * 0.5), 292)
 			_entrar(false)
 		"monedas":
@@ -202,6 +204,14 @@ func _x_ranura(i: float) -> float:
 func _hacer() -> void:
 	if Red.espejo:
 		return
+	if tipo == "cartas" and Juego.cartas_de(0) != _antes.vista:
+		# Has movido la fila mientras llegaba el guante: que no te la arregle sin querer.
+		var cual := _peor_cambio()
+		if cual.is_empty():
+			limpiar()
+			_sala_con = true
+			return
+		_antes = {"i": cual[0], "j": cual[1]}
 	if tipo != "oleada":
 		Juego.trampas_hechas += 1
 	match tipo:
@@ -240,7 +250,10 @@ func _deshacer() -> void:
 		"monedas": Juego.ganar_oro(int(_antes.get("oro", 0)), 0)
 		"bote": Juego.poner_bote(Juego.bote + int(_antes.get("bote", 0)))
 		"precio":
-			if _antes.has("datos"):
+			if _antes.has("datos") and _antes.datos.get("vendido", false):
+				# Ya lo habías pagado con el recargo: te devuelven lo que te han cobrado de más.
+				Juego.poner_oro(0, Juego.oro_de(0) + int(_antes.datos.precio) - maxi(1, int(_antes.precio) / 2))
+			elif _antes.has("datos"):
 				_antes.datos["precio"] = maxi(1, int(_antes.precio) / 2)  # y encima, a mitad de precio
 				p.repintar_tienda()
 		"oleada":
@@ -267,7 +280,7 @@ func acusar(quien: Node2D = null) -> bool:
 
 func _cazar(quien: Node2D) -> void:
 	_deshacer()
-	var premio := 8 + 6 * Juego.piso
+	var premio := PREMIO + PREMIO_PISO * Juego.piso
 	Juego.trampas_pilladas += 1
 	Progreso.sumar("trampas", 1)
 	Juego.ganar_oro(premio, 0)

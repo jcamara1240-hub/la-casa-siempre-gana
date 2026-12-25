@@ -4,6 +4,8 @@ extends RefCounted
 ## vuelves al principio de esa sala.
 
 const RUTA := "user://partida.sav"
+## Se escribe aparte y se cambia de nombre al acabar: si se va la luz a medias, queda lo de antes.
+const PROVISIONAL := ".nuevo"
 
 
 static func hay_partida() -> bool:
@@ -11,10 +13,11 @@ static func hay_partida() -> bool:
 
 
 static func guardar(datos: Dictionary) -> void:
-	var f := FileAccess.open(RUTA, FileAccess.WRITE)
+	var f := FileAccess.open(RUTA + PROVISIONAL, FileAccess.WRITE)
 	if f != null:
 		f.store_var(datos)
 		f.close()
+		DirAccess.rename_absolute(RUTA + PROVISIONAL, RUTA)
 
 
 static func cargar() -> Dictionary:

@@ -131,6 +131,7 @@ func _draw() -> void:
 			caja.position.y -= 4
 		var id: String = _ids[i]
 		var carta: Dictionary = CartasDB.CARTAS[id]
+		_dibujar_brillo(caja, int(carta.rareza), i == _sobre)
 		if _completan[i] != "":
 			_dibujar_completa(_completan[i], caja)
 		draw_texture_rect(_texturas[i], caja, false)
@@ -147,9 +148,23 @@ func _draw() -> void:
 				cw, 8, 5,
 				Color8(247, 236, 210))
 	var saltar := _caja_saltar()
-	draw_rect(saltar, Color8(122, 90, 160) if _sobre == SALTAR else Color8(74, 52, 102))
-	draw_string(Juego.fuente, Vector2(saltar.position.x, saltar.position.y + 12), Idioma.t("SALTAR"),
-			HORIZONTAL_ALIGNMENT_CENTER, saltar.size.x, 8, Color8(247, 236, 210))
+	Portada.boton(self, saltar, Idioma.t("SALTAR"), true, _sobre == SALTAR)
+
+
+## Rayos que giran detrás de la carta: ninguno en las comunes, azules en las raras y dorados en las
+## legendarias. De un vistazo se sabe lo que te han puesto delante.
+func _dibujar_brillo(caja: Rect2, rareza: int, senalada: bool) -> void:
+	if rareza <= 0:
+		return
+	var color := Color8(247, 198, 74) if rareza >= 2 else Color8(111, 195, 232)
+	var t := Time.get_ticks_msec() / 1000.0
+	var c := caja.get_center()
+	var largo := (74.0 if rareza >= 2 else 62.0) + 3.0 * sin(t * 3.0) + (6.0 if senalada else 0.0)
+	var rayos := 10
+	for k in rayos:
+		var a := t * 0.35 + TAU * k / rayos
+		draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a) * largo,
+			c + Vector2.from_angle(a + TAU / rayos * 0.5) * largo]), Color(color, 0.17 if rareza >= 2 else 0.11))
 
 
 ## Esta carta, con las que ya llevas, forma una mano secreta: un halo que late y su nombre (o "¿?" si

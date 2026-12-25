@@ -31,6 +31,7 @@ const PREMIOS := {"monedas": "%d MONEDAS", "carta": "UNA CARTA DE TRES", "objeto
 const PREMIOS_MUTACION := ["objeto", "carta", "objeto"]
 const PREMIOS_OBJETIVO := ["monedas", "ordagos", "carta"]
 const CODICIA_GOLPE := 8
+const CODICIA_BOLSA := 2.5  # lo que crece la bolsa de monedas de cada sala
 const POLVORA_PROB := 0.4
 const POLVORA_RADIO := 30.0
 const POLVORA_ESPERA := 0.45
@@ -77,7 +78,7 @@ static func cumplido(trato: Dictionary, contadores: Dictionary) -> bool:
 
 
 static func monedas(piso: int) -> int:
-	return 15 + 10 * piso
+	return 10 + 5 * piso
 
 
 static func texto_premio(trato: Dictionary, piso: int) -> String:

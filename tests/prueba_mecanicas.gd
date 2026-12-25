@@ -389,6 +389,35 @@ func _correr() -> void:
 	_ok(J.oro == 500, "rebarajar sin cartas a la venta no se cobra")
 	rebarajar.free()
 
+	# ---- comprar con la fila llena y arrepentirse: ni pierdes el dinero ni la carta
+	J.cartas = ["bala", "abanico", "doble", "propina", "rayo"]
+	J.oro = 50
+	m.actual["tienda"] = [{"id": "nova", "precio": 20}]
+	var comprada = load("res://scripts/recogible.gd").new()
+	comprada.datos = m.actual.tienda[0]
+	var total_antes: int = J.oro_total
+	m.comprar(comprada, m.jugador)
+	_ok(m.sustituyendo() and J.oro == 30, "con la fila llena, comprar pide qué carta cambiar")
+	m._cerrar_selector()
+	_ok(J.oro == 50 and not m.actual.tienda[0].vendido, "al cancelar te devuelven el dinero y sigue a la venta")
+	_ok(J.oro_total == total_antes, "y lo devuelto no cuenta como ganado")
+	comprada = load("res://scripts/recogible.gd").new()
+	comprada.datos = m.actual.tienda[0]
+	m.comprar(comprada, m.jugador)
+	m._al_sustituir(4)
+	_ok(J.oro == 30 and J.cartas[4] == "nova" and m._compra.is_empty(), "si eliges cuál cambiar, se cobra")
+	m._cerrar_selector()
+	_ok(J.oro == 30, "y cerrar otra cosa después no devuelve nada")
+
+	# ---- la codicia agranda la bolsa de la sala, no suelta una moneda por enemigo
+	J.trato = {}
+	m._llenar_bolsa()
+	var bolsa: int = m._bolsa
+	J.trato = {"id": "codicia", "premio": "objeto", "hecho": false}
+	m._llenar_bolsa()
+	_ok(m._bolsa > bolsa and m._bolsa <= bolsa * 3, "codicia: más monedas por sala, con tope")
+	J.trato = {}
+
 	# ---- la deuda en cooperativo: medio corazón de cada uno
 	J.activar_coop("tahur")
 	J.oro = 0

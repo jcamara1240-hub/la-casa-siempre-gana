@@ -155,7 +155,9 @@ static func guardar() -> void:
 	cfg.set_value("progreso", "mejor_partida", mejor_partida)
 	cfg.set_value("progreso", "ultima_fila", ultima_fila)
 	cfg.set_value("progreso", "ultimo_personaje", ultimo_personaje)
-	cfg.save(RUTA)
+	# Aparte y con cambio de nombre al final: un corte a medias no puede llevarse todo el progreso.
+	if cfg.save(RUTA + Guardado.PROVISIONAL) == OK:
+		DirAccess.rename_absolute(RUTA + Guardado.PROVISIONAL, RUTA)
 
 
 static func carta_libre(id: String) -> bool:

@@ -55,6 +55,13 @@
 - La caja fuerte pasa por la fase `ABRIENDO` (1,5 s): lo de dentro se decide al abrirse la puerta, con el mismo azar de siempre.
 - **En la sala**, cada encuentro es un puesto entero animado (`puestos.png`, 6 columnas por 4 fotogramas) y la tienda tiene tendero (lo pinta `decorado.gd`).
 - Todo lo dibuja `tools/generar_encuentros.py`, también la moneda, el cofre, el pedestal, la trampilla, el Bote, la tragaperras, la ruleta y el tablón.
+
+### Repaso general
+- **Pantallas con decorado** (`assets/pantallas`, las dibuja `tools/generar_pantallas.py`): tragaperras, ruleta, derrota, victoria, epílogo, elegir personaje y el telón de los menús. `Portada.telon/caja/boton` son las piezas comunes. En el selector, las cartas raras y legendarias llevan rayos detrás.
+- **Comprar con la fila llena y cancelar** devuelve el dinero y la carta sigue a la venta (`_devolver_compra`).
+- **Trampas:** el guante de la oleada sale en su sitio también para el invitado; si mueves la fila mientras llega, vuelve a elegir; lo comprado con recargo se devuelve al pillarla.
+- **Monedas que seguían como antes del recorte:** codicia (ahora agranda la bolsa), trileros, tratos y el premio por pillar una trampa.
+- **Guardado a prueba de cortes:** la partida y el progreso se escriben aparte y se cambian de nombre al acabar.
 - **La última apuesta ya no tiene trampas**: gana la carta más alta y punto.
 - `Red.VERSION` 2.8-4.
 

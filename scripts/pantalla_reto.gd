@@ -484,7 +484,7 @@ static func miles(n: int) -> String:
 
 # ---------------------------------------------------------------- dibujo
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 640, 360), Color8(20, 16, 30))
+	Portada.telon(self)
 	draw_string(Juego.fuente_grande, Vector2(0, 32), Idioma.t("RETO DIARIO"), HORIZONTAL_ALIGNMENT_CENTER, 640, 16,
 			COLOR_ORO)
 	if hay_mundial():

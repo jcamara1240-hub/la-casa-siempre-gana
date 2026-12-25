@@ -238,7 +238,7 @@ func _info(libre: bool, titulo: String, texto: String) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 640, 360), Color8(20, 16, 30))
+	Portada.telon(self)
 	draw_string(Juego.fuente_grande, Vector2(44, 28), Idioma.t("COLECCIÓN"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16,
 			COLOR_ORO)
 	var resumen := Idioma.t("CARTAS %d/%d   OBJETOS %d/%d   JEFES %d/%d   VICTORIAS %d") % [

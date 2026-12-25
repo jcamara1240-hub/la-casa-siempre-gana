@@ -382,7 +382,7 @@ func _mover(filas: int, columnas: int) -> void:
 
 # ---------------------------------------------------------------- dibujo
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 640, 360), Color8(20, 16, 30))
+	Portada.telon(self)
 	_texto(32, Idioma.t("CUENTA"), COLOR_ORO, true)
 	if online == null:
 		return

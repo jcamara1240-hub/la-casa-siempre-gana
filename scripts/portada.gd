@@ -4,6 +4,8 @@ extends RefCounted
 ## tools/generar_pisos.py; aquí se pinta lo que vive: los focos del cielo, la marquesina de bombillas,
 ## los neones de la fachada, los coches y la lluvia. El menú le presta el lienzo.
 
+const TELON: Texture2D = preload("res://assets/pantallas/telon.png")
+const ORO_BOTON := Color8(247, 198, 74)
 const COLOR_ORO := Color8(247, 198, 74)
 const MARQUESINA := Rect2(112, 50, 416, 60)
 const NEONES := [Color8(232, 110, 200), Color8(111, 195, 232), Color8(247, 198, 74), Color8(108, 207, 148)]
@@ -11,6 +13,31 @@ const NEONES := [Color8(232, 110, 200), Color8(111, 195, 232), Color8(247, 198, 
 var _fondo: Texture2D = load("res://assets/pisos/portada.png")
 var _t := 0.0
 var _gotas: Array = []
+
+
+## El telón de las pantallas del menú: el mismo fondo para todas.
+static func telon(l: CanvasItem) -> void:
+	l.draw_texture(TELON, Vector2.ZERO)
+
+
+## Una caja oscura con las esquinas cortadas, para leer encima de un decorado.
+static func caja(l: CanvasItem, r: Rect2, color := Color(0.05, 0.03, 0.08, 0.72)) -> void:
+	l.draw_rect(Rect2(r.position + Vector2(2, 0), Vector2(r.size.x - 4, r.size.y)), color)
+	l.draw_rect(Rect2(r.position + Vector2(0, 2), Vector2(2, r.size.y - 4)), color)
+	l.draw_rect(Rect2(r.end.x - 2, r.position.y + 2, 2, r.size.y - 4), color)
+
+
+## El botón de las pantallas de juego: con cuerpo, y dorado cuando lo señalas.
+static func boton(l: CanvasItem, r: Rect2, texto: String, activo := true, encima := false, marcado := false) -> void:
+	caja(l, Rect2(r.position + Vector2(0, 2), r.size).grow(1.0), Color8(20, 16, 30))
+	caja(l, r, ORO_BOTON if encima or marcado else (Color8(92, 66, 128) if activo else Color8(52, 44, 62)))
+	var dentro := r.grow(-1.0)
+	caja(l, dentro, Color8(143, 35, 64) if encima else (Color8(110, 74, 30) if marcado
+			else (Color8(53, 37, 80) if activo else Color8(34, 28, 42))))
+	l.draw_rect(Rect2(dentro.position + Vector2(3, 1), Vector2(dentro.size.x - 6, 1)),
+			Color(1, 1, 1, 0.16 if activo else 0.05))
+	l.draw_string(Juego.fuente, Vector2(r.position.x, roundf(r.get_center().y + 4.0)), texto,
+			HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 8, Color8(247, 236, 210) if activo else Color8(120, 110, 120))
 
 
 func _init() -> void:

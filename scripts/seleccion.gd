@@ -11,6 +11,7 @@ const COLOR_GRIS := Color8(168, 154, 142)
 const COLOR_FONDO := Color8(20, 16, 30)
 const COLOR_ROJO_CLARO := Color8(214, 61, 79)
 const ANCHO := 100.0
+const RETRATO := 62.0  # alto del retrato dentro de su ficha
 const CAJA_EXTREMO := Rect2(220, 282, 200, 16)
 const CAJA_EMPEZAR := Rect2(240, 302, 160, 20)
 const CAJA_VOLVER := Rect2(240, 327, 160, 18)
@@ -38,6 +39,7 @@ var entrada_j1 := Mando.TECLADO
 
 var _ids: Array = []
 var _texturas := {}
+var _minis := {}  # el retrato de cada uno: 5 fotogramas de 96x90
 var _indice := 0
 var _mesa := 0
 var _modo := 0  # 0: normal, 1: extremo, 2: imposible, 3: desfile de jefes
@@ -63,6 +65,7 @@ func _ready() -> void:
 	_ids = PersonajesDB.PERSONAJES.keys()
 	for id in _ids:
 		_texturas[id] = PersonajesDB.textura(id)
+		_minis[id] = load("res://assets/pantallas/mini_%s.png" % id)
 
 
 func abrir() -> void:
@@ -184,7 +187,7 @@ func _centrado(fuente: Font, tam: int, texto: String, x: float, ancho: float, y:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 640, 360), COLOR_FONDO)
+	Portada.telon(self)
 	_centrado(Juego.fuente_grande, 16, Idioma.t("ELIGE A TU JUGADOR"), 0, 640, 30, COLOR_ORO)
 	for i in _ids.size():
 		_dibujar_personaje(i)
@@ -204,19 +207,13 @@ func _draw() -> void:
 		if record > 0:
 			explicacion += "  " + Idioma.t("RÉCORD: %d") % record
 	_centrado(Juego.fuente, 8, explicacion, 0, 640, 275, COLOR_ROJO_CLARO if _modo > 0 else COLOR_GRIS)
-	draw_rect(CAJA_EXTREMO, Color8(143, 35, 64) if _modo > 0 else Color8(42, 31, 61))
-	draw_rect(CAJA_EXTREMO, COLOR_ROJO_CLARO, false, 1.0)
 	var estado := Idioma.t(["NORMAL", "EXTREMO", "IMPOSIBLE", "DESFILE"][_modo])
 	if Mando.activo:
 		estado += "  (%s)" % Mando.nombre_boton(JOY_BUTTON_X)
-	_centrado(Juego.fuente, 8, Idioma.t("MODO: %s") % estado, CAJA_EXTREMO.position.x, CAJA_EXTREMO.size.x, 293,
-			COLOR_CREMA)
+	Portada.boton(self, CAJA_EXTREMO, Idioma.t("MODO: %s") % estado, true, _modo > 0)
 	var libre := Progreso.personaje_libre(_ids[_indice])
-	draw_rect(CAJA_EMPEZAR, Color8(122, 90, 160) if libre else Color8(42, 31, 61))
-	_centrado(Juego.fuente, 8, Idioma.t("EMPEZAR"), CAJA_EMPEZAR.position.x, CAJA_EMPEZAR.size.x, 315,
-			COLOR_CREMA if libre else COLOR_GRIS)
-	draw_rect(CAJA_VOLVER, Color8(42, 31, 61))
-	_centrado(Juego.fuente, 8, Idioma.t("VOLVER"), CAJA_VOLVER.position.x, CAJA_VOLVER.size.x, 339, COLOR_CREMA)
+	Portada.boton(self, CAJA_EMPEZAR, Idioma.t("EMPEZAR"), libre, libre)
+	Portada.boton(self, CAJA_VOLVER, Idioma.t("VOLVER"))
 	_dibujar_caja_contrato()
 	_dibujar_coop()
 	if _contrato:
@@ -228,18 +225,39 @@ func _dibujar_personaje(i: int) -> void:
 	var id: String = _ids[i]
 	var datos: Dictionary = PersonajesDB.PERSONAJES[id]
 	var libre := Progreso.personaje_libre(id)
+	var elegido_ahora := i == _indice
 	draw_rect(caja, Color8(42, 31, 61))
-	draw_rect(caja, COLOR_ORO if i == _indice else Color8(74, 52, 102), false, 1.0)
+	draw_rect(Rect2(caja.position, Vector2(caja.size.x, RETRATO)),
+			Color8(92, 52, 108) if elegido_ahora else Color8(56, 40, 82))
+	if elegido_ahora and libre:  # los rayos de detrás
+		var c := caja.position + Vector2(caja.size.x * 0.5, RETRATO)
+		for k in 7:
+			var a := PI + (k + 0.25 + fmod(_t * 0.25, 1.0)) * PI / 7.0
+			var lejos := func(ang: float) -> Vector2:
+				var d := Vector2.from_angle(ang)
+				return c + d * minf(49.0 / maxf(absf(d.x), 0.01),
+						(RETRATO - 1.0) / maxf(absf(d.y), 0.01))
+			if a + 0.2 < TAU:
+				draw_colored_polygon(PackedVector2Array([c, lejos.call(a), lejos.call(a + 0.2)]),
+						Color(COLOR_ORO, 0.16))
+	draw_rect(caja, COLOR_ORO if elegido_ahora else Color8(74, 52, 102), false, 1.0)
+	draw_rect(Rect2(caja.position.x, caja.position.y + RETRATO, caja.size.x, 1),
+			COLOR_ORO if elegido_ahora else Color8(74, 52, 102))
 	if not _j2.is_empty() and i == int(_j2.indice):
 		draw_rect(caja.grow(-2.0), COLOR_J2, false, 1.0)
-	_dibujar_pegatina(caja, id)
 	var con_j2 := not _j2.is_empty() and i == int(_j2.indice)
 	var columna := int(_t * 2.5) % 2 if i != _indice and not con_j2 else 2 + int(_t * 8.0) % 4
 	var tinte := Color.WHITE if libre else Color(0.08, 0.06, 0.12)
 	if con_j2 and i == _indice:
 		tinte = TINTE_J2  # los dos con el mismo: el J2 irá teñido
-	draw_texture_rect_region(_texturas[id], Rect2(caja.position.x + 14, caja.position.y + 2, 72, 72),
-			PersonajesDB.recorte(columna), tinte)
+	# El retrato, y él mismo andando en la esquina (con su traje y su color)
+	var gesto := clampi(int(absf(sin(_t * 1.6)) * 5.0), 0, 4) if elegido_ahora or con_j2 else 0
+	draw_texture_rect_region(_minis[id], Rect2(caja.position.x + 2, caja.position.y + 1, 96, RETRATO - 1),
+			Rect2(gesto * 96, 0, 96, RETRATO - 1), tinte if not con_j2 or i != _indice else Color.WHITE)
+	if libre:
+		draw_texture_rect_region(_texturas[id], Rect2(caja.position.x + 1, caja.position.y + RETRATO - 24, 24, 24),
+				PersonajesDB.recorte(columna), tinte)
+	_dibujar_pegatina(caja, id)
 	var x := caja.position.x + 4
 	var ancho := caja.size.x - 8
 	if libre:
@@ -395,7 +413,7 @@ func _contrato_clic(p: Vector2) -> void:
 
 func _dibujar_contrato() -> void:
 	var id: String = _ids[_indice]
-	draw_rect(Rect2(0, 0, 640, 360), COLOR_FONDO)
+	Portada.telon(self)
 	_centrado(Juego.fuente_grande, 16, Idioma.t("CONTRATO DE LA CASA"), 0, 640, 24, COLOR_CALOR)
 	var calor := PersonajesDB.calor_de(_c_firmadas)
 	_centrado(Juego.fuente, 8,

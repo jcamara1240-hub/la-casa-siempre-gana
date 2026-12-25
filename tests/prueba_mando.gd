@@ -333,7 +333,7 @@ func _correr() -> void:
 	_ok(panel._sobre == 1, "abajo pasa a la siguiente apuesta")
 	await _pulsar(JOY_BUTTON_DPAD_UP)
 	await _pulsar(JOY_BUTTON_A)
-	_ok(juego.oro == 45, "A apuesta")
+	_ok(juego.oro == 50 - panel.APUESTAS_TRILEROS[0], "A apuesta")
 	for i in 600:
 		if panel._fase == panel.Fase.ELEGIR:
 			break

@@ -92,7 +92,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 640, 360), Color8(20, 16, 30))
+	Portada.telon(self)
 	draw_string(Juego.fuente_grande, Vector2(16, 22), Idioma.t("LOGROS"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, COLOR_ORO)
 	var c: Dictionary = Progreso.contadores
 	var resumen := Idioma.t("%d/%d   PARTIDAS %d   ENEMIGOS %d   MONEDAS %d   MEJOR COMBO %d") % [

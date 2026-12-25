@@ -12,6 +12,7 @@ const TIPOS := ["trileros", "doble_nada", "prestamista", "barra", "mendigo", "ca
 ## otros dos te los encuentras muy de vez en cuando (Tablon).
 const APARTE := ["tablon", "fantasma", "coleccionista"]
 const APUESTAS := [5, 10, 20]
+const APUESTAS_TRILEROS := [3, 6, 10]  # quien no pierde de vista la moneda gana siempre: menos en juego
 const PAGO_TRILEROS := 2.5
 const RONDAS_TRILEROS := 3
 const PROB_DOBLAR := 0.47
@@ -126,7 +127,7 @@ func _menu_inicial() -> void:
 	match _tipo:
 		"trileros":
 			_ir_a(Fase.MENU, Idioma.t("SIGUE LA MONEDA. SI ACIERTAS, COBRAS DOS VECES Y MEDIA."))
-			_botones_apuesta(_apostar_trileros)
+			_botones_apuesta(_apostar_trileros, APUESTAS_TRILEROS)
 		"doble_nada":
 			_ir_a(Fase.MENU, Idioma.t("PON TUS MONEDAS Y VE DOBLANDO. SI FALLAS, LO PIERDES TODO."))
 			_botones_apuesta(_apostar_doble)
@@ -151,8 +152,8 @@ func _menu_inicial() -> void:
 			_menu_coleccionista()
 
 
-func _botones_apuesta(accion: Callable) -> void:
-	for cantidad in APUESTAS:
+func _botones_apuesta(accion: Callable, cantidades := APUESTAS) -> void:
+	for cantidad in cantidades:
 		_boton(Idioma.t("APOSTAR %d") % cantidad, accion.bind(cantidad), Juego.oro_de() >= cantidad)
 	_salir()
 
