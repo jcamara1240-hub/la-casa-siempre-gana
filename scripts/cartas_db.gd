@@ -92,7 +92,7 @@ const CARTAS := {
 	"marcada": {"nombre": "Carta Marcada", "tipo": Tipo.MODIFICADOR, "rareza": 1, "mod": "crit", "valor": 0.25,
 		"desc": "El siguiente ataque tiene un 25% de hacer daño doble."},
 	"ficha_oro": {"nombre": "Ficha de Oro", "tipo": Tipo.MODIFICADOR, "rareza": 1, "mod": "oro", "valor": 1,
-		"desc": "Lo que mate el siguiente ataque suelta siempre una moneda."},
+		"desc": "Lo que mate el siguiente ataque suelta una moneda (8 por sala como mucho)."},
 	"resto": {"nombre": "Todo al Resto", "tipo": Tipo.MODIFICADOR, "rareza": 2, "mod": "resto", "valor": 8,
 		"desc": "El siguiente ataque hace +1 de daño por cada 8 monedas que tengas."},
 	"comodin": {"nombre": "Comodín", "tipo": Tipo.MODIFICADOR, "rareza": 2, "mod": "comodin", "valor": 0,

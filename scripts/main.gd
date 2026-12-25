@@ -61,6 +61,10 @@ const VIDA_JEFE_EXTREMO := 3.0
 const VIDA_JEFE_NORMAL := 2.0  # hardcore: antes 1,4
 # Los rangos (raro y élite) y su probabilidad viven en Enemigo (prob_rangos, tirar_rango).
 # El botín garantizado de un élite: una tirada, carta o corazón (si no, solo sus monedas).
+# Las monedas de cada sala salen de una bolsa, no de cada enemigo: así da igual que haya diez o cien.
+# Con esto se ganan unas 100 por piso y vaciar la tienda cuesta casi el doble: hay que elegir.
+const BOLSA := 7
+const BOLSA_FICHA := 8  # las que puede sacar la carta Ficha de Oro por sala, aparte de la bolsa
 const BOTIN_ELITE_CARTA := 0.2
 const BOTIN_ELITE_CORAZON := 0.3
 const PRESUPUESTO_MAX := 320
@@ -139,6 +143,8 @@ var _elites: Array = []  # por oleada, el rango de cada enemigo: [rango, modific
 var _oleada_base := 0  # los que había vivos justo al soltar la última oleada
 var _sala_previstos := 0  # enemigos que trae la sala entre todas las oleadas
 var _sala_bajas := 0
+var _bolsa := 0  # monedas que le quedan por soltar a esta sala
+var _bolsa_ficha := 0
 var _golpes_sala := 0
 var _por_nacer: Array = []  # [tiempo, tipo, posición, vida, rango, modificadores] de los que aún se están avisando
 var _sala_t := 0.0  # cronómetro de la propina
@@ -814,6 +820,7 @@ func _physics_process(delta: float) -> void:
 # ------------------------------------------------------------ combate
 func _empezar_combate() -> void:
 	en_combate = true
+	_llenar_bolsa()
 	_rotulo.callar()
 	_sala.poner_puertas(false)
 	Sonido.tocar("puerta_cierra")
@@ -1213,6 +1220,7 @@ func _cobrar_bote(r: Recogible) -> void:
 
 func _empezar_jefe() -> void:
 	en_combate = true
+	_llenar_bolsa()
 	_peleas_jefe += 1
 	_rotulo.callar()
 	_sala.poner_puertas(false)
@@ -1357,9 +1365,7 @@ func _al_morir_enemigo(posicion: Vector2, oro_prob: float, tipo: String, monedas
 		for i in _indices_botin():  # el Collar cura solo a quien lo lleva (y sigue en pie)
 			if Juego.stat("elite_cura", i) > 0.0 and Juego.vida_de(i) > 0:
 				Juego.curar(1, i)
-	for _i in monedas:
-		_soltar_moneda(posicion)
-	if Juego.azar_combate.randf() < oro_prob:
+	for _i in _de_la_bolsa(tipo, oro_prob, monedas, elite):
 		_soltar_moneda(posicion)
 	if tipo == "jefe":
 		sacudir(8.0)
@@ -1465,6 +1471,36 @@ func _mirar_ultima_baja(tipo: String) -> bool:
 
 ## En pareja cada moneda de enemigo es de uno (por turnos) y vuela hacia él. A la Heredera no le
 ## caen; al Borracho, a veces, dos.
+## Cuántas monedas deja uno al caer. El élite, siempre alguna; los demás, según lo que quede en la
+## bolsa y los que falten, para que no se vaya todo con la primera oleada.
+func _de_la_bolsa(tipo: String, oro_prob: float, monedas: int, elite: bool) -> int:
+	if tipo == "ratero":
+		return mini(monedas, 5)  # lo que te había robado
+	if tipo == "ficha_oro":  # cazarla siempre da algo; en la noche de suerte, todo
+		var premio := monedas if actual.get("raro", "") == "oro" else clampi(monedas, 1, maxi(_bolsa, 1))
+		_bolsa = maxi(_bolsa - premio, 0)
+		return premio
+	if oro_prob > 1.0 and _bolsa_ficha > 0:
+		_bolsa_ficha -= 1
+		return 1
+	if _bolsa <= 0 or oro_prob <= 0.0:
+		return 0
+	var salen := 0
+	if elite:
+		salen = mini(2 if Juego.piso < 3 else 1, _bolsa)
+	else:
+		var faltan := maxi(_sala_previstos - _sala_bajas, 0) + 1
+		var prob := float(_bolsa) / faltan * oro_prob / 0.3 * (2.0 if monedas > 0 else 1.0)
+		salen = 1 if Juego.azar_combate.randf() < prob else 0
+	_bolsa -= salen
+	return salen
+
+
+func _llenar_bolsa() -> void:
+	_bolsa = roundi(BOLSA * (COOP_PRESUPUESTO if Juego.coop else 1.0))
+	_bolsa_ficha = BOLSA_FICHA
+
+
 func _soltar_moneda(posicion: Vector2, dueno := -1) -> void:
 	if dueno < 0 and COOP_MONEDAS_REPARTIDAS and Juego.coop and jugadores.size() > 1:
 		dueno = _siguiente_dueno()

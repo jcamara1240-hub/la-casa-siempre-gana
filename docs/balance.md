@@ -57,6 +57,8 @@ rebalancear un jefe concreto, se toca ahí.
 | --- | --- | --- |
 | `PRECIO_CORAZON` | 18 | Precio base de un corazón en la tienda. |
 | `PRECIO_RANURA` | 25 | Precio base de una ranura extra. |
+| `BOLSA` | 7 | Monedas que sueltan entre todos los enemigos de una sala (en pareja, por 1,7). Antes salían por enemigo y con las salas llenas se ganaban unas 1.000 por piso. |
+| `BOLSA_FICHA` | 8 | Las que puede sacar aparte la carta Ficha de Oro en cada sala. |
 | `BOTIN_ELITE_CARTA` | 0,2 | Probabilidad de que un élite deje carta. |
 | `BOTIN_ELITE_CORAZON` | 0,3 | Probabilidad de que un élite deje corazón. |
 | `CURA_DESFILE` | 4 | Dos corazones entre jefe y jefe del desfile. |

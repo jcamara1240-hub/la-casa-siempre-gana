@@ -445,7 +445,7 @@ func _decidir(direccion: Vector2, dist: float, delta: float, horda: Horda) -> Ve
 			_cubilete(delta, horda)
 		"ficha_oro":
 			# Sale corriendo y suelta un buen premio si la pillas.
-			monedas_al_morir = 8
+			monedas_al_morir = 4
 			mov = -direccion.rotated(sin(_t * 2.0 + _fase) * 0.8) * vel
 		"camara":
 			_camara(direccion, delta, horda)

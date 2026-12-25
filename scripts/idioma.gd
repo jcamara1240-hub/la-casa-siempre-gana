@@ -41,7 +41,7 @@ const EN := {
 	"Carambola": "Trick Shot", "El siguiente ataque rebota 2 veces hacia otro enemigo.": "The next attack bounces twice to another enemy.",
 	"Sangre Fría": "Cold Blood", "El siguiente ataque ralentiza a los enemigos.": "The next attack slows enemies.",
 	"Carta Marcada": "Marked Card", "El siguiente ataque tiene un 25% de hacer daño doble.": "The next attack has a 25% chance of double damage.",
-	"Ficha de Oro": "Gold Chip", "Lo que mate el siguiente ataque suelta siempre una moneda.": "Whatever the next attack kills always drops a coin.",
+	"Ficha de Oro": "Gold Chip", "Lo que mate el siguiente ataque suelta una moneda (8 por sala como mucho).": "Whatever the next attack kills drops a coin (up to 8 per room).",
 	"Todo al Resto": "Go for Broke", "El siguiente ataque hace +1 de daño por cada 8 monedas que tengas.": "The next attack deals +1 damage for every 8 coins you hold.",
 	"Comodín": "Wild Card", "Se convierte en una copia de la carta de su izquierda.": "Becomes a copy of the card to its left.",
 	"Tapete Verde": "Green Felt", "TODOS los ataques a su derecha hacen +2 de daño.": "ALL attacks to its right deal +2 damage.",

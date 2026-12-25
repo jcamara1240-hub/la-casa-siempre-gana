@@ -37,7 +37,7 @@ const TEXTOS := {
 	"Carambola": "Karambolage", "El siguiente ataque rebota 2 veces hacia otro enemigo.": "Der nächste Angriff prallt 2-mal zu einem anderen Gegner ab.",
 	"Sangre Fría": "Kaltblütig", "El siguiente ataque ralentiza a los enemigos.": "Der nächste Angriff verlangsamt Gegner.",
 	"Carta Marcada": "Gezinkte Karte", "El siguiente ataque tiene un 25% de hacer daño doble.": "Der nächste Angriff macht mit 25% doppelten Schaden.",
-	"Ficha de Oro": "Goldchip", "Lo que mate el siguiente ataque suelta siempre una moneda.": "Was der nächste Angriff tötet, lässt immer eine Münze fallen.",
+	"Ficha de Oro": "Goldchip", "Lo que mate el siguiente ataque suelta una moneda (8 por sala como mucho).": "Was der nächste Angriff tötet, lässt eine Münze fallen (höchstens 8 pro Raum).",
 	"Todo al Resto": "Alles auf eine Karte", "El siguiente ataque hace +1 de daño por cada 8 monedas que tengas.": "Der nächste Angriff macht +1 Schaden je 8 Münzen, die du hast.",
 	"Comodín": "Joker", "Se convierte en una copia de la carta de su izquierda.": "Wird zur Kopie der Karte links von ihm.",
 	"Tapete Verde": "Grüner Filz", "TODOS los ataques a su derecha hacen +2 de daño.": "ALLE Angriffe rechts davon machen +2 Schaden.",

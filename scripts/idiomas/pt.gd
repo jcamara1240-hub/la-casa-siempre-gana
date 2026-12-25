@@ -36,7 +36,7 @@ const TEXTOS := {
 	"Carambola": "Tabelinha", "El siguiente ataque rebota 2 veces hacia otro enemigo.": "O próximo ataque ricocheteia 2 vezes em outro inimigo.",
 	"Sangre Fría": "Sangue Frio", "El siguiente ataque ralentiza a los enemigos.": "O próximo ataque deixa os inimigos lentos.",
 	"Carta Marcada": "Carta Marcada", "El siguiente ataque tiene un 25% de hacer daño doble.": "O próximo ataque tem 25% de chance de dano dobrado.",
-	"Ficha de Oro": "Ficha de Ouro", "Lo que mate el siguiente ataque suelta siempre una moneda.": "Quem morrer pro próximo ataque sempre solta uma moeda.",
+	"Ficha de Oro": "Ficha de Ouro", "Lo que mate el siguiente ataque suelta una moneda (8 por sala como mucho).": "Quem morrer pro próximo ataque solta uma moeda (no máximo 8 por sala).",
 	"Todo al Resto": "Tudo ou Nada", "El siguiente ataque hace +1 de daño por cada 8 monedas que tengas.": "O próximo ataque causa +1 de dano a cada 8 moedas que você tiver.",
 	"Comodín": "Coringa", "Se convierte en una copia de la carta de su izquierda.": "Vira uma cópia da carta à sua esquerda.",
 	"Tapete Verde": "Feltro Verde", "TODOS los ataques a su derecha hacen +2 de daño.": "TODOS os ataques à sua direita causam +2 de dano.",

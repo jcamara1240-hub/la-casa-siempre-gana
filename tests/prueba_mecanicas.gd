@@ -223,6 +223,21 @@ func _correr() -> void:
 	_ok(m._jugo._parada > 0.0, "una élite sí, un instante")
 	m._jugo.limpiar()
 
+	# ---- la bolsa de monedas de la sala: da igual cuántos caigan
+	J.piso = 5
+	m._sala_previstos = 200
+	m._sala_bajas = 0
+	m._llenar_bolsa()
+	var monedas_sala := 0
+	for i in 200:
+		m._sala_bajas += 1
+		monedas_sala += m._de_la_bolsa("ficha", 0.3, 4 if i % 10 == 0 else 0, i % 10 == 0)
+	_ok(monedas_sala > 0 and monedas_sala <= m.BOLSA, "doscientos enemigos no sueltan más que la bolsa (%d)" % monedas_sala)
+	_ok(m._de_la_bolsa("ratero", 0.3, 5, false) == 5, "lo robado se recupera aunque la bolsa esté vacía")
+	_ok(m._de_la_bolsa("ficha_oro", 0.0, 4, false) >= 1, "y cazar una Ficha de Oro siempre da algo")
+	_ok(m._de_la_bolsa("ficha", 2.0, 0, false) == 1, "la carta Ficha de Oro va aparte")
+	J.piso = 1
+
 	# ---- jefes con más ritmo (y más aún enfadados), salvo cuando están vendidos
 	var JefeS = load("res://scripts/jefe.gd")
 	var pez = JefeS.crear("pez")

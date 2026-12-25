@@ -393,7 +393,7 @@ func golpear(e: Enemigo, a: Dictionary, retroceso: Vector2) -> void:
 		color = COLOR_ORO
 		critico = true
 	if a.oro > 0:
-		e.oro_prob = 1.0
+		e.oro_prob = 2.0  # más de 1: la Ficha de Oro, moneda segura (main._de_la_bolsa)
 	var direccion := retroceso.normalized()
 	if direccion == Vector2.ZERO:
 		direccion = (e.position - centro_ataque().global_position).normalized()

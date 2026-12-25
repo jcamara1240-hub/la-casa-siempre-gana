@@ -35,7 +35,7 @@ const TEXTOS := {
 	"Carambola": "Carambola", "El siguiente ataque rebota 2 veces hacia otro enemigo.": "Il prossimo attacco rimbalza 2 volte verso un altro nemico.",
 	"Sangre Fría": "Sangue Freddo", "El siguiente ataque ralentiza a los enemigos.": "Il prossimo attacco rallenta i nemici.",
 	"Carta Marcada": "Carta Segnata", "El siguiente ataque tiene un 25% de hacer daño doble.": "Il prossimo attacco ha il 25% di probabilità di danno doppio.",
-	"Ficha de Oro": "Fiche d'Oro", "Lo que mate el siguiente ataque suelta siempre una moneda.": "Chi muore col prossimo attacco lascia sempre una moneta.",
+	"Ficha de Oro": "Fiche d'Oro", "Lo que mate el siguiente ataque suelta una moneda (8 por sala como mucho).": "Chi muore col prossimo attacco lascia una moneta (massimo 8 per stanza).",
 	"Todo al Resto": "Tutto sul Piatto", "El siguiente ataque hace +1 de daño por cada 8 monedas que tengas.": "Il prossimo attacco infligge +1 danno ogni 8 monete che hai.",
 	"Comodín": "Jolly", "Se convierte en una copia de la carta de su izquierda.": "Diventa una copia della carta alla sua sinistra.",
 	"Tapete Verde": "Panno Verde", "TODOS los ataques a su derecha hacen +2 de daño.": "TUTTI gli attacchi alla sua destra infliggono +2 danni.",
