@@ -481,6 +481,14 @@ func _correr() -> void:
 	_ok(m.actual.pos == inicio and not paused, "y se llega, sin quedarse en pausa")
 	_ok(m.jugador.position.distance_to(Sala.CENTRO) > 60.0, "por una puerta, no en medio")
 
+	# ---- con la sala ganada, lo que quedaba en el suelo ya no hace daño
+	m._ataques.zona_peligro(m.jugador.position, 40.0, 0.05, 5.0)
+	m._ataques.apagar_peligros()
+	var antes_del_charco: int = J.vida
+	await _esperar(30)
+	_ok(J.vida == antes_del_charco and not m._ataques.get_children().any(func(h): return h.has_method("apagar")),
+			"los charcos se apagan al ganar la sala")
+
 	# ---- el mapa de la pausa: solo lo pisado y lo de al lado; y los objetos, sin salirse de su panel
 	var plano := {Vector2i(0, 0): {"visitada": true}, Vector2i(1, 0): {"visitada": false},
 		Vector2i(2, 0): {"visitada": false}}

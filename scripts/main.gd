@@ -1299,6 +1299,7 @@ func presentar_espejo(id: String, desfile: bool) -> void:
 func _terminar_combate() -> void:
 	en_combate = false
 	_parar_filas()
+	_ataques.apagar_peligros()
 	actual.limpia = true
 	Juego.progreso_sala = -1.0
 	Juego.balas_sala = 1.0

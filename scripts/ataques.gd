@@ -368,6 +368,14 @@ func borrar_balas_enemigas() -> int:
 	return cuantas
 
 
+## La sala está ganada: ni una bala ni un charco de los que quedaban puede quitarte ya nada.
+func apagar_peligros() -> void:
+	borrar_balas_enemigas()
+	for h in get_children():
+		if h is ZonaPeligro:
+			h.apagar()
+
+
 func balas_enemigas_cerca(centro: Vector2, radio: float) -> int:
 	var cuantas := 0
 	var radio2 := radio * radio

@@ -119,7 +119,7 @@ func _draw() -> void:
 			draw_texture(_trofeo, p + Vector2(3, 3), Color(0.1, 0.08, 0.14))
 			draw_string(Juego.fuente, p + Vector2(20, 8), "???", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, COLOR_SECRETO)
 			draw_string(Juego.fuente, p + Vector2(20, 16), LogrosDB.pista(id), HORIZONTAL_ALIGNMENT_LEFT,
-					ANCHO_FILA - 24.0, 8,
+					ANCHO_FILA - 21.0, 8,
 					COLOR_GRIS)
 			continue
 		draw_texture(_trofeo, p + Vector2(3, 3),
@@ -127,7 +127,7 @@ func _draw() -> void:
 		draw_string(Juego.fuente, p + Vector2(20, 8), LogrosDB.nombre(id).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 8,
 				COLOR_ORO if ok else COLOR_PENDIENTE)
 		draw_string(Juego.fuente, p + Vector2(20, 16), LogrosDB.descripcion(id), HORIZONTAL_ALIGNMENT_LEFT,
-					ANCHO_FILA - 24.0, 8,
+					ANCHO_FILA - 21.0, 8,
 				COLOR_CREMA if ok else COLOR_GRIS)
 	Portada.boton(self, CAJA_VOLVER, Idioma.t("VOLVER"))
 	if _paginas > 1:

@@ -37,6 +37,14 @@ func _physics_process(delta: float) -> void:
 	queue_free()
 
 
+## Se deshace sin quemar ni reventar.
+func apagar() -> void:
+	set_physics_process(false)
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, 0.2)
+	tw.tween_callback(queue_free)
+
+
 ## A todos los que estén dentro (en cooperativo pueden ser los dos).
 func _quemar() -> void:
 	var lista: Array = _dueno.jugadores if _dueno.jugadores.size() > 1 else [_dueno.jugador]

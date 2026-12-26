@@ -64,6 +64,7 @@
 - **Rendimiento:** `Horda._separar_y_contener` mira cada pareja una vez; con 105 enemigos cuesta la mitad.
 - **Para quien empieza:** al elegir carta y en la tienda se ve en cuánto se queda el daño (`Combo.mejor_con`); la pausa enseña el mapa con leyenda y los objetos (`ResumenPausa`); balas enemigas con el centro claro y aro rosa.
 - **En el navegador (`PantallaWeb`):** la P también pausa (el Esc a pantalla completa es del navegador), salir de pantalla completa pausa solo, la pausa tiene el botón de pantalla completa y el juego llena el hueco aunque la escala no sea entera.
+- **Pantalla de carga de la web:** `web/carga.html` (la usa `html/custom_html_shell`), con la portada, el título en el idioma del navegador y ocho cartas que se van poniendo. La monta `tools/generar_carga.py`; si cambia la versión de Godot, hay que renovar `web/fuentes/plantilla.html`.
 - **Viaje rápido:** desde el mapa de la pausa se va a cualquier sala ya pisada si aquí las puertas están abiertas (`Main.salas_a_mano`, `_viajar_a`). El invitado online no: las salas las lleva el anfitrión.
 - **Marcador:** los objetos van en su bandeja y el recién cogido se señala; los rótulos de la partida (reto, extremo, deuda, calor, trato) se apilan (`Hud._dibujar_rotulos`).
 - **Botones:** todas las pantallas usan `Portada.boton`. El cooperativo online y el reto llevan a sus personajes a los lados.
