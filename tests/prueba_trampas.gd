@@ -65,7 +65,8 @@ func _probar_faenas() -> void:
 		match tipo:
 			"cartas":
 				_ok(J.cartas != fila, "cartas: cambia dos de sitio")
-				_ok(Combo.resolver(J.cartas, J.contexto_combo(false, 0)).total < antes, "cartas: y a peor")
+				var ahora: Dictionary = J.contexto_combo(false, 0)  # las dos filas, con lo mismo alrededor
+				_ok(Combo.resolver(J.cartas, ahora).total < Combo.resolver(fila, ahora).total, "cartas: y a peor")
 			"monedas": _ok(J.oro < 30, "monedas: sisa")
 			"bote": _ok(J.bote == 2, "bote: baja un paso")
 		_ok(m._trampas.se_puede_acusar(), "%s: después de la faena aún hay tiempo" % tipo)

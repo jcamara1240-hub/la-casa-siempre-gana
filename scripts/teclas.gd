@@ -106,6 +106,25 @@ static func asignar_boton(accion: String, boton: int) -> bool:
 	return true
 
 
+## Esc o P. La P deja de pausar si alguien la ha puesto para otra cosa.
+static func es_pausa(evento: InputEvent) -> bool:
+	if not (evento is InputEventKey and evento.pressed and not evento.echo):
+		return false
+	return evento.keycode == KEY_ESCAPE or (_pausa_con_p() and evento.physical_keycode == KEY_P)
+
+
+## Las de pausar. En el navegador, la P primero: a pantalla completa el Esc es suyo.
+static func texto_pausa() -> String:
+	if not _pausa_con_p():
+		return "ESC"
+	return "P / ESC" if OS.has_feature("web") else "ESC / P"
+
+
+static func _pausa_con_p() -> bool:
+	_preparar()
+	return not teclas.values().has(KEY_P)
+
+
 ## Cómo se llama la tecla principal de una acción ("" si no tiene).
 static func nombre(accion: String) -> String:
 	var todas := de(accion) if TECLAS_FABRICA.has(accion) else []
@@ -140,7 +159,7 @@ static func nombre_tecla(tecla: Key) -> String:
 		return Idioma.t(NOMBRES[tecla])
 	# La letra que pone en esa tecla con la distribución de este teclado (la Q de AZERTY es la A).
 	var impresa := tecla
-	if DisplayServer.get_name() != "headless":
+	if not ["headless", "web"].has(DisplayServer.get_name().to_lower()):
 		impresa = DisplayServer.keyboard_get_keycode_from_physical(tecla)
 	return OS.get_keycode_string(impresa if impresa != KEY_NONE else tecla).to_upper()
 

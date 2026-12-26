@@ -682,7 +682,7 @@ func _input(ev: InputEvent) -> void:
 
 static func _pide_pausa(ev: InputEvent) -> bool:
 	if ev is InputEventKey:
-		return ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE
+		return Teclas.es_pausa(ev)
 	return Mando.accion(ev) == "pausa"
 
 

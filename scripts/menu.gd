@@ -78,6 +78,12 @@ func abrir_pausa(salas := {}, donde := Vector2i.ZERO) -> void:
 	visible = true
 
 
+## Al salir de pantalla completa con la pausa ya abierta: que salga el botón para volver a ella.
+func rehacer_pausa() -> void:
+	if visible and _vista == Vista.PAUSA:
+		_ir_a(Vista.PAUSA)
+
+
 func cerrar() -> void:
 	visible = false
 
@@ -99,6 +105,8 @@ func _ir_a(vista: Vista) -> void:
 				_items.append("salir")
 		Vista.PAUSA:
 			_items = ["continuar", "opciones", "portada"]
+			if web and not Juego.tactil and not PantallaWeb.completa:
+				_items.insert(1, "pantalla")
 		Vista.OPCIONES:
 			_items = ["idioma", "musica", "efectos", "sacudida", "subtitulos", "numeros", "desglose", "vibracion",
 				"controles", "cambios", "volver"]
@@ -183,8 +191,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if _esperando != "":
 		_recibir_tecla(evento)
 		return
-	# Start en la pausa (o en las opciones abiertas desde ella) vuelve a la partida.
-	if Mando.accion(evento) == "pausa" and _vista != Vista.PRINCIPAL:
+	# Start o la P en la pausa (o en las opciones abiertas desde ella) vuelve a la partida.
+	var con_p: bool = Teclas.es_pausa(evento) and evento.keycode != KEY_ESCAPE
+	if (con_p or Mando.accion(evento) == "pausa") and _vista != Vista.PRINCIPAL:
 		if _desde_pausa:
 			Sonido.tocar("clic")
 			cerrar()
@@ -307,7 +316,10 @@ func _activar(id: String, sentido: int) -> void:
 			var i := Idioma.IDIOMAS.find(Idioma.actual)
 			Juego.cambiar_idioma(Idioma.IDIOMAS[wrapi(i + sentido, 0, Idioma.IDIOMAS.size())])
 		"pantalla":
-			Juego.cambiar_pantalla_completa(not Juego.pantalla_completa)
+			if OS.has_feature("web"):
+				PantallaWeb.alternar()
+			else:
+				Juego.cambiar_pantalla_completa(not Juego.pantalla_completa)
 		"sacudida":
 			Juego.siguiente_sacudida()
 		"subtitulos":
@@ -360,7 +372,8 @@ func _texto(id: String) -> String:
 		"controles": texto = Idioma.t("CONTROLES")
 		"cambios": texto = Idioma.t("QUÉ HAY NUEVO")
 		"idioma": texto = Idioma.t("IDIOMA: %s") % Idioma.NOMBRES[Idioma.actual]
-		"pantalla": texto = Idioma.t("PANTALLA COMPLETA: %s") % _si_no(Juego.pantalla_completa)
+		"pantalla": texto = Idioma.t("PANTALLA COMPLETA: %s") % _si_no(
+				PantallaWeb.completa if OS.has_feature("web") else Juego.pantalla_completa)
 		"sacudida": texto = Idioma.t("SACUDIDA DE PANTALLA: %s") % _sacudida()
 		"subtitulos": texto = Idioma.t("SUBTÍTULOS: %s") % _si_no(Juego.subtitulos)
 		"numeros": texto = Idioma.t("NÚMEROS DE DAÑO: %s") % _si_no(Juego.numeros_dano)
@@ -577,7 +590,7 @@ func filas_controles() -> Array:
 		[Idioma.t("ACUSAR A LA CASA DE TRAMPA"), Teclas.texto("trampa"), Mando.nombre("trampa")],
 		[Idioma.t("VOLCAR MESAS, COMPRAR Y JUGAR"), Teclas.texto("interactuar"), Mando.nombre("interactuar")],
 		[Idioma.t("ORDENAR LAS CARTAS"), Idioma.t("ARRASTRARLAS CON EL RATÓN"), Mando.nombre("cartas")],
-		[Idioma.t("PAUSAR"), "ESC", Mando.nombre("pausa")],
+		[Idioma.t("PAUSAR"), Teclas.texto_pausa(), Mando.nombre("pausa")],
 	]
 
 

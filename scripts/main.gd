@@ -286,6 +286,10 @@ func _crear_pantallas_extra() -> void:
 	_plataforma = Plataforma.new()
 	add_child(_plataforma)
 	_plataforma.superposicion.connect(_al_cambiar_superposicion)
+	if OS.has_feature("web"):
+		var pantalla_web := PantallaWeb.new()
+		pantalla_web.ha_salido.connect(_al_salir_de_completa)
+		add_child(pantalla_web)
 	_reto.online = _online
 	_crear_online()
 	_rotulo = RotuloDueno.new()
@@ -2236,8 +2240,7 @@ func _info_articulo(id: String, i := 0) -> Dictionary:
 
 func _unhandled_input(evento: InputEvent) -> void:
 	var del_mando: String = Mando.accion(evento)  # Start pausa, Y interactúa, X o LB órdago
-	if ((evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_ESCAPE)
-			or del_mando == "pausa"):
+	if Teclas.es_pausa(evento) or del_mando == "pausa":
 		quizas_pausar()
 		return
 	if get_tree().paused:
@@ -2327,6 +2330,15 @@ func quizas_pausar() -> void:
 func _al_cambiar_superposicion(activa: bool) -> void:
 	if activa:
 		quizas_pausar()
+
+
+## En el navegador, el Esc que saca de pantalla completa también pausa. Ni el ensayo ni la
+## entrada de un jefe se saltan por esto.
+func _al_salir_de_completa() -> void:
+	if Juego.ensayo or Juego.tactil or (_cinematica != null and _cinematica.en_curso()):
+		return
+	_menu.rehacer_pausa()
+	quizas_pausar()
 
 
 ## Algo de este ordenador tiene la partida parada: el menú, un panel, el final...

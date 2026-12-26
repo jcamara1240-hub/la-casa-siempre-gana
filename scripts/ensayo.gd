@@ -245,9 +245,10 @@ func _draw() -> void:
 		draw_rect(punto, COLOR_ORO if i <= _paso else Color8(74, 52, 102))
 	draw_rect(CAJA_SALTAR, COLOR_FONDO)
 	draw_rect(CAJA_SALTAR, Color8(74, 52, 102), false, 1.0)
+	var tecla := Mando.nombre("pausa") if Mando.activo else Teclas.texto_pausa().get_slice(" ", 0)
 	draw_string(Juego.fuente, CAJA_SALTAR.position + Vector2(0, 11),
-			Idioma.t("SALTAR") if Juego.tactil else "%s: %s" % [Mando.nombre("pausa") if Mando.activo else "ESC",
-			Idioma.t("SALTAR")], HORIZONTAL_ALIGNMENT_CENTER, CAJA_SALTAR.size.x, 8, COLOR_GRIS)
+			Idioma.t("SALTAR") if Juego.tactil else "%s: %s" % [tecla, Idioma.t("SALTAR")],
+			HORIZONTAL_ALIGNMENT_CENTER, CAJA_SALTAR.size.x, 8, COLOR_GRIS)
 	if _paso == Paso.TRAMPA and not _hecho and p._trampas.se_puede_acusar():
 		var hacia := Vector2(52.0 + absf(sin(_t * 6.0)) * 6.0, 18.0)  # ahí está el guante
 		draw_colored_polygon(PackedVector2Array([hacia, hacia + Vector2(10, -8), hacia + Vector2(10, 8)]), COLOR_ORO)

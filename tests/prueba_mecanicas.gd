@@ -448,6 +448,19 @@ func _correr() -> void:
 	_ok(parejas == 40 and iguales == 0, "dos cartas de enemigos ofrecen cosas distintas (%d iguales)" % iguales)
 	m.actual = sala_antes
 
+	# ---- pausar con la P, y en el navegador llenar el hueco
+	var pe := InputEventKey.new()
+	pe.physical_keycode = KEY_P
+	pe.keycode = KEY_P
+	pe.pressed = true
+	_ok(Teclas.es_pausa(pe), "la P pausa")
+	Teclas.asignar("ordago", KEY_P)
+	_ok(not Teclas.es_pausa(pe) and Teclas.texto_pausa() == "ESC", "si la P es de otra cosa, no pausa")
+	Teclas.de_fabrica()
+	var web = load("res://scripts/pantalla_web.gd")
+	_ok(web.conviene_entera(Vector2(1280, 720)) and web.conviene_entera(Vector2(1366, 768)), "a x2, entera")
+	_ok(not web.conviene_entera(Vector2(1200, 675)) and not web.conviene_entera(Vector2(600, 338)), "a x1,8, llena")
+
 	# ---- el mapa de la pausa: solo lo pisado y lo de al lado; y los objetos, sin salirse de su panel
 	var plano := {Vector2i(0, 0): {"visitada": true}, Vector2i(1, 0): {"visitada": false},
 		Vector2i(2, 0): {"visitada": false}}
