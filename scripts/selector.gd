@@ -7,7 +7,7 @@ signal saltada
 
 const ANCHO := 64
 const ALTO := 88
-const SEPARACION := 44
+const SEPARACION := 60
 
 const SALTAR := -1
 # Al abrirse, un instante en el que el botón de aceptar del mando no elige: si vienes
@@ -18,8 +18,10 @@ var _ids: Array = []
 var _texturas: Array = []
 var _titulo := ""
 var _completan: Array = []  # por carta, la mano secreta que completaría con tu fila ("" si ninguna)
+var _antes := 0  # el daño de tu fila ahora mismo
+var _despues: Array = []  # por carta, el que tendría con ella en su mejor sitio
+var _llena := false  # la fila: habría que cambiar una
 var _sobre := -2
-
 var _seguro := 0.0
 
 
@@ -36,6 +38,12 @@ func abrir(ids: Array, titulo: String) -> void:
 	# Se cargan aquí y no al pintar: una textura cargada durante _draw sale en blanco.
 	_texturas = ids.map(func(id): return CartasDB.textura_grande(id))
 	_completan = ids.map(func(id): return ManosDB.completa(id, Juego.cartas_de()))
+	var fila := Juego.cartas_de()
+	var ctx := Juego.contexto_combo()
+	ctx["mano_doble"] = false  # la del Tahúr es de una sola vez: aquí engañaría
+	_antes = roundi(Combo.resolver(fila, ctx).total)
+	_despues = ids.map(func(id): return Combo.mejor_con(fila, id, ctx))
+	_llena = not fila.has("")
 	_sobre = 0 if Mando.activo else -2
 	_seguro = SEGURO_MANDO
 	visible = true
@@ -138,8 +146,8 @@ func _draw() -> void:
 		if i == _sobre and (Mando.activo or Juego.coop):
 			draw_rect(caja.grow(3.0), Color8(247, 198, 74), false, 2.0)
 		var y := 44 + ALTO + 14.0
-		var cx := caja.position.x - 20
-		var cw := caja.size.x + 40
+		var cx := caja.position.x - 28
+		var cw := caja.size.x + 56
 		draw_string(Juego.fuente, Vector2(cx, y), CartasDB.nombre(id), HORIZONTAL_ALIGNMENT_CENTER, cw, 8,
 				Color8(247, 236, 210))
 		draw_string(Juego.fuente, Vector2(cx, y + 9), Idioma.t(CartasDB.NOMBRE_RAREZA[carta.rareza]),
@@ -147,8 +155,28 @@ func _draw() -> void:
 		draw_multiline_string(Juego.fuente, Vector2(cx, y + 22), CartasDB.descripcion(id), HORIZONTAL_ALIGNMENT_CENTER,
 				cw, 8, 5,
 				Color8(247, 236, 210))
+		_dibujar_dano(caja.get_center().x, 232.0, _despues[i])
 	var saltar := _caja_saltar()
 	Portada.boton(self, saltar, Idioma.t("SALTAR"), true, _sobre == SALTAR)
+
+
+## "DAÑO 14 > 28": lo que haría tu fila con esta carta bien puesta. Dónde ponerla es cosa tuya.
+func _dibujar_dano(x: float, y: float, despues: int) -> void:
+	var color := Color8(108, 207, 148) if despues > _antes else (Color8(168, 154, 142) if despues == _antes
+			else Color8(232, 90, 90))
+	var texto := "%s %d" % [Idioma.t("DAÑO"), _antes]
+	var final := str(despues)
+	var a := Juego.fuente.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	var b := Juego.fuente.get_string_size(final, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	var x0 := roundf(x - (a + b + 14.0) * 0.5)
+	Portada.caja(self, Rect2(x0 - 5.0, y - 10.0, a + b + 24.0, 13.0), Color(0.03, 0.02, 0.06, 0.9))
+	draw_string(Juego.fuente, Vector2(x0, y), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color8(168, 154, 142))
+	draw_colored_polygon(PackedVector2Array([Vector2(x0 + a + 4, y - 7), Vector2(x0 + a + 9, y - 3.5),
+		Vector2(x0 + a + 4, y)]), color)
+	draw_string(Juego.fuente, Vector2(x0 + a + 14.0, y), final, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
+	if _llena:
+		draw_string(Juego.fuente, Vector2(x - 60.0, y + 11.0), Idioma.t("CAMBIANDO UNA"), HORIZONTAL_ALIGNMENT_CENTER,
+				120, 8, Color8(120, 108, 130))
 
 
 ## Rayos que giran detrás de la carta: ninguno en las comunes, azules en las raras y dorados en las
@@ -175,5 +203,5 @@ func _dibujar_completa(mano: String, caja: Rect2) -> void:
 	for k in 3:
 		draw_rect(caja.grow(2.0 + k * 3.0 + pulso * 2.0), Color(color, 0.32 - k * 0.09))
 	var texto := ManosDB.nombre(mano).to_upper() if ManosDB.conocida(mano) else Idioma.t("¿MANO SECRETA?")
-	draw_string(Juego.fuente, Vector2(caja.position.x - 30, 246), texto, HORIZONTAL_ALIGNMENT_CENTER,
+	draw_string(Juego.fuente, Vector2(caja.position.x - 30, 255), texto, HORIZONTAL_ALIGNMENT_CENTER,
 			caja.size.x + 60, 8, color)

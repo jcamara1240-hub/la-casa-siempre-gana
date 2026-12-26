@@ -2186,7 +2186,7 @@ func _actualizar_hint_tienda() -> void:
 		if id != _articulo_mostrado[i]:
 			_articulo_mostrado[i] = id
 			_aviso.text = "" if Juego.tactil else Idioma.t("%s: COMPRAR") % _tecla_interactuar()
-			poner_info(i, _info_articulo(id))
+			poner_info(i, _info_articulo(id, i))
 
 
 func _articulo_cerca(quien: Node2D = null) -> Recogible:
@@ -2207,7 +2207,7 @@ func _toca(r: Recogible, quien: Node2D) -> bool:
 	return not quien.caido and r.position.distance_to(quien.position) <= Recogible.RADIO[r.clase]
 
 
-func _info_articulo(id: String) -> Dictionary:
+func _info_articulo(id: String, i := 0) -> Dictionary:
 	var info := {"origen": "tienda"}
 	if id.begins_with(PREFIJO_OBJETO):
 		var objeto := id.trim_prefix(PREFIJO_OBJETO)
@@ -2230,6 +2230,7 @@ func _info_articulo(id: String) -> Dictionary:
 		_:
 			info["nombre"] = CartasDB.nombre(id)
 			info["desc"] = CartasDB.descripcion(id)
+			info["con"] = Combo.mejor_con(Juego.cartas_de(i), id, Juego.contexto_combo(false, i))
 	return info
 
 
@@ -2318,7 +2319,7 @@ func quizas_pausar() -> void:
 	if _cinematica != null and _cinematica.en_curso():
 		_cinematica.saltar()
 	get_tree().paused = true
-	_menu.abrir_pausa()
+	_menu.abrir_pausa(salas, _hud.posicion_actual)
 	_pareja.avisar_pausa(true)
 
 
@@ -3058,6 +3059,7 @@ func _poner_sustituir(i: int) -> void:
 	var b := barra_de(q)
 	if b != null:
 		b.modo_sustituir = true
+		b.carta_nueva = _carta_pendiente
 
 
 func _quitar_sustituir() -> void:

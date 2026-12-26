@@ -18,6 +18,7 @@ const COLOR_CREMA := Color8(247, 236, 210)
 const COLOR_ORO := Color8(247, 198, 74)
 const COLOR_GRIS := Color8(168, 154, 142)
 const COLOR_ROJO := Color8(214, 61, 79)
+const COLOR_VERDE := Color8(108, 207, 148)
 const COLOR_FIEBRE := Color8(240, 129, 60)
 const COLOR_MARCO := Color8(74, 52, 102)
 const COLOR_SUMA := Color8(46, 111, 176)
@@ -42,6 +43,7 @@ static var _ordenando: BarraCartas = null
 
 var en_combate := false
 var modo_sustituir := false
+var carta_nueva := ""  # la que espera sitio, mientras se elige cuál cambiar
 var info_externa: Dictionary = {}  # lo que señalas fuera de la fila: objetos, artículos
 var modo_cartas := false  # ordenando la fila con el mando
 ## Cooperativo: ¿es este evento del que tiene el panel abierto? (lo pone main; sin él, de todos).
@@ -642,6 +644,8 @@ func _dibujar_combo() -> void:
 		draw_set_transform(Vector2.ZERO)
 	else:
 		draw_string(Juego.fuente_grande, Vector2(x, y), numero, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, color)
+	if not compacta and _etiqueta_t <= 0.0:
+		_dibujar_propuesta(x + Juego.fuente_grande.get_string_size(numero, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
 	if _etiqueta_t > 0.0 and not compacta:
 		var ancho := Juego.fuente_grande.get_string_size(numero, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		# El multiplicador entra de golpe al doble de tamaño (creciendo hacia la derecha,
@@ -654,6 +658,24 @@ func _dibujar_combo() -> void:
 		draw_string(Juego.fuente_grande, Vector2(0.0, 6.0), _etiqueta,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 16, color_etiqueta)
 		draw_set_transform(Vector2.ZERO)
+
+
+## Al lado del daño, en qué se quedaría: con la carta de la tienda que miras, o cambiando por la nueva
+## la que señalas.
+func _dibujar_propuesta(x: float) -> void:
+	var queda := -1
+	if modo_sustituir and carta_nueva != "" and _sobre >= 0 and _sobre < _fila().size():
+		var otra := _fila().duplicate()
+		otra[_sobre] = carta_nueva
+		queda = roundi(Combo.resolver(otra, Juego.contexto_combo(false, indice)).total)
+	elif info_externa.has("con"):
+		queda = int(info_externa.con)
+	if queda < 0:
+		return
+	var ahora := roundi(_total_visible)
+	var color := COLOR_VERDE if queda > ahora else (COLOR_GRIS if queda == ahora else COLOR_ROJO)
+	draw_colored_polygon(PackedVector2Array([Vector2(x + 6, 29), Vector2(x + 13, 35.5), Vector2(x + 6, 42)]), color)
+	draw_string(Juego.fuente_grande, Vector2(x + 19, 42), str(queda), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, color)
 
 
 func _dibujar_info() -> void:

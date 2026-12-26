@@ -62,6 +62,7 @@
 - **Objetos ilustrados** a 24 (`assets/pasivos/medianos`: pedestales, tienda, colección) y a 48 (`grandes`: cuando te lo dan), con `ObjetosDB.ilustracion`. Símbolos de los rodillos a 32 y puertas del ascensor nuevas.
 - **Avisos** (logros, "a un paso de"): esperan a que acabe la pelea. Cada transformación tiene su emblema (`Hud.EMBLEMAS`).
 - **Rendimiento:** `Horda._separar_y_contener` mira cada pareja una vez; con 105 enemigos cuesta la mitad.
+- **Para quien empieza:** al elegir carta y en la tienda se ve en cuánto se queda el daño (`Combo.mejor_con`); carteles en las puertas (`Sala._dibujar_cartel_puerta`); la pausa enseña el mapa con leyenda y los objetos (`ResumenPausa`); balas enemigas con el centro claro y aro rosa.
 - **Cartas del suelo:** la del élite tiene su propio azar y lo ya ofrecido en una sala no se repite (`_oferta_de`; en el reto diario, solo lo primero).
 - **Trileros más difíciles:** más cruces, más rápidos, sin compás fijo y con amagos.
 - **Comprar con la fila llena y cancelar** devuelve el dinero y la carta sigue a la venta (`_devolver_compra`).

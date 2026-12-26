@@ -899,6 +899,7 @@ func _aplicar_estado(e: Dictionary) -> void:
 		_sust_de = de
 		p._sustituyendo = de if e.sustituir != "" else -1
 		p._barra.modo_sustituir = e.sustituir != "" and de == p._barra.indice
+		p._barra.carta_nueva = String(e.sustituir)
 	elif e.has("sust_de") and e.sust_de is int:
 		_sust_de = e.sust_de
 		if p._carta_pendiente != "":

@@ -41,6 +41,8 @@ var _items: Array = []
 var _indice := 0
 var _caen: Array = []
 var _portada: Portada
+var _salas := {}  # las del piso, para el mapa de la pausa
+var _donde := Vector2i.ZERO
 var _cartas_fondo: Array = []
 var _tex_premio: Texture2D  # lo que abre la categoría de cliente siguiente
 var _objetivo: Dictionary = {}  # Progreso.siguiente_objetivo()
@@ -66,7 +68,11 @@ func abrir_principal() -> void:
 	visible = true
 
 
-func abrir_pausa() -> void:
+## Con el piso, para enseñar el mapa a un lado; sin él (en el ensayo), solo los botones.
+func abrir_pausa(salas := {}, donde := Vector2i.ZERO) -> void:
+	_salas = salas
+	_donde = donde
+	ResumenPausa.preparar()
 	_desde_pausa = true
 	_ir_a(Vista.PAUSA)
 	visible = true
@@ -404,6 +410,8 @@ func _draw() -> void:
 		_dibujar_instrucciones()
 		_dibujar_cliente()
 		_dibujar_encargos()
+	if _vista == Vista.PAUSA and not _salas.is_empty():
+		ResumenPausa.pintar(self, _salas, _donde, get_local_mouse_position())
 	if _vista == Vista.CONTROLES:
 		_dibujar_controles()
 	if _vista == Vista.CAMBIOS:

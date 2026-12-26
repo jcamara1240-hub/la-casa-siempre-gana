@@ -448,6 +448,17 @@ func _correr() -> void:
 	_ok(parejas == 40 and iguales == 0, "dos cartas de enemigos ofrecen cosas distintas (%d iguales)" % iguales)
 	m.actual = sala_antes
 
+	# ---- el mapa de la pausa: solo lo pisado y lo de al lado; y los objetos, sin salirse de su panel
+	var plano := {Vector2i(0, 0): {"visitada": true}, Vector2i(1, 0): {"visitada": false},
+		Vector2i(2, 0): {"visitada": false}}
+	var resumen = load("res://scripts/resumen_pausa.gd")
+	_ok(resumen.se_ve(plano, Vector2i(1, 0)) and not resumen.se_ve(plano, Vector2i(2, 0)),
+			"el mapa no enseña salas que aún no están al lado")
+	for cuantos in [1, 12, 30, 44]:
+		var ultima: Rect2 = resumen.casilla(cuantos - 1, cuantos)
+		_ok(resumen.PANEL_OBJETOS.encloses(ultima) and ultima.end.y <= resumen.PANEL_OBJETOS.position.y + 146.0,
+				"%d objetos caben en la pausa" % cuantos)
+
 	# ---- la codicia agranda la bolsa de la sala, no suelta una moneda por enemigo
 	J.trato = {}
 	m._llenar_bolsa()

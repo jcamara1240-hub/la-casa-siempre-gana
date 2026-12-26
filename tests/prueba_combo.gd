@@ -28,6 +28,13 @@ func _cartas_validas() -> void:
 				or grande.get_size() != Vector2(64, 88)):
 			_fallos += 1
 			print("MAL  falta el dibujo (pequeño o grande) de ", id)
+	# Lo que se promete al elegir carta: el mejor sitio, y nunca menos que dejarla al final.
+	for caso in [[["bala", "", ""], "afilar"], [["bala", "abanico", ""], "doble_nada"], [["bala", "abanico"], "as_picas"]]:
+		var fila: Array = caso[0]
+		var con: int = Combo.mejor_con(fila, caso[1])
+		if con <= roundi(Combo.resolver(fila).total):
+			_fallos += 1
+			print("MAL  ", caso[1], " tendría que subir el daño de ", fila, " y da ", con)
 	for id in ObjetosDB.TRANSFORMACIONES:
 		if not ObjetosDB.OBJETOS.has(load("res://scripts/hud.gd").EMBLEMAS.get(id, "")):
 			_fallos += 1

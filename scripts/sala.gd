@@ -18,6 +18,9 @@ const HUECOS := {
 	Vector2i.LEFT: Rect2(0, 144, 16, 32),
 	Vector2i.RIGHT: Rect2(624, 144, 16, 32),
 }
+# El cartel que dice qué hay detrás: al lado del hueco, sin taparlo.
+const CARTELES := {Vector2i.UP: Vector2(350, 22), Vector2i.DOWN: Vector2(350, 294), Vector2i.LEFT: Vector2(13, 134),
+	Vector2i.RIGHT: Vector2(627, 134)}
 # Plantillas de columnas: posiciones en casillas relativas al centro.
 const PLANTILLAS := [
 	[],
@@ -521,6 +524,7 @@ func _draw() -> void:
 	_dibujar_pared()
 	for d in _vecinas:
 		_dibujar_puerta(d)
+		_dibujar_cartel_puerta(d)
 	_dibujar_rotulo()
 
 
@@ -645,6 +649,24 @@ func _dibujar_puerta(d: Vector2i) -> void:
 			draw_set_transform(Vector2(640, 144), PI / 2.0)
 			draw_texture_rect_region(_puertas, Rect2(0, 0, 32, 16), Rect2(origen.position, Vector2(32, 16)))
 			draw_set_transform(Vector2.ZERO)
+
+
+## Encima de cada puerta, qué hay detrás: la tienda, el tesoro, el jefe... Más apagado si ya has estado.
+## En combate no: las puertas están cerradas y ahí no se mira.
+func _dibujar_cartel_puerta(d: Vector2i) -> void:
+	var tipo: int = _vecinas[d].tipo
+	if not _puertas_abiertas or not ROTULOS.has(tipo):
+		return
+	var c: Vector2 = CARTELES[d]
+	var color: Color = ROTULOS[tipo][1]
+	if _vecinas[d].get("visitada", false):
+		color = color.darkened(0.45)
+	var caja := Rect2(c - Vector2(11, 8), Vector2(22, 16))
+	draw_rect(caja.grow(1.0), Color8(20, 16, 30))
+	draw_rect(caja, color.darkened(0.78))
+	draw_rect(caja, color, false, 1.0)
+	draw_texture_rect_region(_adornos, Rect2(c - Vector2(8, 7), Vector2(16, 16)),
+			Rect2(ROTULOS[tipo][0] * 16, 0, 16, 16), color.lightened(0.35))
 
 
 func _fila_puerta(vecina: Dictionary) -> int:

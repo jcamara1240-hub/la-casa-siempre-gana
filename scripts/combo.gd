@@ -37,6 +37,26 @@ static func ataque_suelto(id: String, dano: float, n: int) -> Dictionary:
 	return a
 
 
+## El total de la fila con esa carta en su mejor sitio: en cualquier hueco, o cambiándola por la que
+## menos falta haga si ya no cabe. Es lo que se enseña al elegir carta y en la tienda.
+static func mejor_con(fila: Array, id: String, ctx := {}) -> int:
+	var mejor := 0.0
+	if fila.has(""):
+		var puestas: Array = fila.filter(func(c): return c != "")
+		for k in puestas.size() + 1:
+			var otra := puestas.duplicate()
+			otra.insert(k, id)
+			while otra.size() < fila.size():
+				otra.append("")
+			mejor = maxf(mejor, resolver(otra, ctx).total)
+	else:
+		for k in fila.size():
+			var otra := fila.duplicate()
+			otra[k] = id
+			mejor = maxf(mejor, resolver(otra, ctx).total)
+	return roundi(mejor)
+
+
 static func resolver(fila: Array, ctx := {}) -> Dictionary:
 	var pendiente := _pendiente_vacio()
 	var aura := {"dano": float(ctx.get("dano_global", 0.0)), "perfora": 0}

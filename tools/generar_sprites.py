@@ -7,7 +7,7 @@ Necesita Pillow. Escribe en assets/ y se puede relanzar siempre que cambie algo.
 import math
 import random
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageColor
 
 RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "assets"
@@ -351,14 +351,15 @@ def rodillos():
 
 
 # ---------------------------------------------------------------- proyectiles y efectos
-def con_halo(img, cerca="R", lejos="o"):
-    """Rodea lo opaco de un halo cálido semitransparente (dos anillos): las balas enemigas
-    se leen sobre cualquier fondo. Agranda el lienzo dos píxeles por cada lado."""
+def con_halo(img, cerca="#ff5a78", lejos="k"):
+    """Rodea lo opaco de un aro rosa encendido y de otro oscuro: las balas enemigas se leen sobre
+    cualquier suelo, también con la pantalla en rojo. Agranda el lienzo dos píxeles por cada lado."""
     base = lienzo(img.width + 4, img.height + 4)
     base.alpha_composite(img, (2, 2))
     salida = base.copy()
-    for letra, alfa in ((cerca, 190), (lejos, 80)):
+    for letra, alfa in ((cerca, 255), (lejos, 170)):
         siguiente = salida.copy()
+        color = ImageColor.getrgb(letra) if letra.startswith("#") else rgba(letra)
         for y in range(base.height):
             for x in range(base.width):
                 if salida.getpixel((x, y))[3]:
@@ -368,7 +369,7 @@ def con_halo(img, cerca="R", lejos="o"):
                     if 0 <= i < base.width and 0 <= j < base.height and salida.getpixel((i, j))[3]:
                         # en diagonal, más flojo: el halo sale redondeado
                         a = alfa if dx == 0 or dy == 0 else alfa // 2
-                        siguiente.putpixel((x, y), rgba(letra)[:3] + (a,))
+                        siguiente.putpixel((x, y), color[:3] + (a,))
                         break
         salida = siguiente
     return salida
@@ -378,9 +379,9 @@ def proyectiles():
     guardar(sprite([
         "..kkk...", ".kyyyk..", "kyccyok.", "kyccyok.", "kyyyook.", ".kyook..", "..kkk...",
     ], 8), "efectos/bala.png")
-    # Las enemigas llevan halo rojo y naranja: siempre se distinguen de las tuyas y del suelo.
+    # Las enemigas, con el centro claro y el aro rosa: las tuyas son doradas y no lo llevan.
     guardar(con_halo(sprite([
-        "..kkkk..", ".kRRRRk.", "kRRoyRRk", "kRoyyoRk", "kRoyyoRk", "kRRoyRRk", ".kRRRRk.", "..kkkk..",
+        "..kkkk..", ".kRccRk.", "kRccccRk", "kcccccck", "kcccccck", "kRccccRk", ".kRccRk.", "..kkkk..",
     ], 8)), "efectos/bala_enemiga.png")
     guardar(con_halo(sprite([
         "..kkkk..", ".kBBBBk.", "kBcBBBBk", "kBBBBBBk", "kBBBBBBk", "kBBBBcBk", ".kBBBBk.", "..kkkk..",
