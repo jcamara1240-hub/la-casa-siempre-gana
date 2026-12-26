@@ -15,6 +15,11 @@ const APUESTAS := [5, 10, 20]
 const APUESTAS_TRILEROS := [3, 6, 10]  # quien no pierde de vista la moneda gana siempre: menos en juego
 const PAGO_TRILEROS := 2.5
 const RONDAS_TRILEROS := 3
+## Por ronda: cuántos cruces hace y lo que tarda en cada uno. Al final de cada ronda aprieta más.
+const CRUCES_TRILEROS := [9, 12, 16]
+const RITMO_TRILEROS := [0.24, 0.18, 0.135]
+const APRETON := 0.8  # el último tercio de los cruces
+const AMAGO := 0.3  # probabilidad de que dos copas hagan como que se cruzan y vuelvan
 const PROB_DOBLAR := 0.47
 const MAX_DOBLES := 5
 const X_COPAS := [380.0, 475.0, 570.0]
@@ -38,6 +43,7 @@ var _bola := 1
 var _revelar := -1
 var _mezclas := 0
 var _ritmo := 0.3
+var _amago := false  # este cruce es de mentira
 var _a := 0
 var _b := 1
 var _copa_mando := -1  # con el mando: el hueco (0, 1 o 2) de la copa señalada
@@ -171,21 +177,32 @@ func _apostar_trileros(cantidad: int) -> void:
 
 func _empezar_mezcla() -> void:
 	_revelar = -1
-	_mezclas = 6 + _rondas * 3
-	_ritmo = 0.3 - _rondas * 0.06
+	_mezclas = CRUCES_TRILEROS[_ronda_trileros()]
 	_ir_a(Fase.MEZCLA, Idioma.t("MEZCLANDO..."))
 	_siguiente_cruce()
 
 
+func _ronda_trileros() -> int:
+	return clampi(_rondas, 0, CRUCES_TRILEROS.size() - 1)
+
+
 func _siguiente_cruce() -> void:
+	var ronda := _ronda_trileros()
+	# Sin compás fijo, que no se le coja el tranquillo.
+	_ritmo = RITMO_TRILEROS[ronda] * _azar.randf_range(0.85, 1.15)
+	if _mezclas <= CRUCES_TRILEROS[ronda] / 3:
+		_ritmo *= APRETON
 	_mezclas -= 1
 	_reloj = _ritmo
+	_amago = _azar.randf() < AMAGO
 	_a = _azar.randi() % 3
 	_b = (_a + 1 + _azar.randi() % 2) % 3
 	Sonido.tocar("mezclar")
 
 
 func _terminar_cruce() -> void:
+	if _amago:
+		return
 	var t: float = _copas[_a]
 	_copas[_a] = _copas[_b]
 	_copas[_b] = t
@@ -509,6 +526,8 @@ func _x_copa(i: int) -> float:
 	if _fase == Fase.MEZCLA and (i == _a or i == _b):
 		var otro: int = _b if i == _a else _a
 		var avance := 1.0 - clampf(_reloj / _ritmo, 0.0, 1.0)
+		if _amago:  # llega casi a la mitad y se vuelve
+			avance = sin(avance * PI) * 0.45
 		hueco = lerpf(_copas[i], _copas[otro], avance)
 	return lerpf(X_COPAS[0], X_COPAS[2], hueco / 2.0)
 

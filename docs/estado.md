@@ -62,6 +62,8 @@
 - **Objetos ilustrados** a 24 (`assets/pasivos/medianos`: pedestales, tienda, colección) y a 48 (`grandes`: cuando te lo dan), con `ObjetosDB.ilustracion`. Símbolos de los rodillos a 32 y puertas del ascensor nuevas.
 - **Avisos** (logros, "a un paso de"): esperan a que acabe la pelea. Cada transformación tiene su emblema (`Hud.EMBLEMAS`).
 - **Rendimiento:** `Horda._separar_y_contener` mira cada pareja una vez; con 105 enemigos cuesta la mitad.
+- **Cartas del suelo:** la del élite tiene su propio azar y lo ya ofrecido en una sala no se repite (`_oferta_de`; en el reto diario, solo lo primero).
+- **Trileros más difíciles:** más cruces, más rápidos, sin compás fijo y con amagos.
 - **Comprar con la fila llena y cancelar** devuelve el dinero y la carta sigue a la venta (`_devolver_compra`).
 - **Trampas:** el guante de la oleada sale en su sitio también para el invitado; si mueves la fila mientras llega, vuelve a elegir; lo comprado con recargo se devuelve al pillarla.
 - **Monedas que seguían como antes del recorte:** codicia (ahora agranda la bolsa), trileros, tratos y el premio por pillar una trampa.

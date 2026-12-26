@@ -1229,10 +1229,11 @@ func herir(cantidad: int, i := -1) -> void:
 ## Saca cartas distintas entre sí. Con suerte > 0 salen más raras (tesoros).
 ## Las que ya llevas repetidas hasta el tope no salen: se tiran y se vuelve a sacar,
 ## así quien no lleva ninguna al tope ve lo mismo que antes con el mismo azar.
-func robar_cartas(cuantas: int, suerte := 0.0, rng: RandomNumberGenerator = null, i := -1) -> Array:
+## En "fuera", las que no pueden salir.
+func robar_cartas(cuantas: int, suerte := 0.0, rng: RandomNumberGenerator = null, i := -1, fuera: Array = []) -> Array:
 	if rng == null:
 		rng = azar
-	var bolsa: Array = CartasDB.CARTAS.keys().filter(func(id): return carta_en_bolsa(id))
+	var bolsa: Array = CartasDB.CARTAS.keys().filter(func(id): return carta_en_bolsa(id) and not fuera.has(id))
 	var elegidas: Array = []
 	var suerte_total := suerte + stat("suerte", i)
 	while elegidas.size() < cuantas and not bolsa.is_empty():

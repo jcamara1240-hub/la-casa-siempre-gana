@@ -61,6 +61,8 @@ rebalancear un jefe concreto, se toca ahí.
 | `BOLSA_FICHA` | 8 | Las que puede sacar aparte la carta Ficha de Oro en cada sala. |
 | `TratosDB.CODICIA_BOLSA` | 2,5 | Por cuánto crece la bolsa con el trato de la codicia. Antes, media moneda por enemigo. |
 | `PanelEvento.APUESTAS_TRILEROS` | 3, 6, 10 | Antes 5, 10 y 20: quien sigue la moneda gana siempre. |
+| `PanelEvento.CRUCES_TRILEROS` / `RITMO_TRILEROS` | 9, 12, 16 / 0,24, 0,18, 0,135 s | Cruces por ronda y lo que dura cada uno. Antes 6, 9 y 12 a 0,30, 0,24 y 0,18, siempre al mismo compás. |
+| `PanelEvento.AMAGO` | 0,3 | Cruces de mentira: las copas se acercan y se vuelven. |
 | `Trampas.PREMIO` / `PREMIO_PISO` | 5 / 2 | Lo que se cobra al pillar una trampa: 7 en el piso 1. Antes 14, y subía de 6 en 6. |
 | `BOTIN_ELITE_CARTA` | 0,2 | Probabilidad de que un élite deje carta. |
 | `BOTIN_ELITE_CORAZON` | 0,3 | Probabilidad de que un élite deje corazón. |

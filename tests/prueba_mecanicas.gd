@@ -409,6 +409,18 @@ func _correr() -> void:
 	m._cerrar_selector()
 	_ok(J.oro == 30, "y cerrar otra cosa después no devuelve nada")
 
+	# ---- dos cartas en la misma sala no ofrecen lo mismo
+	var repes := 0
+	var sala_antes: Dictionary = m.actual
+	for n_sala in 60:
+		m.actual = {"semilla": n_sala}
+		var una: Array = m._oferta_de({"etiqueta": "elite1"}, 0)
+		var otra: Array = m._oferta_de({}, 0)
+		if una.size() != 2 or otra.size() != 2 or una.any(func(id): return otra.has(id)):
+			repes += 1
+	_ok(repes == 0, "la carta del élite y la de la sala ofrecen cartas distintas (%d repetidas)" % repes)
+	m.actual = sala_antes
+
 	# ---- la codicia agranda la bolsa de la sala, no suelta una moneda por enemigo
 	J.trato = {}
 	m._llenar_bolsa()

@@ -1429,6 +1429,9 @@ func _al_morir_rango(e: Enemigo) -> void:
 	var tirada := Juego.azar.randf()
 	if tirada < BOTIN_ELITE_CARTA:
 		var carta := _crear_recogible(Recogible.Clase.CARTA, Progreso.ruta_dorso(), e.position)
+		# Con su propio azar: sin él ofrecía lo mismo que la de limpiar la sala.
+		actual["cartas_elite"] = int(actual.get("cartas_elite", 0)) + 1
+		carta.datos = {"etiqueta": "elite%d" % actual.cartas_elite}
 		if Juego.coop and jugadores.size() > 1:
 			_dar_dueno(carta, _siguiente_dueno())  # la carta de élite, por turnos
 	elif tirada < BOTIN_ELITE_CARTA + BOTIN_ELITE_CORAZON:
@@ -2504,10 +2507,7 @@ func recogido(r: Recogible, quien: Node2D = null) -> void:
 				actual[Juego.clave("robada_cogida", i)] = true
 				abrir_selector([String(r.datos.fija)], Idioma.t("CARTA ROBADA AL JEFE"))
 				return
-			# La del Bote ofrece más y mejores; la de siempre, dos.
-			abrir_selector(Juego.robar_cartas(int(r.datos.get("cuantas", 2)), float(r.datos.get("suerte", 0.0)),
-					Juego.azar_para(int(actual.semilla), String(r.datos.get("etiqueta", "eleccion")) + _sufijo(i)), i),
-					Idioma.t("ELIGE UNA CARTA"))
+			abrir_selector(_oferta_de(r.datos, i), Idioma.t("ELIGE UNA CARTA"))
 		Recogible.Clase.EVENTO:
 			if r.datos.has("tablon"):
 				_tablon.abrir(r, quien)
@@ -2536,6 +2536,18 @@ func recogido(r: Recogible, quien: Node2D = null) -> void:
 		Recogible.Clase.TRAMPILLA:
 			r.queue_free()
 			_bajar_piso()
+
+
+## Las cartas que ofrece una carta del suelo: dos, o lo que diga ella (la del Bote, más y mejores).
+## Lo que ya te ha ofrecido otra en esta sala no vuelve a salir. En el reto diario eso no se mira:
+## la oferta no puede depender del orden en que las cojas.
+func _oferta_de(datos: Dictionary, i: int) -> Array:
+	var clave := Juego.clave("ofrecidas", i)
+	var vistas: Array = [] if Juego.diario else actual.get(clave, [])
+	var oferta := Juego.robar_cartas(int(datos.get("cuantas", 2)), float(datos.get("suerte", 0.0)),
+			Juego.azar_para(int(actual.semilla), String(datos.get("etiqueta", "eleccion")) + _sufijo(i)), i, vistas)
+	actual[clave] = vistas + oferta
+	return oferta
 
 
 ## El desfile no baja pisos: pasa al jefe siguiente, o gana si ya no quedan.

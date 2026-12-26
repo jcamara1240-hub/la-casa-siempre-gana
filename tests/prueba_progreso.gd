@@ -99,6 +99,16 @@ func _correr() -> void:
 	_ok(huecos == [0.0, 1.0, 2.0], "las copas acaban en huecos distintos (empezó en %s)" % hueco_antes)
 	p._elegir(bola_en)
 	_ok(J.oro == 115, "acertar paga 2.5 veces")
+	# Un amago no mueve las copas; un cruce de verdad, sí.
+	var como_estaban: Array = p._copas.duplicate()
+	p._a = 0
+	p._b = 1
+	p._amago = true
+	p._terminar_cruce()
+	_ok(p._copas == como_estaban, "el amago deja las copas donde estaban")
+	p._amago = false
+	p._terminar_cruce()
+	_ok(p._copas != como_estaban, "el cruce de verdad las cambia")
 	p._cerrar()
 
 	for tipo in ["trileros", "doble_nada", "prestamista", "barra"]:
