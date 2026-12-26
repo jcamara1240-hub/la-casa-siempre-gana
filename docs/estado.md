@@ -64,6 +64,9 @@
 - **Rendimiento:** `Horda._separar_y_contener` mira cada pareja una vez; con 105 enemigos cuesta la mitad.
 - **Para quien empieza:** al elegir carta y en la tienda se ve en cuánto se queda el daño (`Combo.mejor_con`); la pausa enseña el mapa con leyenda y los objetos (`ResumenPausa`); balas enemigas con el centro claro y aro rosa.
 - **En el navegador (`PantallaWeb`):** la P también pausa (el Esc a pantalla completa es del navegador), salir de pantalla completa pausa solo, la pausa tiene el botón de pantalla completa y el juego llena el hueco aunque la escala no sea entera.
+- **Viaje rápido:** desde el mapa de la pausa se va a cualquier sala ya pisada si aquí las puertas están abiertas (`Main.salas_a_mano`, `_viajar_a`). El invitado online no: las salas las lleva el anfitrión.
+- **Marcador:** los objetos van en su bandeja y el recién cogido se señala; los rótulos de la partida (reto, extremo, deuda, calor, trato) se apilan (`Hud._dibujar_rotulos`).
+- **Botones:** todas las pantallas usan `Portada.boton`. El cooperativo online y el reto llevan a sus personajes a los lados.
 - **Cartas del suelo:** la del élite tiene su propio azar y lo ya ofrecido en una sala no se repite (`_oferta_de`; en el reto diario, solo lo primero).
 - **Trileros más difíciles:** más cruces, más rápidos, sin compás fijo y con amagos.
 - **Comprar con la fila llena y cancelar** devuelve el dinero y la carta sigue a la venta (`_devolver_compra`).
@@ -71,10 +74,10 @@
 - **Monedas que seguían como antes del recorte:** codicia (ahora agranda la bolsa), trileros, tratos y el premio por pillar una trampa.
 - **Guardado a prueba de cortes:** la partida y el progreso se escriben aparte y se cambian de nombre al acabar.
 - **La última apuesta ya no tiene trampas**: gana la carta más alta y punto.
-- `Red.VERSION` 2.8-4.
+- `Red.VERSION` 2.9-1: con la 2.8 no se puede jugar en línea.
 
 ## Lo que falta
-Mejoras pedidas pero sin empezar (se lanzaron agentes y el límite de uso los cortó nada más arrancar; tenían 0-6 líneas cada uno). Al retomar, el plan está en los prompts de los agentes dentro de este documento:
+El detalle, en `docs/hoja_de_ruta_pendientes.md`:
 
 1. ~~**Personajes con mecánica propia.**~~ Hechos (decisiones en `docs/hoja_de_ruta_pendientes.md`; prueba `prueba_personajes`).
 2. **Ediciones de carta estilo Balatro.** Normal, Foil (+6 fijo), Holo (+4 mult), Policromo (×1.4), Negativo (+1 ranura efectiva). Migrar `Juego.cartas` a `Array[Dictionary]`.
@@ -82,16 +85,11 @@ Mejoras pedidas pero sin empezar (se lanzaron agentes y el límite de uso los co
 4. ~~**Boss Rush.**~~ Hecho: el desfile de jefes (prueba `prueba_desfile`).
 5. ~~**12 logros secretos.**~~ Hechos (`LogrosDB` con `"secreto"` y `"pista"`; prueba `prueba_secretos`).
 
-## Después de /clear
-Para retomar la sesión:
-1. Lee este documento y `docs/hoja_de_ruta.md`.
-2. El repo en `~/repo` es `main` de GitHub: `jcamara1240-hub/la-casa-siempre-gana`.
-3. Para lanzar los cinco agentes Opus de los pendientes, hazlo cada uno en su worktree (rama partiendo de `main`) con el prompt de la sesión anterior. Si los diste por perdidos, están escritos en los mensajes de usuario a Claude; si no, aquí tienes el resumen de cada uno.
-4. La clave del keystore de Android está en `~/claves/`. Nunca va al repo.
-5. El relé del cooperativo online está desplegado en Cloud Run (`/salud` responde). La tabla mundial y las cuentas siguen apagadas hasta configurar Supabase. Los pasos de ambos, en `servidor/README.md`.
+## Lo que no está en el repositorio
+- La clave del keystore de Android. Nunca se sube.
+- El relé del cooperativo online está desplegado en Cloud Run (`/salud` responde). La tabla mundial y las cuentas siguen apagadas hasta configurar Supabase. Los pasos de ambos, en `servidor/README.md`.
 
 ## Convenciones
-- Commits a nombre de **Jaime <jcamara1240-hub@users.noreply.github.com>**, sin "Co-Authored-By: Claude", sin "Generated with Claude Code", sin enlace de sesión. Sin rastro de IA en el repo ni en comentarios.
 - Código y comentarios en **español**. Textos visibles por `Idioma.t()` con traducción EN y los cuatro idiomas secundarios (pt, fr, de, it).
 - Godot 4.7, GDScript, renderer Compatibility, viewport 640×360.
 - No autoloads nuevos. No tocar `project.godot` salvo imprescindible. No tocar `export_presets.cfg` salvo para subir versión.

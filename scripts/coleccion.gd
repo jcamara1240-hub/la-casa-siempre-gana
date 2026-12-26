@@ -248,10 +248,7 @@ func _draw() -> void:
 		Progreso.jefes_vencidos.size(), Jefe.NOMBRES.size(), Progreso.victorias]
 	draw_string(Juego.fuente, Vector2(0, 28), resumen, HORIZONTAL_ALIGNMENT_RIGHT, 596, 8, COLOR_GRIS)
 	for i in PESTANAS.size():
-		draw_rect(PESTANAS[i], Color8(74, 52, 102) if i == _pagina else Color8(42, 31, 61))
-		draw_string(Juego.fuente, PESTANAS[i].position + Vector2(0, 11), Idioma.t(["CARTAS", "OBJETOS", "MANOS"][i]),
-				HORIZONTAL_ALIGNMENT_CENTER,
-				PESTANAS[i].size.x, 8, COLOR_ORO if i == _pagina else COLOR_GRIS)
+		Portada.boton(self, PESTANAS[i], Idioma.t(["CARTAS", "OBJETOS", "MANOS"][i]), true, i == _pagina)
 	for i in (_cartas.size() if _pagina == 0 else 0):
 		draw_texture(_tex_cartas[_cartas[i]] if Progreso.carta_libre(_cartas[i]) else _cerrada, _caja_carta(i).position)
 	for i in (_objetos.size() if _pagina == 1 else 0):
@@ -283,9 +280,7 @@ func _draw() -> void:
 	draw_string(Juego.fuente, Vector2(44, Y_INFO), _titulo_info, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, COLOR_ORO)
 	draw_multiline_string(Juego.fuente, Vector2(44, Y_INFO + 13.0), _texto_info, HORIZONTAL_ALIGNMENT_LEFT, 552, 8, 3,
 			COLOR_CREMA)
-	draw_rect(CAJA_VOLVER, Color8(42, 31, 61))
-	draw_string(Juego.fuente, Vector2(CAJA_VOLVER.position.x, 350), Idioma.t("VOLVER"), HORIZONTAL_ALIGNMENT_CENTER,
-			CAJA_VOLVER.size.x, 8, COLOR_CREMA)
+	Portada.boton(self, CAJA_VOLVER, Idioma.t("VOLVER"))
 	if Mando.activo:
 		_dibujar_mando()
 

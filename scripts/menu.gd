@@ -11,6 +11,7 @@ signal ver_reto
 signal reanudar
 signal ver_online
 signal ensayar
+signal viajar(sala: Vector2i)
 
 enum Vista { PRINCIPAL, OPCIONES, PAUSA, CONTROLES, CAMBIOS, TECLAS }
 
@@ -43,6 +44,8 @@ var _caen: Array = []
 var _portada: Portada
 var _salas := {}  # las del piso, para el mapa de la pausa
 var _donde := Vector2i.ZERO
+var _viajes: Array = []  # las salas a las que se puede ir desde el mapa
+var _viaje := -1  # la señalada
 var _cartas_fondo: Array = []
 var _tex_premio: Texture2D  # lo que abre la categoría de cliente siguiente
 var _objetivo: Dictionary = {}  # Progreso.siguiente_objetivo()
@@ -69,7 +72,8 @@ func abrir_principal() -> void:
 
 
 ## Con el piso, para enseñar el mapa a un lado; sin él (en el ensayo), solo los botones.
-func abrir_pausa(salas := {}, donde := Vector2i.ZERO) -> void:
+func abrir_pausa(salas := {}, donde := Vector2i.ZERO, viajes: Array = []) -> void:
+	_viajes = viajes
 	_salas = salas
 	_donde = donde
 	ResumenPausa.preparar()
@@ -92,6 +96,7 @@ func _ir_a(vista: Vista) -> void:
 	_vista = vista
 	_indice = 0
 	_esperando = ""
+	_viaje = -1
 	var web := OS.has_feature("web")
 	match vista:
 		Vista.PRINCIPAL:
@@ -178,11 +183,35 @@ func _gui_input(evento: InputEvent) -> void:
 		if i != -1 and i != _indice:
 			_indice = i
 			Sonido.tocar("mover")
+		var sala := _viaje_en(evento.position)
+		if sala != _viaje:
+			_viaje = sala
+			if sala != -1:
+				Sonido.tocar("mover")
 	elif evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT:
 		var i := _boton_en(evento.position)
 		if i != -1:
 			_indice = i
 			_activar(_items[i], 1)
+			return
+		_viaje = _viaje_en(evento.position)
+		if _viaje != -1:
+			_viajar()
+
+
+## La sala del mapa de la pausa que hay en ese punto, si se puede ir (-1: ninguna).
+func _viaje_en(p: Vector2) -> int:
+	if _vista == Vista.PAUSA:
+		for i in _viajes.size():
+			if ResumenPausa.casilla_sala(_viajes[i]).grow(2.0).has_point(p):
+				return i
+	return -1
+
+
+func _viajar() -> void:
+	Sonido.tocar("clic")
+	cerrar()
+	viajar.emit(_viajes[_viaje])
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -204,13 +233,18 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	match Mando.tecla(evento):
 		KEY_UP, KEY_W:
+			_viaje = -1
 			_indice = wrapi(_indice - 1, 0, _items.size())
 			Sonido.tocar("mover")
 		KEY_DOWN, KEY_S:
+			_viaje = -1
 			_indice = wrapi(_indice + 1, 0, _items.size())
 			Sonido.tocar("mover")
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-			_activar(_items[_indice], 1)
+			if _viaje != -1:
+				_viajar()
+			else:
+				_activar(_items[_indice], 1)
 		KEY_LEFT, KEY_A:
 			_cambiar_con_flechas(-1)
 		KEY_RIGHT, KEY_D:
@@ -247,6 +281,12 @@ func _recibir_tecla(evento: InputEvent) -> void:
 func _cambiar_con_flechas(sentido: int) -> void:
 	if _vista == Vista.OPCIONES and _items[_indice] != "volver":
 		_activar(_items[_indice], sentido)
+	elif _vista == Vista.PAUSA and not _viajes.is_empty():
+		if _viaje == -1:
+			_viaje = 0 if sentido > 0 else _viajes.size() - 1
+		else:
+			_viaje = wrapi(_viaje + sentido, 0, _viajes.size())
+		Sonido.tocar("mover")
 
 
 func _atras() -> void:
@@ -424,7 +464,7 @@ func _draw() -> void:
 		_dibujar_cliente()
 		_dibujar_encargos()
 	if _vista == Vista.PAUSA and not _salas.is_empty():
-		ResumenPausa.pintar(self, _salas, _donde, get_local_mouse_position())
+		ResumenPausa.pintar(self, _salas, _donde, get_local_mouse_position(), _viajes, _viaje)
 	if _vista == Vista.CONTROLES:
 		_dibujar_controles()
 	if _vista == Vista.CAMBIOS:
@@ -460,11 +500,8 @@ func _dibujar_titulo() -> void:
 
 func _dibujar_boton(i: int) -> void:
 	var caja := _caja(i)
-	var elegido := i == _indice
-	draw_rect(caja, Color8(122, 90, 160) if elegido else Color8(42, 31, 61))
-	draw_rect(caja, COLOR_ORO if elegido else Color8(74, 52, 102), false, 1.0)
-	draw_string(Juego.fuente, Vector2(caja.position.x, caja.position.y + 12), _texto(_items[i]),
-			HORIZONTAL_ALIGNMENT_CENTER, caja.size.x, 8, COLOR_CREMA)
+	var elegido := i == _indice and _viaje == -1
+	Portada.boton(self, caja, _texto(_items[i]), true, elegido)
 
 
 func _textura_premio() -> Texture2D:

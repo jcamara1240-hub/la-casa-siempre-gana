@@ -1,6 +1,6 @@
 # Pendientes del TOP 5 solicitado el 14-11-2026
 
-Los cinco agentes Opus se lanzaron y el límite de uso los cortó antes de que escribieran código útil. Los prompts quedan aquí para relanzarlos en frío.
+Lo decidido en cada uno y lo que queda por hacer.
 
 ## 1. Personajes con regla propia (HECHO)
 Decisiones: en pareja cada uno lleva su regla. La "carta trampa" del Ilusionista es un Comodín inicial, y además puede llevar una copia más de cada carta. El Borracho solo bebe durante los combates. La Heredera paga cada golpe con 5 monedas (con las 8 de antes y sin ingresos por bajas, el bot no salía del piso 1); en extremo e imposible esa parte no se aplica (un golpe sigue siendo el final). La carta que la Crupier roba espera en la sala del jefe hasta que la coge.
@@ -66,9 +66,6 @@ Ideas:
 - Cliente habitual (7 retos seguidos)
 
 Añadir contadores donde falten en `Progreso`. Pantalla de logros: "X/Y, Z secretos descubiertos de 12".
-
-## Cómo lanzar los agentes
-Cada tarea en su worktree desde main 2.0. Prompts completos en los mensajes del usuario del 14-11-2026. Ejecutar con `XDG_DATA_HOME` propio para no pisarse.
 
 ## Pendientes operativos
 - Encender tabla mundial (crear proyecto Supabase, pegar `servidor/esquema.sql`, rellenar `online.cfg`).

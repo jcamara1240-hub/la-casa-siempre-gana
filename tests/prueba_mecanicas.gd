@@ -461,6 +461,26 @@ func _correr() -> void:
 	_ok(web.conviene_entera(Vector2(1280, 720)) and web.conviene_entera(Vector2(1366, 768)), "a x2, entera")
 	_ok(not web.conviene_entera(Vector2(1200, 675)) and not web.conviene_entera(Vector2(600, 338)), "a x1,8, llena")
 
+	# ---- viaje rápido: a las pisadas, y solo con las puertas abiertas
+	var lejos: Vector2i = m.salas.keys().filter(func(c): return m.salas[c].tipo == 1)[0]
+	var inicio: Vector2i = GeneradorMazmorra.INICIO
+	m.entrar_sala(inicio, Vector2i.ZERO)
+	_ok(not m.salas_a_mano().has(inicio) and m.salas_a_mano().all(func(c): return m.salas[c].visitada),
+			"solo se viaja a salas ya pisadas, y no a la propia")
+	m.salas[lejos].limpia = false
+	m.entrar_sala(lejos, Vector2i.ZERO)
+	_ok(m.salas_a_mano().is_empty(), "en plena pelea no se viaja")
+	m._horda.limpiar()
+	m.salas[lejos].limpia = true
+	m.en_combate = false
+	m.entrar_sala(lejos, Vector2i.ZERO)
+	_ok(m.salas_a_mano().has(inicio), "con la sala limpia, sí")
+	paused = true
+	m._viajar_a(inicio)
+	await _esperar(20)
+	_ok(m.actual.pos == inicio and not paused, "y se llega, sin quedarse en pausa")
+	_ok(m.jugador.position.distance_to(Sala.CENTRO) > 60.0, "por una puerta, no en medio")
+
 	# ---- el mapa de la pausa: solo lo pisado y lo de al lado; y los objetos, sin salirse de su panel
 	var plano := {Vector2i(0, 0): {"visitada": true}, Vector2i(1, 0): {"visitada": false},
 		Vector2i(2, 0): {"visitada": false}}

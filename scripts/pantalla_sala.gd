@@ -14,6 +14,7 @@ const COLOR_ORO := Color8(247, 198, 74)
 const COLOR_GRIS := Color8(168, 154, 142)
 const COLOR_ROJO := Color8(214, 61, 79)
 const COLOR_FONDO := Color8(20, 16, 30)
+const COLOR_CAJA := Color(0.05, 0.03, 0.08, 0.9)
 const COLOR_BOTON := Color8(42, 31, 61)
 const COLOR_J2 := Color8(111, 195, 232)
 const ANCHO_BOTON := 260.0
@@ -36,6 +37,7 @@ var _mensaje := ""
 var _mensaje_malo := false
 var _campo: LineEdit
 var _t := 0.0
+var _bustos: Array[Texture2D] = []
 var _libres: Array = []  # los personajes que puede llevar el invitado
 
 
@@ -43,6 +45,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	size = Vector2(640, 360)
 	visible = false
+	for id in ["tahur", "borracho"]:
+		_bustos.append(load("res://assets/retratos/pj_%s.png" % id))
 	_campo = LineEdit.new()
 	_campo.position = Vector2(260, 150)
 	_campo.size = Vector2(120, 24)
@@ -109,6 +113,7 @@ func _ir_a(vista: Vista) -> void:
 			_campo.text = ""
 			_campo.grab_focus()
 		Vista.CONECTANDO:
+			Portada.caja(self, Rect2(220, 136, 200, 22), COLOR_CAJA)
 			_items = ["cancelar"]
 		Vista.SALA:
 			_items = ["empezar", "salir"] if red.anfitrion else ["personaje", "salir"]
@@ -368,13 +373,17 @@ func _texto_boton(id: String) -> String:
 
 func _draw() -> void:
 	Portada.telon(self)
+	if _vista != Vista.SALA:
+		_dibujar_pareja()
 	_centrado(Idioma.t("COOPERATIVO ONLINE"), 40, COLOR_ORO, true)
 	match _vista:
 		Vista.MENU:
-			_centrado(Idioma.t("DOS JUGADORES, CADA UNO EN SU CASA, EN LA MISMA PARTIDA."), 96, COLOR_CREMA)
-			_centrado(Idioma.t("UNO CREA LA SALA Y LE PASA EL CÓDIGO AL OTRO."), 110, COLOR_GRIS)
-			_centrado(Idioma.t("EL QUE LA CREA ELIGE LA MESA Y EL MODO, Y LLEVA LA PARTIDA."), 122, COLOR_GRIS)
+			Portada.caja(self, Rect2(146, 50, 348, 46), COLOR_CAJA)
+			_centrado(Idioma.t("DOS JUGADORES, CADA UNO EN SU CASA, EN LA MISMA PARTIDA."), 64, COLOR_CREMA)
+			_centrado(Idioma.t("UNO CREA LA SALA Y LE PASA EL CÓDIGO AL OTRO."), 77, COLOR_GRIS)
+			_centrado(Idioma.t("EL QUE LA CREA ELIGE LA MESA Y EL MODO, Y LLEVA LA PARTIDA."), 89, COLOR_GRIS)
 		Vista.CODIGO:
+			Portada.caja(self, Rect2(138, 116, 364, 88) if Mando.activo else Rect2(200, 116, 240, 66), COLOR_CAJA)
 			_centrado(Idioma.t("ESCRIBE EL CÓDIGO DE LA SALA"), 130, COLOR_CREMA)
 			if Mando.activo:
 				_centrado(Idioma.t("ARRIBA Y ABAJO: LETRA. DERECHA: SIGUIENTE. IZQUIERDA: BORRAR."), 196, COLOR_GRIS)
@@ -383,6 +392,9 @@ func _draw() -> void:
 		Vista.SALA:
 			_dibujar_sala()
 	if _mensaje != "":
+		if _vista != Vista.SALA:
+			var largo := Juego.fuente.get_string_size(_mensaje, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 20.0
+			Portada.caja(self, Rect2(320.0 - largo * 0.5, 220, largo, 18), COLOR_CAJA)
 		_centrado(_mensaje, 232 if _vista != Vista.SALA else 236, COLOR_ROJO if _mensaje_malo else COLOR_CREMA)
 	for i in _items.size():
 		_dibujar_boton(i)
@@ -392,10 +404,21 @@ func _dibujar_boton(i: int) -> void:
 	var caja := _caja(i)
 	var elegido := i == _indice
 	var apagado: bool = _items[i] == "empezar" and (not red.hay_companero or pareja.cortado())
-	draw_rect(caja, Color8(122, 90, 160) if elegido and not apagado else COLOR_BOTON)
-	draw_rect(caja, COLOR_ORO if elegido else Color8(74, 52, 102), false, 1.0)
-	draw_string(Juego.fuente, Vector2(caja.position.x, caja.position.y + 12), _texto_boton(_items[i]),
-			HORIZONTAL_ALIGNMENT_CENTER, caja.size.x, 8, COLOR_GRIS if apagado else COLOR_CREMA)
+	Portada.boton(self, caja, _texto_boton(_items[i]), not apagado, elegido and not apagado, elegido)
+
+
+## Los dos que se sientan a jugar, uno a cada lado: respiran y de vez en cuando hacen su gesto.
+func _dibujar_pareja() -> void:
+	for i in 2:
+		var ciclo := fmod(_t + i * 2.3, 5.0)
+		var cuadro := clampi(int((ciclo - 3.6) * 8.0), 0, 4) if ciclo < 4.4 else clampi(int((5.0 - ciclo) * 8.0), 0, 4)
+		var y := 62.0 + roundf(sin(_t * 1.6 + i * 1.9) * 1.5)
+		if i == 0:
+			draw_texture_rect_region(_bustos[0], Rect2(-84, y, 320, 300), Rect2(cuadro * 320, 0, 320, 300))
+		else:
+			draw_set_transform(Vector2(640 + 84, y), 0.0, Vector2(-1, 1))
+			draw_texture_rect_region(_bustos[1], Rect2(0, 0, 320, 300), Rect2(cuadro * 320, 0, 320, 300))
+			draw_set_transform(Vector2.ZERO)
 
 
 func _dibujar_sala() -> void:

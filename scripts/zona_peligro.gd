@@ -47,11 +47,12 @@ func _quemar() -> void:
 
 func _draw() -> void:
 	if _duracion > 0.0 and _t >= _retardo:
-		# El charco: late y burbujea mientras quema.
+		# El charco: late mientras quema. Claro por dentro: va por encima de quien lo pisa y tiene que verse.
 		var latido := 0.5 + 0.5 * sin(_t * 12.0)
-		draw_circle(Vector2.ZERO, _radio, Color(0.94, 0.51, 0.24, 0.45 + 0.12 * latido))
-		draw_circle(Vector2.ZERO, _radio * 0.6, Color(0.97, 0.78, 0.29, 0.18 + 0.1 * latido))
-		draw_arc(Vector2.ZERO, _radio, 0.0, TAU, 32, Color8(247, 198, 74), 1.0)
+		draw_circle(Vector2.ZERO, _radio, Color(0.94, 0.51, 0.24, 0.2 + 0.08 * latido))
+		draw_circle(Vector2.ZERO, _radio * 0.6, Color(0.97, 0.78, 0.29, 0.06 + 0.06 * latido))
+		draw_arc(Vector2.ZERO, _radio, 0.0, TAU, 32, Color8(247, 198, 74), 2.0)
+		draw_arc(Vector2.ZERO, _radio * (0.4 + 0.5 * latido), 0.0, TAU, 32, Color(0.94, 0.51, 0.24, 0.5), 1.0)
 		return
 	var avance := clampf(_t / _retardo, 0.0, 1.0)
 	# Cuanto más lleno, más deprisa parpadea el borde: se lee de reojo cuándo revienta.

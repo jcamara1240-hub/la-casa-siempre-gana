@@ -258,6 +258,7 @@ func _ready() -> void:
 	_pantalla.otra_mano.connect(_otra_mano)
 	_menu.continuar.connect(_reanudar)
 	_menu.ir_a_portada.connect(_ir_al_menu)
+	_menu.viajar.connect(_viajar_a)
 	_crear_pantallas_extra()
 	_cinematica = CinematicaJefe.new()
 	add_child(_cinematica)
@@ -1775,8 +1776,33 @@ func _mirar_puerta(p: Vector2) -> bool:
 
 
 func _cruzar_puerta(d: Vector2i) -> void:
+	_ir_a_sala(actual.pos + d, d)
+
+
+## Las salas a las que se puede ir de un salto desde el mapa de la pausa: las ya pisadas, y solo si
+## aquí las puertas están abiertas. En línea, el invitado no: las salas las lleva el anfitrión.
+func salas_a_mano() -> Array:
+	if Red.espejo or _cambiando_sala or sustituyendo():
+		return []
+	if not GeneradorMazmorra.DIRECCIONES.any(func(d): return _sala.puerta_abierta(d)):
+		return []
+	var lista: Array = salas.keys().filter(func(c): return salas[c].visitada and c != actual.pos)
+	lista.sort_custom(func(a, b): return a.x < b.x or (a.x == b.x and a.y < b.y))
+	return lista
+
+
+## Se aparece por una puerta de la sala, no en medio: ahí puede estar la trampilla del jefe.
+func _viajar_a(destino: Vector2i) -> void:
+	_reanudar()
+	for d in GeneradorMazmorra.DIRECCIONES:
+		if salas.has(destino - d) and salas[destino - d].visitada:
+			_ir_a_sala(destino, d)
+			return
+
+
+## Entra en la sala por el lado contrario a "d", como si se viniera andando.
+func _ir_a_sala(destino: Vector2i, d: Vector2i) -> void:
 	_cambiando_sala = true
-	var destino: Vector2i = actual.pos + d
 	# Fundido casi instantáneo (antes 0,09 + 0,12 s): de una pelea a la siguiente.
 	# El fundido es solo aspecto: el cambio de sala lo marca un temporizador del árbol, que corre
 	# siempre (en pausa y en cámara lenta). Nada de la partida espera a que acabe una animación.
@@ -2322,7 +2348,7 @@ func quizas_pausar() -> void:
 	if _cinematica != null and _cinematica.en_curso():
 		_cinematica.saltar()
 	get_tree().paused = true
-	_menu.abrir_pausa(salas, _hud.posicion_actual)
+	_menu.abrir_pausa(salas, _hud.posicion_actual, salas_a_mano())
 	_pareja.avisar_pausa(true)
 
 

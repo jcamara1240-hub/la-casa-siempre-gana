@@ -14,6 +14,7 @@ const COLOR_CREMA := Color8(247, 236, 210)
 const COLOR_ROJO := Color8(214, 61, 79)
 const COLOR_FONDO := Color8(20, 16, 30)
 const COLOR_MARCO := Color8(74, 52, 102)
+const COLOR_PLACA := Color(0.08, 0.06, 0.12, 0.92)
 const TOPE_CHISPAS := 28
 const X_FIEBRE := 38.0
 const CASILLA := 17.0  # ancho de cada casilla de Fiebre con su hueco
@@ -62,6 +63,8 @@ var _bote_antes := 0
 var _bote_t := 0.0  # el peldaño del Bote que acaba de cambiar destella
 var _bote_i := -1
 var _bote_gana := false
+var _objetos_antes := [0, 0]
+var _objeto_t := [0.0, 0.0]
 var _chispas: Array = []  # [posición, velocidad, t, vida, color]: pocas y por lotes
 var _chispa_espera := 0.0
 var _jefe_ref: Object = null
@@ -115,6 +118,8 @@ func _process(delta: float) -> void:
 	_mirar_raton()
 	_fiebre_vista = move_toward(_fiebre_vista, Juego.fiebre, delta * 6.0)
 	_pulso += delta
+	for j in 2:
+		_objeto_t[j] = maxf(_objeto_t[j] - delta, 0.0)
 	_mirar_vida(delta)
 	_mirar_fiebre(delta)
 	_mirar_bote(delta)
@@ -210,9 +215,8 @@ func _mirar_raton() -> void:
 
 
 func _draw() -> void:
-	var placa := Color(0.08, 0.06, 0.12, 0.8)
-	draw_rect(Rect2(2, 2, 92, 25), placa)
-	draw_rect(Rect2(640 - 58, 1, 56, 28), placa)
+	draw_rect(Rect2(2, 2, 92, 25), COLOR_PLACA)
+	draw_rect(Rect2(640 - 58, 1, 56, 28), COLOR_PLACA)
 	_dibujar_corazones()
 	var y_extra := 0.0  # en cooperativo, los corazones del J2 van debajo y lo demás baja
 	if Juego.coop:
@@ -229,23 +233,7 @@ func _draw() -> void:
 	_dibujar_objetos()
 	_dibujar_logro()
 	_dibujar_transformaciones()
-	if Juego.diario:
-		draw_rect(Rect2(2, 28 + y_extra, 76, 11), Color(0.08, 0.06, 0.12, 0.8))
-		draw_string(Juego.fuente, Vector2(6, 37 + y_extra), Idioma.t("RETO DIARIO"), HORIZONTAL_ALIGNMENT_LEFT, -1, 8,
-				Color8(108, 207, 148))
-	if Juego.extremo:
-		draw_rect(Rect2(2, 28 + y_extra, 72 if Juego.imposible else 58, 11), Color(0.08, 0.06, 0.12, 0.8))
-		draw_string(Juego.fuente, Vector2(6, 37 + y_extra),
-				Idioma.t("IMPOSIBLE") if Juego.imposible else Idioma.t("EXTREMO"), HORIZONTAL_ALIGNMENT_LEFT, -1, 8,
-				Color8(214, 61, 79))
-	if Juego.deuda > 0:
-		draw_rect(Rect2(2, 28 + y_extra, 70, 11), Color(0.08, 0.06, 0.12, 0.8))
-		draw_string(Juego.fuente, Vector2(6, 37 + y_extra), Idioma.t("DEUDA %d") % Juego.deuda,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color8(214, 61, 79))
-	if Juego.calor() > 0:
-		_dibujar_calor((40.0 if Juego.deuda > 0 else 28.0) + y_extra)
-	if not Juego.trato.is_empty() and Juego.trato.has("id"):
-		_dibujar_trato(28.0 + y_extra + 12.0 * (int(Juego.extremo) + int(Juego.deuda > 0) + int(Juego.calor() > 0)))
+	_dibujar_rotulos(28.0 + y_extra)
 	_dibujar_mapa()
 	_dibujar_reservas()
 	if _hay_jefe():
@@ -255,10 +243,30 @@ func _draw() -> void:
 	_dibujar_chispas()
 
 
+## Debajo del oro, uno debajo de otro, lo que tenga de especial esta partida.
+func _dibujar_rotulos(y: float) -> void:
+	var lista: Array = []
+	if Juego.diario:
+		lista.append([Idioma.t("RETO DIARIO"), Color8(108, 207, 148)])
+	if Juego.extremo:
+		lista.append([Idioma.t("IMPOSIBLE") if Juego.imposible else Idioma.t("EXTREMO"), COLOR_ROJO])
+	if Juego.deuda > 0:
+		lista.append([Idioma.t("DEUDA %d") % Juego.deuda, COLOR_ROJO])
+	for r in lista:
+		draw_rect(Rect2(2, y, _ancho_texto(r[0]) + 8.0, 11), COLOR_PLACA)
+		draw_string(Juego.fuente, Vector2(6, y + 9), r[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 8, r[1])
+		y += 12.0
+	if Juego.calor() > 0:
+		_dibujar_calor(y)
+		y += 12.0
+	if not Juego.trato.is_empty() and Juego.trato.has("id"):
+		_dibujar_trato(y)
+
+
 ## El calor del Contrato de la Casa, debajo del oro: una llamita y el número.
 func _dibujar_calor(y: float) -> void:
 	var texto := Idioma.t("CALOR %d") % Juego.calor()
-	draw_rect(Rect2(2, y, _ancho_texto(texto) + 16.0, 11), Color(0.08, 0.06, 0.12, 0.8))
+	draw_rect(Rect2(2, y, _ancho_texto(texto) + 16.0, 11), COLOR_PLACA)
 	dibujar_llama(self, Vector2(8, y + 9))
 	draw_string(Juego.fuente, Vector2(14, y + 9), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color8(240, 129, 60))
 
@@ -270,7 +278,7 @@ func _dibujar_trato(y: float) -> void:
 	if TratosDB.es_objetivo(Juego.trato) and not hecho and not Red.espejo:
 		texto += "  %d/%d" % [TratosDB.llevas(Juego.trato, Progreso.contadores),
 				int(TratosDB.OBJETIVOS[Juego.trato.id].meta)]
-	draw_rect(Rect2(2, y, _ancho_texto(texto) + 8.0, 11), Color(0.08, 0.06, 0.12, 0.8))
+	draw_rect(Rect2(2, y, _ancho_texto(texto) + 8.0, 11), COLOR_PLACA)
 	draw_string(Juego.fuente, Vector2(6, y + 9), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 8,
 			Color8(108, 207, 148) if hecho else Color8(232, 160, 190))
 
@@ -287,12 +295,13 @@ static func dibujar_llama(lienzo: CanvasItem, p: Vector2) -> void:
 func _dibujar_sala() -> void:
 	var parte := clampf(Juego.progreso_sala, 0.0, 1.0)
 	var color := Color8(247, 198, 74) if parte < 0.999 else Color8(108, 207, 148)
-	draw_rect(Rect2(269, 3, 102, 6), Color(0.08, 0.06, 0.12, 0.8))
+	var texto := Idioma.t("SALA %d%%") % 100
+	draw_rect(Rect2(267, 1, 111.0 + _ancho_texto(texto), 11), COLOR_PLACA)
+	_marco(Rect2(269, 3, 102, 6), COLOR_MARCO)
 	draw_rect(Rect2(270, 4, roundf(100.0 * parte), 4), color)
 	# La presión de la casa: una muesca por cada décima por encima de lo normal.
 	for i in clampi(roundi((Juego.presion - 1.0) * 10.0), 0, 7):
 		draw_rect(Rect2(270 + i * 4, 10, 3, 2), Color8(214, 61, 79))
-	draw_rect(Rect2(374, 2, _ancho_texto(Idioma.t("SALA %d%%") % 100) + 4.0, 10), Color(0.08, 0.06, 0.12, 0.8))
 	draw_string(Juego.fuente, Vector2(376, 10), Idioma.t("SALA %d%%") % roundi(parte * 100.0),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color8(247, 236, 210))
 
@@ -441,7 +450,7 @@ func _dibujar_bote(x: float) -> void:
 	var texto := Idioma.t("BOTE")
 	var ancho := _ancho_texto(texto)
 	var panel := Rect2(x, 289, ancho + 8.0 + Bote.MAX * 7.0, 14)
-	draw_rect(panel, Color(0.08, 0.06, 0.12, 0.8))
+	draw_rect(panel, COLOR_PLACA)
 	var alto := Juego.bote >= Bote.AVARICIA
 	draw_string(Juego.fuente, Vector2(x + 3, 300), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 8,
 			COLOR_ORO_BOTE if Juego.bote > 0 else Color8(168, 154, 142))
@@ -472,7 +481,7 @@ func _dibujar_reservas() -> void:
 	var desatado := _desatado()
 	var x_casillas := _x_casillas()
 	var panel := Rect2(2, 289, x_casillas + 3.0 * CASILLA + 2.0, 14)
-	draw_rect(panel, Color(0.08, 0.06, 0.12, 0.8))
+	draw_rect(panel, COLOR_PLACA)
 	if not Juego.desfile:  # el desfile no lleva Bote
 		_dibujar_bote(panel.end.x + 3.0)
 	if _ordago != null:
@@ -543,11 +552,21 @@ func _llamas(x0: float, ancho: float, arriba: float, alto: float, semilla: int) 
 func _dibujar_objetos() -> void:
 	for j in Juego.jugadores_n():
 		var objs := Juego.objetos_de(j)
+		if not objs.is_empty():  # la bandeja: sin ella se confunden con las máquinas de la pared
+			var ultima := _caja_objeto(mini(objs.size(), 10) - 1, j).merge(_caja_objeto(objs.size() - 1, j))
+			draw_rect(_caja_objeto(0, j).merge(ultima).grow(1.0), COLOR_PLACA)
+		if objs.size() > _objetos_antes[j]:
+			_objeto_t[j] = 1.2
+		_objetos_antes[j] = objs.size()
 		for i in objs.size():
 			var id: String = objs[i]
 			if not _texturas_objetos.has(id):
 				_texturas_objetos[id] = ObjetosDB.textura(id)
-			draw_texture(_texturas_objetos[id], _caja_objeto(i, j).position)
+			var tex: Texture2D = _texturas_objetos[id]
+			draw_texture(tex, (_caja_objeto(i, j).get_center() - tex.get_size() * 0.5).floor())
+		if _objeto_t[j] > 0.0 and not objs.is_empty():  # el recién cogido, señalado un momento
+			_marco(_caja_objeto(objs.size() - 1, j).grow(1.0 + roundf(_objeto_t[j] * 3.0)),
+					Color(COLOR_CREMA, minf(_objeto_t[j], 1.0)))
 
 
 func _dibujar_transformaciones() -> void:
@@ -610,7 +629,7 @@ func _dibujar_jefe() -> void:
 	var k := _vida_jefe()
 	var nombre: String = Idioma.t(String(jefe_espejo[0]) if not jefe_espejo.is_empty() else horda.jefe.nombre)
 	var x_nombre := roundf(320.0 - _ancho_texto(nombre) * 0.5)
-	draw_rect(Rect2(x_nombre - 4.0, 0, _ancho_texto(nombre) + 8.0, 11), Color(0.08, 0.06, 0.12, 0.8))
+	draw_rect(Rect2(x_nombre - 4.0, 0, _ancho_texto(nombre) + 8.0, 11), COLOR_PLACA)
 	draw_string(Juego.fuente, Vector2(x_nombre + 1, 10), nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, COLOR_FONDO)
 	draw_string(Juego.fuente, Vector2(x_nombre, 9), nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color8(247, 198, 74))
 	var marco := Rect2(x - 1, 11, ancho + 2, 8)
@@ -631,7 +650,7 @@ func _dibujar_jefe() -> void:
 ## Los corazones del J2, en una placa debajo de la del J1 (no tapa ni el mapa ni los rótulos).
 ## A la izquierda de cada placa, una franja del color de su jugador.
 func _dibujar_corazones_j2() -> void:
-	draw_rect(Rect2(2, 28, 92, 25), Color(0.08, 0.06, 0.12, 0.8))
+	draw_rect(Rect2(2, 28, 92, 25), COLOR_PLACA)
 	draw_rect(Rect2(2, 2, 2, 25), COLORES_JUGADOR[0])
 	draw_rect(Rect2(2, 28, 2, 25), COLORES_JUGADOR[1])
 	# Su oro, como el del J1 en su placa.

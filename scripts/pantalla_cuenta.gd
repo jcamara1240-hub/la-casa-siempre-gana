@@ -18,7 +18,6 @@ const COLOR_GRIS := Color8(168, 154, 142)
 const COLOR_VERDE := Color8(108, 207, 148)
 const COLOR_ROJO := Color8(214, 61, 79)
 const COLOR_BOTON := Color8(42, 31, 61)
-const COLOR_BOTON_FUERTE := Color8(122, 90, 160)
 
 ## La pone la pantalla del reto al abrir.
 var online: Online
@@ -417,9 +416,7 @@ func _draw() -> void:
 
 
 func _boton(caja: Rect2, texto: String, fuerte: bool) -> void:
-	draw_rect(caja, COLOR_BOTON_FUERTE if fuerte else COLOR_BOTON)
-	draw_string(Juego.fuente, Vector2(caja.position.x, caja.position.y + caja.size.y * 0.5 + 4.0), texto,
-			HORIZONTAL_ALIGNMENT_CENTER, caja.size.x, 8, COLOR_CREMA)
+	Portada.boton(self, caja, texto, true, fuerte)
 
 
 func _texto(y: float, texto: String, color: Color, grande := false) -> void:

@@ -10,6 +10,9 @@ const ZONA := 296.0  # alto libre entre el título y el botón de volver
 # Con más logros de los que caben a dos columnas de filas enteras, se pasa de página.
 const CAJA_ANTERIOR := Rect2(196, 336, 40, 18)
 const CAJA_SIGUIENTE := Rect2(404, 336, 40, 18)
+const X_LISTA := 30.0  # por dentro de las cortinas
+const ANCHO_FILA := 286.0
+const COLOR_PENDIENTE := Color8(208, 194, 180)
 const COLOR_CREMA := Color8(247, 236, 210)
 const COLOR_ORO := Color8(247, 198, 74)
 const COLOR_GRIS := Color8(168, 154, 142)
@@ -93,48 +96,46 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 func _draw() -> void:
 	Portada.telon(self)
-	draw_string(Juego.fuente_grande, Vector2(16, 22), Idioma.t("LOGROS"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, COLOR_ORO)
+	draw_string(Juego.fuente_grande, Vector2(X_LISTA, 22), Idioma.t("LOGROS"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16,
+			COLOR_ORO)
 	var c: Dictionary = Progreso.contadores
 	var resumen := Idioma.t("%d/%d   PARTIDAS %d   ENEMIGOS %d   MONEDAS %d   MEJOR COMBO %d") % [
 		Progreso.logros.size(), _ids.size(), Progreso.partidas, int(c.get("enemigos", 0)), int(c.get("monedas", 0)),
 		int(c.get("combo", 0))]
-	draw_string(Juego.fuente, Vector2(0, 21), resumen, HORIZONTAL_ALIGNMENT_RIGHT, 624, 8, COLOR_GRIS)
+	draw_string(Juego.fuente, Vector2(0, 21), resumen, HORIZONTAL_ALIGNMENT_RIGHT, 640.0 - X_LISTA, 8, COLOR_GRIS)
 	var secretos := LogrosDB.cuenta_secretos()
-	draw_string(Juego.fuente, Vector2(0, 350), Idioma.t("SECRETOS %d/%d") % secretos, HORIZONTAL_ALIGNMENT_RIGHT, 624,
-			8, COLOR_SECRETO)
+	draw_string(Juego.fuente, Vector2(0, 350), Idioma.t("SECRETOS %d/%d") % secretos, HORIZONTAL_ALIGNMENT_RIGHT,
+			640.0 - X_LISTA, 8, COLOR_SECRETO)
 	var por_pagina := _por_columna * 2
 	for i in range(_pagina * por_pagina, mini(_ids.size(), (_pagina + 1) * por_pagina)):
 		var id: String = _ids[i]
 		var k := i - _pagina * por_pagina
 		var columna := k / _por_columna
-		var p := Vector2(16.0 + columna * 308.0, 34.0 + (k % _por_columna) * _alto_fila)
+		var p := Vector2(X_LISTA + columna * (ANCHO_FILA + 8.0), 34.0 + (k % _por_columna) * _alto_fila)
 		var ok: bool = Progreso.logros.has(id)
-		draw_rect(Rect2(p, Vector2(300, minf(18.0, _alto_fila - 1.0))), Color8(42, 31, 61))
+		draw_rect(Rect2(p, Vector2(ANCHO_FILA, minf(18.0, _alto_fila - 1.0))), Color8(42, 31, 61))
 		if LogrosDB.secreto(id) and not ok:
 			# Secreto sin descubrir: la silueta, "???" y la pista.
 			draw_texture(_trofeo, p + Vector2(3, 3), Color(0.1, 0.08, 0.14))
 			draw_string(Juego.fuente, p + Vector2(20, 8), "???", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, COLOR_SECRETO)
-			draw_string(Juego.fuente, p + Vector2(20, 16), LogrosDB.pista(id), HORIZONTAL_ALIGNMENT_LEFT, 276, 8,
+			draw_string(Juego.fuente, p + Vector2(20, 16), LogrosDB.pista(id), HORIZONTAL_ALIGNMENT_LEFT,
+					ANCHO_FILA - 24.0, 8,
 					COLOR_GRIS)
 			continue
 		draw_texture(_trofeo, p + Vector2(3, 3),
-				(COLOR_SECRETO if LogrosDB.secreto(id) else Color.WHITE) if ok else Color(0.2, 0.17, 0.26))
+				(COLOR_SECRETO if LogrosDB.secreto(id) else Color.WHITE) if ok else Color(0.42, 0.36, 0.5))
 		draw_string(Juego.fuente, p + Vector2(20, 8), LogrosDB.nombre(id).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 8,
-				COLOR_ORO if ok else COLOR_GRIS)
-		draw_string(Juego.fuente, p + Vector2(20, 16), LogrosDB.descripcion(id), HORIZONTAL_ALIGNMENT_LEFT, 276, 8,
+				COLOR_ORO if ok else COLOR_PENDIENTE)
+		draw_string(Juego.fuente, p + Vector2(20, 16), LogrosDB.descripcion(id), HORIZONTAL_ALIGNMENT_LEFT,
+					ANCHO_FILA - 24.0, 8,
 				COLOR_CREMA if ok else COLOR_GRIS)
-	draw_rect(CAJA_VOLVER, Color8(42, 31, 61))
-	draw_string(Juego.fuente, Vector2(CAJA_VOLVER.position.x, 350), Idioma.t("VOLVER"), HORIZONTAL_ALIGNMENT_CENTER,
-			CAJA_VOLVER.size.x, 8, COLOR_CREMA)
+	Portada.boton(self, CAJA_VOLVER, Idioma.t("VOLVER"))
 	if _paginas > 1:
 		# Con el mando, las flechas enseñan sus botones (LB y RB).
 		var flechas := [Mando.nombre("pestana_izq"), Mando.nombre("pestana_der")] if Mando.activo else ["<", ">"]
 		var cajas := [CAJA_ANTERIOR, CAJA_SIGUIENTE]
 		for j in 2:
 			var se_puede := _pagina > 0 if j == 0 else _pagina < _paginas - 1
-			draw_rect(cajas[j], Color8(42, 31, 61))
-			draw_string(Juego.fuente, cajas[j].position + Vector2(0, 14), flechas[j], HORIZONTAL_ALIGNMENT_CENTER,
-					cajas[j].size.x, 8,
-					COLOR_CREMA if se_puede else Color8(74, 52, 102))
+			Portada.boton(self, cajas[j], flechas[j], se_puede)
 		draw_string(Juego.fuente, Vector2(CAJA_SIGUIENTE.end.x + 8, 350), "%d/%d" % [_pagina + 1, _paginas],
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 8, COLOR_GRIS)

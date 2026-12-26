@@ -488,7 +488,7 @@ func _dibujar_monedas() -> void:
 	for m in _monedas:
 		var marco := int(m.fase) % 4
 		draw_texture_rect_region(_tex_moneda, Rect2(m.pos, Vector2(8, 8)), Rect2(marco * 8, 0, 8, 8),
-				Color(1, 1, 1, 0.55))
+				Color(1, 1, 1, 0.55 if _t < _inicio_datos else 0.3))  # con los números, más apagadas
 
 
 func _dibujar_rodillos() -> void:

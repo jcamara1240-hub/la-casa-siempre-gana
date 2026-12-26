@@ -39,7 +39,6 @@ const COLOR_GRIS := Color8(168, 154, 142)
 const COLOR_VERDE := Color8(108, 207, 148)
 const COLOR_ROJO := Color8(214, 61, 79)
 const COLOR_BOTON := Color8(42, 31, 61)
-const COLOR_BOTON_FUERTE := Color8(122, 90, 160)
 
 ## El resultado para pegar fuera del juego. Va aparte de Idioma: lleva minúsculas y un "·"
 ## que la fuente pixel no tiene (en pantalla se enseña en mayúsculas y con guiones).
@@ -79,6 +78,7 @@ var _eligiendo_nombre := false
 var _error_nombre := ""
 var _esperando_nombre := false
 var _campo: LineEdit
+var _bustos: Array[Texture2D] = []  # el Tahúr y el Dueño
 var _copiado := ""  # el último texto copiado, que se enseña también en pantalla
 
 
@@ -87,6 +87,8 @@ func _ready() -> void:
 	size = Vector2(640, 360)
 	visible = false
 	_fecha = Juego.fecha_hoy()
+	for id in ["pj_tahur", "dueno"]:
+		_bustos.append(load("res://assets/retratos/%s.png" % id))
 	# El campo de texto del nombre: con teclado se escribe sin más; en el móvil saca el teclado.
 	_campo = LineEdit.new()
 	_campo.position = Vector2(220, 156)
@@ -506,9 +508,7 @@ func _draw() -> void:
 
 
 func _boton(caja: Rect2, texto: String, fuerte: bool) -> void:
-	draw_rect(caja, COLOR_BOTON_FUERTE if fuerte else COLOR_BOTON)
-	draw_string(Juego.fuente, Vector2(caja.position.x, caja.position.y + caja.size.y * 0.5 + 4.0), texto,
-			HORIZONTAL_ALIGNMENT_CENTER, caja.size.x, 8, COLOR_CREMA)
+	Portada.boton(self, caja, texto, true, fuerte)
 
 
 static func tiempo_texto(segundos: int) -> String:
@@ -526,7 +526,18 @@ func _texto(y: float, texto: String, color: Color, grande := false) -> void:
 			16 if grande else 8, color)
 
 
+## A quién te enfrentas hoy: el Tahúr a un lado y el Dueño al otro.
+func _dibujar_duelo() -> void:
+	var tono := Color(0.8, 0.76, 0.86)
+	draw_texture_rect_region(_bustos[0], Rect2(-124, 66, 320, 300), Rect2(0, 0, 320, 300), tono)
+	draw_set_transform(Vector2(640 + 136, 66), 0.0, Vector2(-1, 1))
+	draw_texture_rect_region(_bustos[1], Rect2(0, 0, 320, 300), Rect2(0, 0, 320, 300), tono)
+	draw_set_transform(Vector2.ZERO)
+	Portada.caja(self, Rect2(124, 76, 392, 170 if _copiado == "" else 252), Color(0.05, 0.03, 0.08, 0.9))
+
+
 func _dibujar_hoy() -> void:
+	_dibujar_duelo()
 	_texto(90, Idioma.t("MISMA MAZMORRA PARA TODOS HOY (%s). JUEGAS CON EL TAHÚR.") % _fecha, COLOR_GRIS)
 	_texto(104, Idioma.t("NUEVO RETO EN %s (UTC)") % hasta_manana(), COLOR_GRIS)
 	var racha := Progreso.racha_viva(_fecha)
@@ -550,7 +561,6 @@ func _dibujar_hoy() -> void:
 		if Mando.activo:
 			etiqueta += "  (%s)" % Mando.nombre_boton(JOY_BUTTON_Y)
 		_boton(CAJA_COPIAR, etiqueta, false)
-		draw_rect(CAJA_COPIAR, COLOR_ORO, false, 1.0)
 	if _copiado != "":
 		# Lo mismo que se ha copiado, por si el navegador no deja usar el portapapeles.
 		_texto(284, Idioma.t("COPIADO AL PORTAPAPELES:"), COLOR_VERDE)

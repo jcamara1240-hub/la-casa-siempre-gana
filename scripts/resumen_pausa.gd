@@ -4,8 +4,8 @@ extends RefCounted
 ## objetos que llevas, con lo que hace el que señalas. Lo pinta el menú; aquí no se guarda nada.
 
 const ADORNOS: Texture2D = preload("res://assets/baldosas/adornos.png")
-const PANEL_MAPA := Rect2(8, 96, 172, 196)
-const PANEL_OBJETOS := Rect2(460, 96, 172, 196)
+const PANEL_MAPA := Rect2(8, 96, 172, 208)
+const PANEL_OBJETOS := Rect2(460, 96, 172, 208)
 const CASILLA := Vector2(20, 16)
 const PASO := Vector2(23, 19)
 const COLUMNAS := 6
@@ -26,8 +26,12 @@ static func preparar() -> void:
 		ObjetosDB.ilustracion(id)
 
 
-static func pintar(l: CanvasItem, salas: Dictionary, donde: Vector2i, raton: Vector2) -> void:
+## "viajes" son las salas a las que se puede ir desde aquí y "elegida", cuál de ellas está señalada (-1: ninguna).
+static func pintar(l: CanvasItem, salas: Dictionary, donde: Vector2i, raton: Vector2, viajes: Array,
+		elegida: int) -> void:
 	_pintar_mapa(l, salas, donde)
+	if not viajes.is_empty():
+		_pintar_viaje(l, viajes, elegida)
 	_pintar_objetos(l, raton)
 
 
@@ -36,6 +40,24 @@ static func se_ve(salas: Dictionary, c: Vector2i) -> bool:
 	if salas[c].visitada:
 		return true
 	return GeneradorMazmorra.DIRECCIONES.any(func(d): return salas.has(c + d) and salas[c + d].visitada)
+
+
+## Dónde se dibuja cada sala en el mapa.
+static func casilla_sala(c: Vector2i) -> Rect2:
+	var ancho := GeneradorMazmorra.ANCHO * PASO.x - (PASO.x - CASILLA.x)
+	var origen := PANEL_MAPA.position + Vector2(roundf((PANEL_MAPA.size.x - ancho) * 0.5), 22)
+	return Rect2(origen + Vector2(c) * PASO, CASILLA)
+
+
+static func _pintar_viaje(l: CanvasItem, viajes: Array, elegida: int) -> void:
+	var texto := Idioma.t("<  >   IR A OTRA SALA")
+	if elegida != -1:
+		var caja := casilla_sala(viajes[elegida]).grow(2.0)
+		l.draw_rect(caja, Color(COLOR_ORO, 0.18 + 0.12 * sin(Time.get_ticks_msec() * 0.008)))
+		l.draw_rect(caja, COLOR_ORO, false, 1.0)
+		texto = Idioma.t("%s: IR A ESTA SALA") % (Mando.nombre("aceptar") if Mando.activo else Idioma.t("INTRO"))
+	l.draw_string(Juego.fuente, PANEL_MAPA.position + Vector2(0, 201), texto, HORIZONTAL_ALIGNMENT_CENTER,
+			PANEL_MAPA.size.x, 8, COLOR_ORO if elegida != -1 else COLOR_GRIS)
 
 
 static func _panel(l: CanvasItem, caja: Rect2, titulo: String) -> void:
@@ -48,18 +70,16 @@ static func _panel(l: CanvasItem, caja: Rect2, titulo: String) -> void:
 static func _pintar_mapa(l: CanvasItem, salas: Dictionary, donde: Vector2i) -> void:
 	_panel(l, PANEL_MAPA, Idioma.t("PISO %d") % Juego.piso if Juego.infinito
 			else Idioma.t("PISO %d/%d") % [Juego.piso, Juego.PISOS_TOTALES])
-	var ancho := GeneradorMazmorra.ANCHO * PASO.x - (PASO.x - CASILLA.x)
-	var origen := PANEL_MAPA.position + Vector2(roundf((PANEL_MAPA.size.x - ancho) * 0.5), 22)
 	var vistas: Array = salas.keys().filter(func(c): return se_ve(salas, c))
 	for c: Vector2i in vistas:  # los pasillos, debajo
 		for d: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
 			if vistas.has(c + d):
-				var a := origen + Vector2(c) * PASO + CASILLA * 0.5
+				var a := casilla_sala(c).get_center()
 				l.draw_line(a, a + Vector2(d) * PASO, Color8(74, 52, 102), 4.0)
 	var hay := {}
 	for c: Vector2i in vistas:
 		var s: Dictionary = salas[c]
-		var caja := Rect2(origen + Vector2(c) * PASO, CASILLA)
+		var caja := casilla_sala(c)
 		var color: Color = Hud.COLOR_MAPA[s.tipo]
 		l.draw_rect(caja, color.darkened(0.45 if s.visitada else 0.75))
 		l.draw_rect(caja, color if s.visitada else color.darkened(0.4), false, 1.0)
