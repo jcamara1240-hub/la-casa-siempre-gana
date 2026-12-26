@@ -419,6 +419,33 @@ func _correr() -> void:
 		if una.size() != 2 or otra.size() != 2 or una.any(func(id): return otra.has(id)):
 			repes += 1
 	_ok(repes == 0, "la carta del élite y la de la sala ofrecen cartas distintas (%d repetidas)" % repes)
+	# Lo mismo por el camino de verdad: dos élites sueltan carta y las coges las dos.
+	var iguales := 0
+	var parejas := 0
+	var clase_carta: int = load("res://scripts/recogible.gd").Clase.CARTA
+	for n_sala in 40:
+		m.actual = {"semilla": n_sala, "tipo": m.TIPO.NORMAL}
+		var ofertas: Array = []
+		for _intento in 60:
+			if ofertas.size() == 2:
+				break
+			var caido = m._horda.crear("dado", Vector2(200, 150))
+			caido.hacer_elite()
+			var habia: Array = m._recogibles.get_children()
+			m._al_morir_rango(caido)
+			await process_frame
+			for r in m._recogibles.get_children():
+				if not habia.has(r) and r.clase == clase_carta:
+					ofertas.append(m._oferta_de(r.datos, 0))
+				if not habia.has(r):
+					r.queue_free()
+		if ofertas.size() < 2:
+			continue
+		parejas += 1
+		if ofertas[0].any(func(id): return ofertas[1].has(id)):
+			iguales += 1
+	m._horda.limpiar()
+	_ok(parejas == 40 and iguales == 0, "dos cartas de enemigos ofrecen cosas distintas (%d iguales)" % iguales)
 	m.actual = sala_antes
 
 	# ---- la codicia agranda la bolsa de la sala, no suelta una moneda por enemigo
