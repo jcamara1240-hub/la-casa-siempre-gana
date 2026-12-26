@@ -14,6 +14,7 @@ const COLOR_ORO := Color8(247, 198, 74)
 const COLOR_GRIS := Color8(168, 154, 142)
 const COLOR_ROJO := Color8(214, 61, 79)
 const COLOR_FONDO := Color8(20, 16, 30)
+const COLOR_SILUETA := Color(0.13, 0.1, 0.2)
 const COLOR_CAJA := Color(0.05, 0.03, 0.08, 0.9)
 const COLOR_BOTON := Color8(42, 31, 61)
 const COLOR_J2 := Color8(111, 195, 232)
@@ -37,7 +38,7 @@ var _mensaje := ""
 var _mensaje_malo := false
 var _campo: LineEdit
 var _t := 0.0
-var _bustos: Array[Texture2D] = []
+var _bustos := {}  # personaje -> su retrato grande
 var _libres: Array = []  # los personajes que puede llevar el invitado
 
 
@@ -45,8 +46,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	size = Vector2(640, 360)
 	visible = false
-	for id in ["tahur", "borracho"]:
-		_bustos.append(load("res://assets/retratos/pj_%s.png" % id))
+	for id in PersonajesDB.PERSONAJES:
+		_bustos[id] = load("res://assets/retratos/pj_%s.png" % id)
 	_campo = LineEdit.new()
 	_campo.position = Vector2(260, 150)
 	_campo.size = Vector2(120, 24)
@@ -113,7 +114,6 @@ func _ir_a(vista: Vista) -> void:
 			_campo.text = ""
 			_campo.grab_focus()
 		Vista.CONECTANDO:
-			Portada.caja(self, Rect2(220, 136, 200, 22), COLOR_CAJA)
 			_items = ["cancelar"]
 		Vista.SALA:
 			_items = ["empezar", "salir"] if red.anfitrion else ["personaje", "salir"]
@@ -373,8 +373,7 @@ func _texto_boton(id: String) -> String:
 
 func _draw() -> void:
 	Portada.telon(self)
-	if _vista != Vista.SALA:
-		_dibujar_pareja()
+	_dibujar_pareja()
 	_centrado(Idioma.t("COOPERATIVO ONLINE"), 40, COLOR_ORO, true)
 	match _vista:
 		Vista.MENU:
@@ -388,6 +387,7 @@ func _draw() -> void:
 			if Mando.activo:
 				_centrado(Idioma.t("ARRIBA Y ABAJO: LETRA. DERECHA: SIGUIENTE. IZQUIERDA: BORRAR."), 196, COLOR_GRIS)
 		Vista.CONECTANDO:
+			Portada.caja(self, Rect2(220, 136, 200, 22), COLOR_CAJA)
 			_centrado(Idioma.t("CONECTANDO") + ".".repeat(1 + int(_t * 3.0) % 3), 150, COLOR_CREMA)
 		Vista.SALA:
 			_dibujar_sala()
@@ -407,18 +407,29 @@ func _dibujar_boton(i: int) -> void:
 	Portada.boton(self, caja, _texto_boton(_items[i]), not apagado, elegido and not apagado, elegido)
 
 
-## Los dos que se sientan a jugar, uno a cada lado: respiran y de vez en cuando hacen su gesto.
+## Los dos que se sientan a jugar, uno a cada lado: respiran y de vez en cuando hacen su gesto. En la
+## sala, el de la derecha es el personaje del invitado; al que falta por saberse se le ve la silueta.
 func _dibujar_pareja() -> void:
+	var en_sala := _vista == Vista.SALA
+	var ids := ["tahur", "borracho"]
+	var tonos := [Color.WHITE, Color.WHITE]
+	var fuera := 84.0
+	if en_sala:
+		fuera = 130.0
+		tonos = [COLOR_SILUETA, COLOR_SILUETA]
+		if red.hay_companero and _bustos.has(pareja.personaje_invitado):
+			ids[1] = pareja.personaje_invitado
+			tonos[1] = Color.WHITE
 	for i in 2:
 		var ciclo := fmod(_t + i * 2.3, 5.0)
 		var cuadro := clampi(int((ciclo - 3.6) * 8.0), 0, 4) if ciclo < 4.4 else clampi(int((5.0 - ciclo) * 8.0), 0, 4)
 		var y := 62.0 + roundf(sin(_t * 1.6 + i * 1.9) * 1.5)
 		if i == 0:
-			draw_texture_rect_region(_bustos[0], Rect2(-84, y, 320, 300), Rect2(cuadro * 320, 0, 320, 300))
+			draw_set_transform(Vector2(-fuera, y))
 		else:
-			draw_set_transform(Vector2(640 + 84, y), 0.0, Vector2(-1, 1))
-			draw_texture_rect_region(_bustos[1], Rect2(0, 0, 320, 300), Rect2(cuadro * 320, 0, 320, 300))
-			draw_set_transform(Vector2.ZERO)
+			draw_set_transform(Vector2(640.0 + fuera, y), 0.0, Vector2(-1, 1))
+		draw_texture_rect_region(_bustos[ids[i]], Rect2(0, 0, 320, 300), Rect2(cuadro * 320, 0, 320, 300), tonos[i])
+	draw_set_transform(Vector2.ZERO)
 
 
 func _dibujar_sala() -> void:
@@ -448,8 +459,8 @@ func _dibujar_sala() -> void:
 	if _mensaje == "":
 		_centrado(estado, 236, COLOR_CREMA)
 	if red.retraso_ms >= 0:
-		draw_string(Juego.fuente, Vector2(540, 352), Idioma.t("RETRASO: %d MS") % red.retraso_ms,
-				HORIZONTAL_ALIGNMENT_RIGHT, 92, 8,
+		draw_string(Juego.fuente, Vector2(0, 348), Idioma.t("RETRASO: %d MS") % red.retraso_ms,
+				HORIZONTAL_ALIGNMENT_CENTER, 640, 8,
 				COLOR_GRIS if red.retraso_ms < 150 else COLOR_ROJO)
 
 

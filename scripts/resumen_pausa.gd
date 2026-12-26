@@ -8,6 +8,7 @@ const PANEL_MAPA := Rect2(8, 96, 172, 208)
 const PANEL_OBJETOS := Rect2(460, 96, 172, 208)
 const CASILLA := Vector2(20, 16)
 const PASO := Vector2(23, 19)
+const COLOR_J2 := Color8(108, 194, 232)
 const COLUMNAS := 6
 const CADA_MS := 2500.0
 const COLOR_CREMA := Color8(247, 236, 210)
@@ -50,7 +51,7 @@ static func casilla_sala(c: Vector2i) -> Rect2:
 
 
 static func _pintar_viaje(l: CanvasItem, viajes: Array, elegida: int) -> void:
-	var texto := Idioma.t("<  >   IR A OTRA SALA")
+	var texto := Idioma.t("TOCA UNA SALA PARA IR") if Juego.tactil else Idioma.t("<  >   IR A OTRA SALA")
 	if elegida != -1:
 		var caja := casilla_sala(viajes[elegida]).grow(2.0)
 		l.draw_rect(caja, Color(COLOR_ORO, 0.18 + 0.12 * sin(Time.get_ticks_msec() * 0.008)))
@@ -109,12 +110,19 @@ static func _icono(l: CanvasItem, tipo: int, centro: Vector2, color: Color) -> v
 
 
 ## En pareja, los de los dos: primero los del titular.
+## En línea, solo los míos. En el mismo ordenador, los de los dos.
 static func _objetos() -> Array:
-	return Juego.objetos + (Juego.objetos2 if Juego.coop else [])
+	if Red.espejo:
+		return Juego.objetos2
+	return Juego.objetos + (Juego.objetos2 if _de_los_dos() else [])
+
+
+static func _de_los_dos() -> bool:
+	return Juego.coop and not Red.espejo and not Red.reenviando
 
 
 static func _pintar_objetos(l: CanvasItem, raton: Vector2) -> void:
-	_panel(l, PANEL_OBJETOS, Idioma.t("TUS OBJETOS"))
+	_panel(l, PANEL_OBJETOS, Idioma.t("OBJETOS") if _de_los_dos() else Idioma.t("TUS OBJETOS"))
 	var lista := _objetos()
 	var x := PANEL_OBJETOS.position.x + 8.0
 	var ancho := PANEL_OBJETOS.size.x - 16.0
@@ -134,6 +142,8 @@ static func _pintar_objetos(l: CanvasItem, raton: Vector2) -> void:
 		var caja := casilla(i, lista.size())
 		l.draw_rect(caja, Color8(74, 52, 102) if i == elegido else Color8(38, 28, 56))
 		l.draw_texture(ObjetosDB.ilustracion(lista[i]), caja.position)
+		if _de_los_dos():  # el borde dice de quién es
+			l.draw_rect(caja, COLOR_ORO if i < Juego.objetos.size() else COLOR_J2, false, 1.0)
 	l.draw_string(Juego.fuente, Vector2(x, abajo), ObjetosDB.nombre(lista[elegido]), HORIZONTAL_ALIGNMENT_CENTER,
 			ancho, 8, COLOR_ORO)
 	l.draw_multiline_string(Juego.fuente, Vector2(x, abajo + 12), ObjetosDB.descripcion(lista[elegido]),

@@ -883,6 +883,8 @@ func _aplicar_estado(e: Dictionary) -> void:
 	if e.has("info") and e.info is Dictionary:
 		p._barra.info_externa = e.info  # la barra de aquí es la mía (indice del J2)
 	if e.has("pelea"):
+		if e.pelea and not p._barra.en_combate:
+			p._rotulo.callar()  # aquí no se empieza la pelea: el Dueño se calla al enterarse
 		p._barra.en_combate = bool(e.pelea)
 		if not p._barra.en_combate:
 			p._barra.parar_animacion()

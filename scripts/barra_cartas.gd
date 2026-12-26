@@ -396,9 +396,9 @@ func _mando_cartas(evento: InputEvent) -> void:
 
 
 ## La fila está llena y llega una carta: la cruceta elige cuál se cambia, A la cambia, B cancela.
-## En cooperativo, también las flechas, Intro y Retroceso (o WASD, E y Esc).
+## Con el teclado, las flechas, Intro y Retroceso (o WASD, E y Esc).
 func _mando_sustituir(evento: InputEvent) -> void:
-	var tecla := Mando.tecla_panel(evento, Juego.coop)
+	var tecla := Mando.tecla_panel(evento, true)
 	if tecla == KEY_NONE:
 		return
 	get_viewport().set_input_as_handled()
@@ -411,6 +411,19 @@ func _mando_sustituir(evento: InputEvent) -> void:
 				sustitucion_elegida.emit(_cursor)
 		KEY_ESCAPE:
 			sustitucion_cancelada.emit()
+
+
+## La carta de la fila que se quitaría si se cambia ahora ("" si no se señala ninguna).
+func carta_senalada() -> String:
+	return String(_fila()[_sobre]) if _sobre >= 0 and _sobre < _fila().size() else ""
+
+
+## El daño de la fila ahora (x) y con la carta nueva en el sitio de la señalada (y).
+func dano_al_cambiar() -> Vector2i:
+	var otra := _fila().duplicate()
+	otra[_sobre] = carta_nueva
+	var ctx := Juego.contexto_combo(false, indice)
+	return Vector2i(roundi(Combo.resolver(_fila(), ctx).total), roundi(Combo.resolver(otra, ctx).total))
 
 
 func _mover_cursor(paso: int) -> void:
@@ -665,9 +678,7 @@ func _dibujar_combo() -> void:
 func _dibujar_propuesta(x: float) -> void:
 	var queda := -1
 	if modo_sustituir and carta_nueva != "" and _sobre >= 0 and _sobre < _fila().size():
-		var otra := _fila().duplicate()
-		otra[_sobre] = carta_nueva
-		queda = roundi(Combo.resolver(otra, Juego.contexto_combo(false, indice)).total)
+		queda = dano_al_cambiar().y
 	elif info_externa.has("con"):
 		queda = int(info_externa.con)
 	if queda < 0:
@@ -730,7 +741,7 @@ func _tocar(nombre: String, tono := 1.0, ajuste_db := 0.0) -> void:
 
 
 ## Media barra: no hay sitio al lado, así que lo que señalas sale en una placa encima de la
-## fila (nombre y descripción), y los avisos de "fila llena" en una línea.
+## fila (nombre y descripción), y con la fila llena no sale nada: lo dice CambioCarta.
 func _dibujar_info_compacta() -> void:
 	var fuente := Juego.fuente
 	var ancho := size.x - 8.0
@@ -738,14 +749,8 @@ func _dibujar_info_compacta() -> void:
 	var desc := ""
 	var color_nombre := COLOR_ORO
 	if modo_sustituir:
-		desc = Idioma.t("FILA LLENA. HAZ CLIC EN LA CARTA QUE QUIERAS CAMBIAR. CLIC DERECHO: CANCELAR.")
-		if Mando.activo:
-			# gdlint: ignore=max-line-length
-			desc = Idioma.t("FILA LLENA. ELIGE CON LA CRUCETA LA CARTA QUE QUIERAS CAMBIAR. %s: CAMBIAR. %s: CANCELAR.") % [
-					Mando.nombre("aceptar"), Mando.nombre("volver")]
-		elif Juego.tactil:
-			desc = Idioma.t("FILA LLENA. TOCA LA CARTA QUE QUIERAS CAMBIAR O TOCA AQUÍ PARA CANCELAR.")
-	elif not info_externa.is_empty():
+		return  # lo cuenta CambioCarta, encima de la sala
+	if not info_externa.is_empty():
 		nombre = info_externa.nombre
 		desc = info_externa.desc
 	else:

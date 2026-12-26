@@ -333,6 +333,12 @@ func _crear_pantallas_extra() -> void:
 	_ascensor = Ascensor.new()
 	$UI.add_child(_ascensor)
 	$UI.move_child(_ascensor, _pantalla.get_index())
+	var cambio := CambioCarta.new()
+	cambio.barras = [_barra, _barra2]
+	cambio.aviso = _aviso
+	cambio.cancelada.connect(_cerrar_selector)
+	$UI.add_child(cambio)
+	$UI.move_child(cambio, _selector.get_index() + 1)
 	_apuesta = UltimaApuesta.new()
 	$UI.add_child(_apuesta)
 	$UI.move_child(_apuesta, _pantalla.get_index())
@@ -1799,6 +1805,7 @@ func _viajar_a(destino: Vector2i) -> void:
 		if salas.has(destino - d) and salas[destino - d].visitada:
 			_ir_a_sala(destino, d)
 			return
+	_ir_a_sala(destino, Vector2i.ZERO)  # sin ninguna vecina pisada (no debería pasar): en medio
 
 
 ## Entra en la sala por el lado contrario a "d", como si se viniera andando.
@@ -3099,6 +3106,7 @@ func _poner_sustituir(i: int) -> void:
 	if b != null:
 		b.modo_sustituir = true
 		b.carta_nueva = _carta_pendiente
+		_aviso.text = ""
 
 
 func _quitar_sustituir() -> void:

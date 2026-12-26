@@ -117,8 +117,7 @@ static func bloquea(disp: int) -> bool:
 
 
 ## La tecla de menú de los paneles (eventos, elegir carta, qué carta cambiar): la del mando y,
-## si "con_teclado" (en cooperativo, donde el J2 del teclado repartido no tiene ratón), también
-## la del teclado: flechas o WASD mueven, Intro, E o Fin aceptan y Esc o Retroceso vuelven.
+## si "con_teclado", también la del teclado: flechas o WASD mueven, Intro, E o Fin aceptan y Esc o Retroceso vuelven.
 static func tecla_panel(evento: InputEvent, con_teclado: bool) -> Key:
 	if es_mando(evento):
 		return tecla_mando(evento)

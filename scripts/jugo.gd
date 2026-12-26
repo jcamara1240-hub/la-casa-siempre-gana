@@ -14,6 +14,7 @@ extends Node2D
 const Ambiente := preload("res://scripts/ambiente.gd")
 const TOPE_SUELO := 180
 const TOPE_AIRE := 130
+const LETRERO := 5  # letras a partir de las que un texto es un letrero y no un número
 const TOPE_TEXTOS := 40
 const CHISPAS_POR_FOTOGRAMA := 8
 const ESCALA_PARADA := 0.05  # durante una parada el tiempo casi se detiene
@@ -759,17 +760,34 @@ func _texto(pos: Vector2, contenido: String, color: Color, grande: bool, vida: f
 		return
 	var fuente: Font = Juego.fuente_grande if grande else Juego.fuente
 	var tam := 16 if grande else 8
+	var ancho := fuente.get_string_size(contenido, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	if contenido.length() >= LETRERO:
+		pos = _hueco_de_letrero(pos, ancho, tam)
 	var p := _nueva(null, 1, pos, vida)
 	p["texto"] = contenido
 	p["fuente"] = fuente
 	p["tam"] = tam
-	p["ancho"] = fuente.get_string_size(contenido, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	p["ancho"] = ancho
 	p.vel = Vector2(0, -30.0)
 	p.color = color
 	p.escala = 1.6 if grande else 1.0
 	p.crece = 0.12
 	p.desvanece = 0.35
 	_textos.particulas.append(p)
+
+
+## Las palabras (no los números de daño) se leen enteras: ni se salen por los lados ni se montan
+## sobre otra que acaba de salir.
+func _hueco_de_letrero(pos: Vector2, ancho: float, tam: int) -> Vector2:
+	var medio := ancho * (0.8 if tam > 8 else 0.5) + 4.0  # los grandes nacen a 1,6
+	pos.x = clampf(pos.x, minf(medio, 320.0), maxf(640.0 - medio, 320.0))
+	pos.y = maxf(pos.y, 60.0)
+	for _i in 3:
+		for p in _textos.particulas:
+			if (p.has("texto") and p.texto.length() >= LETRERO and absf(p.pos.y - pos.y) < tam
+					and absf(p.pos.x - pos.x) < (p.ancho + ancho) * 0.5):
+				pos.y = p.pos.y + tam + 2.0  # debajo: los dos suben a la vez
+	return pos
 
 
 func parar(seg: float, forzar := false) -> void:

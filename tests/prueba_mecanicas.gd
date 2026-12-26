@@ -13,6 +13,16 @@ func _esperar(n: int) -> void:
 		await physics_frame
 
 
+func _teclear(tecla: Key) -> void:
+	for pulsada in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = tecla
+		e.physical_keycode = tecla
+		e.pressed = pulsada
+		Input.parse_input_event(e)
+	await process_frame
+
+
 func _correr() -> void:
 	var J: Node = root.get_node("Juego")
 	var m = load("res://scenes/main.tscn").instantiate()
@@ -475,6 +485,9 @@ func _correr() -> void:
 	m.en_combate = false
 	m.entrar_sala(lejos, Vector2i.ZERO)
 	_ok(m.salas_a_mano().has(inicio), "con la sala limpia, sí")
+	for d in GeneradorMazmorra.DIRECCIONES:  # como jugando: a cada sala se llega por otra ya pisada
+		if m.salas.has(inicio - d):
+			m.salas[inicio - d].visitada = true
 	paused = true
 	m._viajar_a(inicio)
 	await _esperar(20)
@@ -488,6 +501,25 @@ func _correr() -> void:
 	await _esperar(30)
 	_ok(J.vida == antes_del_charco and not m._ataques.get_children().any(func(h): return h.has_method("apagar")),
 			"los charcos se apagan al ganar la sala")
+
+	# ---- con la fila llena, el teclado basta para cambiar la carta o para dejarlo
+	var fila_antes: Array = J.cartas.duplicate()
+	J.cartas.fill("bala")
+	J.cartas[0] = "abanico"
+	J.cartas_cambiadas.emit()
+	for salida in [KEY_ESCAPE, KEY_ENTER]:
+		m.abrir_selector(["molotov"], "ELIGE UNA CARTA")
+		m._selector.elegida.emit("molotov")
+		await _esperar(3)
+		_ok(paused and m.sustituyendo(), "fila llena: el juego espera a que elijas")
+		await _teclear(KEY_RIGHT)
+		await _teclear(KEY_LEFT)
+		await _teclear(salida)
+		await _esperar(3)
+		_ok(not paused and not m.sustituyendo() and J.cartas.has("molotov") == (salida == KEY_ENTER),
+				"y con %s se sigue jugando" % OS.get_keycode_string(salida))
+	J.cartas = fila_antes
+	J.cartas_cambiadas.emit()
 
 	# ---- el mapa de la pausa: solo lo pisado y lo de al lado; y los objetos, sin salirse de su panel
 	var plano := {Vector2i(0, 0): {"visitada": true}, Vector2i(1, 0): {"visitada": false},

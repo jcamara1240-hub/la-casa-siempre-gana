@@ -94,11 +94,11 @@ func _gui_input(evento: InputEvent) -> void:
 
 ## Con el mando: izquierda y derecha recorren las cartas, abajo va a "Saltar", A elige
 ## y B lleva el cursor a "Saltar" (sin saltar: así no se pierde la carta sin querer).
-## En cooperativo, también con el teclado (el J2 del teclado repartido no tiene ratón).
+## Con el teclado, igual: flechas (o WASD) e Intro.
 func _unhandled_input(evento: InputEvent) -> void:
 	if not visible:
 		return
-	var tecla := Mando.tecla_panel(evento, Juego.coop)
+	var tecla := Mando.tecla_panel(evento, true)
 	if tecla == KEY_NONE:
 		return
 	get_viewport().set_input_as_handled()
@@ -143,7 +143,7 @@ func _draw() -> void:
 		if _completan[i] != "":
 			_dibujar_completa(_completan[i], caja)
 		draw_texture_rect(_texturas[i], caja, false)
-		if i == _sobre and (Mando.activo or Juego.coop):
+		if i == _sobre:
 			draw_rect(caja.grow(3.0), Color8(247, 198, 74), false, 2.0)
 		var y := 44 + ALTO + 14.0
 		var cx := caja.position.x - 28

@@ -587,12 +587,11 @@ func _gui_input(evento: InputEvent) -> void:
 
 ## Con el mando: arriba y abajo recorren los botones (los que se pueden pulsar), A pulsa
 ## y B lleva el cursor al último, que es el de marcharse (o el de cobrar). Con las copas,
-## izquierda y derecha eligen y A levanta la señalada. En cooperativo, también con el teclado
-## (el J2 del teclado repartido no tiene ratón: flechas e Intro).
+## izquierda y derecha eligen y A levanta la señalada. Con el teclado, igual: flechas e Intro.
 func _unhandled_input(evento: InputEvent) -> void:
 	if not visible:
 		return
-	var tecla := Mando.tecla_panel(evento, Juego.coop)
+	var tecla := Mando.tecla_panel(evento, true)
 	if tecla == KEY_NONE:
 		return
 	get_viewport().set_input_as_handled()
