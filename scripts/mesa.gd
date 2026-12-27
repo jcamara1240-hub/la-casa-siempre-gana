@@ -32,7 +32,9 @@ func iniciar(en: Vector2) -> void:
 	if ResourceLoader.exists(RUTA):
 		texture = load(RUTA)
 	hframes = 3
-	frame = 0
+	vframes = 3
+	# De póker, de dados o de ruleta: sale del sitio, que ya viene de la semilla de la sala.
+	frame_coords = Vector2i(0, posmod(int(en.x) * 7 + int(en.y) * 13, 3))
 	caja = Rect2(en - TAM_DE_PIE * 0.5 + Vector2(0, 2), TAM_DE_PIE)
 
 
@@ -61,7 +63,7 @@ func volcar(dir: Vector2, horda, dano: float, refuerzo: float) -> void:
 func _poner_volcada(dir: Vector2, refuerzo: float) -> void:
 	estado = Estado.VOLCADA
 	direccion = dir
-	frame = 1
+	frame_coords.x = 1
 	_aguante = roundi(AGUANTE * (1.0 + 2.0 * refuerzo))
 	# El dibujo volcado mira hacia arriba: se gira hacia donde cae.
 	rotation = dir.angle() + PI / 2.0
@@ -91,8 +93,9 @@ func recibir_bala() -> void:
 
 func _romper() -> void:
 	estado = Estado.ROTA
-	frame = 2
+	frame_coords.x = 2
 	offset = Vector2.ZERO
+	rotation = 0.0  # los trozos caen de pie, no de lado
 	self_modulate = Color(0.8, 0.8, 0.8)
 	rota.emit(self)
 
@@ -104,7 +107,8 @@ func restaurar(guardado: Array, refuerzo: float) -> void:
 	_poner_volcada(guardado[1], refuerzo)
 	if int(guardado[0]) == Estado.ROTA:
 		estado = Estado.ROTA
-		frame = 2
+		frame_coords.x = 2
+		rotation = 0.0
 		self_modulate = Color(0.8, 0.8, 0.8)
 
 

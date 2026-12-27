@@ -969,8 +969,10 @@ def caja_fuerte():
     return r
 
 
-def coleccionista():
+def coleccionista(f=0):
+    """Cuatro fotogramas: sopesa la carta de oro, que brilla, y le reluce el monóculo."""
     r = Retrato(32, 48)
+    sube = (0, 1, 2, 1)[f]
     zapatos(r, 8, 17)
     v(r, r.poli((7, 22), (25, 22), (28, 44), (4, 44)), TRAJE)
     r.linea((16, 30), (16, 43), NOCHE, 1)
@@ -981,8 +983,12 @@ def coleccionista():
     palido = ("a89a8e", "d8ccc0", "f7ecd2")
     cara(r, 16, 14, 6, 8, palido)
     ojos(r, 16, 13, 3, VINO)
+    if f == 3:
+        r.tinta(r.caja(12, 13, 3, 1), NEGRO)  # guiña
     aro = r.elipse(19, 13.5, 3, 3)
     r.tinta(aro & ~r.elipse(19, 13.5, 2, 2), ORO)
+    if f == 2:
+        r.tinta(r.caja(18, 12, 2, 2), "ffffff")
     r.linea((22, 15), (23, 23), ORO, 1)
     r.tinta(r.caja(12, 17, 4, 1) | r.caja(17, 17, 4, 1), NEGRO)
     r.tinta(r.caja(14, 19, 5, 1), VINO)
@@ -992,15 +998,17 @@ def coleccionista():
     v(r, r.capsula((8, 25), (6, 34), 3), TRAJE)
     v(r, r.elipse(6, 37, 2, 2), PAPEL, None)
     v(r, r.capsula((24, 25), (25, 31), 3), TRAJE)
-    m = r.poli((21, 23), (30, 21), (31, 33), (23, 35))  # la carta de oro
+    m = r.poli((21, 23 - sube), (30, 21 - sube), (31, 33 - sube), (23, 35 - sube))  # la carta de oro
     v(r, m, LATON)
-    r.tinta(r.poli((26, 25), (28, 28), (26.5, 31), (24.5, 28)), ROJO)
-    v(r, r.elipse(23, 34, 2, 2), PAPEL, None)
+    r.tinta(r.poli((26, 25 - sube), (28, 28 - sube), (26.5, 31 - sube), (24.5, 28 - sube)), ROJO)
+    v(r, r.elipse(23, 34 - sube, 2, 2), PAPEL, None)
+    for x, y in (((30, 18), (20, 20)), ((29, 17), (21, 32)), ((31, 19), (30, 34)), ((20, 21), (31, 31)))[f]:
+        r.tinta(r.caja(x, y, 1, 1), "ffffff")
     return r
 
 
 def clientes():
-    guardar(Image.fromarray(coleccionista().a), "coleccionista")
+    guardar(hoja([Image.fromarray(coleccionista(f).a) for f in range(4)], 1), "coleccionista")
 
 
 # ================================================================ el Dueño

@@ -1923,6 +1923,8 @@ func _crear_raro(cual: String) -> void:
 		r.hframes = 6
 		r.vframes = 3
 		r.modulate = Color(0.6, 0.85, 1.0, 0.55)
+	else:
+		r.vframes = 4
 	mostrar_cartel(Idioma.t("TU FANTASMA") if cual == "fantasma" else Idioma.t("EL COLECCIONISTA"),
 			Idioma.t("ESTO NO PASA TODAS LAS NOCHES"))
 	Sonido.tocar("transformacion", 0.7)

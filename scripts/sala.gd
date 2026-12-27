@@ -51,6 +51,10 @@ const ESTILOS_PISO := [
 	{"nombre": "EL SÓTANO DEL DUEÑO", "luz": Color(1.0, 0.45, 0.25), "suelo": Color(0.9, 0.62, 0.62), "desgaste": 0,
 		"alfombra": [Color8(60, 16, 26), Color8(214, 61, 79)]},
 ]
+const SUELOS_PROPIOS := {
+	GeneradorMazmorra.Tipo.TIENDA: "sala_tienda", GeneradorMazmorra.Tipo.EVENTO: "sala_evento",
+	GeneradorMazmorra.Tipo.TESORO: "sala_tesoro", GeneradorMazmorra.Tipo.APUESTAS: "sala_apuestas",
+}
 # El rótulo de neón de las salas especiales: celda de adornos.png y color.
 const ROTULOS := {
 	GeneradorMazmorra.Tipo.TIENDA: [12, Color(0.42, 0.95, 0.6)],
@@ -85,7 +89,6 @@ var _datos: Dictionary
 var _vecinas: Dictionary
 var _puertas_abiertas := true
 var _cuerpos_puerta: Dictionary = {}
-var _casillas_suelo: Array = []
 var _esquinas: Array = []  # [celda, posición] en el suelo, solo en salas sin pelea
 var _alfombras: Array = []  # [Rect2, fondo, borde, redonda]
 var _manchas: Array = []  # [posición, radio, alfa]
@@ -96,7 +99,6 @@ var _suelo_piso: Texture2D
 var _marco: Texture2D
 var _columna: Texture2D
 
-@onready var _suelos: Texture2D = load("res://assets/baldosas/suelos.png")
 @onready var _puertas: Texture2D = load("res://assets/baldosas/puertas.png")
 @onready var _adornos: Texture2D = (load("res://assets/baldosas/adornos.png")
 		if ResourceLoader.exists("res://assets/baldosas/adornos.png") else null)
@@ -120,11 +122,8 @@ func construir(datos: Dictionary, salas: Dictionary) -> void:
 
 	var azar := RandomNumberGenerator.new()
 	azar.seed = datos.semilla
-	_casillas_suelo.clear()
-	for y in 19:
-		for x in 40:
-			var tirada := azar.randi() % 100
-			_casillas_suelo.append(0 if tirada < 55 else (1 if tirada < 80 else (2 if tirada < 95 else 3)))
+	for _i in 19 * 40:  # tiradas que ya no pinta nadie: sin ellas, las salas de siempre saldrían distintas
+		azar.randi()
 
 	_crear_muros()
 	if datos.tipo == GeneradorMazmorra.Tipo.NORMAL:
@@ -170,12 +169,12 @@ func _preparar_decorado() -> void:
 		add_child(_decorado)
 		move_child(_decorado, 0)
 	var n := escenario(piso)
-	_suelo_piso = load("res://assets/pisos/%d_suelo.png" % n)
+	_suelo_piso = load("res://assets/pisos/%s.png" % (_suelo_propio() if _suelo_propio() != "" else "%d_suelo" % n))
 	_marco = load("res://assets/pisos/%d_marco.png" % n)
 	_columna = load("res://assets/pisos/%d_columna.png" % n)
 	_decorado.tranquilo = tranquilo
 	_decorado.tendero = _sitio_tendero()
-	_decorado.preparar(n, _suelo_propio() < 0, _vecinas.has(Vector2i.UP))
+	_decorado.preparar(n, _suelo_propio() == "", _vecinas.has(Vector2i.UP))
 
 
 ## Quien despacha en la tienda: al fondo, en medio; si ahí hay una puerta, a un lado.
@@ -187,13 +186,9 @@ func _sitio_tendero() -> Vector2:
 	return Vector2(320, 186) if pareja else Vector2(212, 62)
 
 
-## La fila de suelos.png de las salas con suelo suyo (tienda, tesoro, evento, apuestas), o -1.
-func _suelo_propio() -> int:
-	match tipo_sala():
-		GeneradorMazmorra.Tipo.TIENDA, GeneradorMazmorra.Tipo.EVENTO: return 1
-		GeneradorMazmorra.Tipo.TESORO: return 3
-		GeneradorMazmorra.Tipo.APUESTAS: return 4
-	return -1
+## El suelo de las salas que tienen el suyo, sea cual sea el piso ("" si es el del piso).
+func _suelo_propio() -> String:
+	return SUELOS_PROPIOS.get(tipo_sala(), "")
 
 
 func tipo_sala() -> int:
@@ -503,16 +498,7 @@ func _preparar_adornos() -> void:
 func _draw() -> void:
 	if _datos.is_empty():
 		return
-	var fila := _suelo_propio()
-	if fila < 0:
-		draw_texture(_suelo_piso, INTERIOR.position)
-	else:
-		var tinte: Color = _estilo().suelo
-		for y in range(2, 18):
-			for x in range(1, 39):
-				var variante: int = _casillas_suelo[y * 40 + x]
-				draw_texture_rect_region(_suelos, Rect2(x * 16, y * 16, 16, 16),
-						Rect2(variante * 16, fila * 16, 16, 16), tinte)
+	draw_texture(_suelo_piso, INTERIOR.position, _estilo().suelo if _suelo_propio() != "" else Color.WHITE)
 	_dibujar_suelo()
 	draw_texture(_marco, Vector2.ZERO)
 	_dibujar_sombras()

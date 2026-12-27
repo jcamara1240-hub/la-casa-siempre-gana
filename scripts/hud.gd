@@ -292,17 +292,18 @@ static func dibujar_llama(lienzo: CanvasItem, p: Vector2) -> void:
 
 
 ## Lo que llevas de la sala, en porcentaje: las oleadas entran según lo que vas matando.
+## A la derecha de la puerta de arriba, para no taparla.
 func _dibujar_sala() -> void:
 	var parte := clampf(Juego.progreso_sala, 0.0, 1.0)
 	var color := Color8(247, 198, 74) if parte < 0.999 else Color8(108, 207, 148)
 	var texto := Idioma.t("SALA %d%%") % 100
-	draw_rect(Rect2(267, 1, 111.0 + _ancho_texto(texto), 11), COLOR_PLACA)
-	_marco(Rect2(269, 3, 102, 6), COLOR_MARCO)
-	draw_rect(Rect2(270, 4, roundf(100.0 * parte), 4), color)
+	draw_rect(Rect2(343, 1, 111.0 + _ancho_texto(texto), 11), COLOR_PLACA)
+	_marco(Rect2(345, 3, 102, 6), COLOR_MARCO)
+	draw_rect(Rect2(346, 4, roundf(100.0 * parte), 4), color)
 	# La presión de la casa: una muesca por cada décima por encima de lo normal.
 	for i in clampi(roundi((Juego.presion - 1.0) * 10.0), 0, 7):
-		draw_rect(Rect2(270 + i * 4, 10, 3, 2), Color8(214, 61, 79))
-	draw_string(Juego.fuente, Vector2(376, 10), Idioma.t("SALA %d%%") % roundi(parte * 100.0),
+		draw_rect(Rect2(346 + i * 4, 10, 3, 2), Color8(214, 61, 79))
+	draw_string(Juego.fuente, Vector2(452, 10), Idioma.t("SALA %d%%") % roundi(parte * 100.0),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color8(247, 236, 210))
 
 

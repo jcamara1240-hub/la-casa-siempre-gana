@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ctcxgmdxpwvrm"
-path="res://.godot/imported/columna.png-14b4d1d2356091518e4703d98d7eba6a.ctex"
+uid="uid://bkbxh5i83rga7"
+path="res://.godot/imported/sala_evento.png-d52317edfc03e15e0f77a59a75e68dc8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/baldosas/columna.png"
-dest_files=["res://.godot/imported/columna.png-14b4d1d2356091518e4703d98d7eba6a.ctex"]
+source_file="res://assets/pisos/sala_evento.png"
+dest_files=["res://.godot/imported/sala_evento.png-d52317edfc03e15e0f77a59a75e68dc8.ctex"]
 
 [params]
 

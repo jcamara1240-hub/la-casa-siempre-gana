@@ -69,6 +69,16 @@ static func _nuevo(id: String) -> Jefe:
 	return JefePez.new()
 
 
+## Mientras no se tiene que saber cuál es (el Trilero mezclando): ni foco, ni diana.
+func oculto() -> bool:
+	return false
+
+
+## Dónde están sus dobles, para darles la misma sombra.
+func dobles() -> Array:
+	return []
+
+
 func preparar(multiplicador: float) -> void:
 	tipo = "jefe"
 	radio = 21.0

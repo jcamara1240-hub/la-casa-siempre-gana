@@ -741,10 +741,13 @@ def jefe_coctelero():
 
 
 def jefe_poker():
+    """0 cara de póker, 1 enseñando la mano, 2 respira y le da una calada, 3 lanzándote las cartas."""
     cuadros = []
-    for f in range(2):
+    for n in range(4):
         r = Retrato(48, 48)
-        alza = 2 * f
+        f = n % 2
+        lanza = n == 3
+        alza = (0, 2, -1, 2)[n]
         v(r, r.poli((9, 31), (38, 31), (46, 38), (46, 47), (1, 47), (1, 38)), TRAJE, (-2, -2), (1, 1))
         v(r, r.poli((19, 30), (29, 30), (24, 40)), PAPEL, (-1, 0), None)
         v(r, r.poli((13, 12 - alza), (35, 12 - alza), (35, 25 - alza), (30, 34 - alza), (18, 34 - alza), (13, 25 - alza)), PIEL, (-2, -2), (1, 1))
@@ -753,45 +756,79 @@ def jefe_poker():
             if f:
                 ojazo(r, 24 + s * 5.5, 19 - alza, 3.4, 2.8, ROJO, 0, -s, ORO)
             else:
-                punto(r, 24 + s * 5 - 3, 18, NEGRO, 7, 2)
-                punto(r, 24 + s * 5 - 1, 19, CREMA, 2, 1)
+                punto(r, 24 + s * 5 - 3, 18 - alza, NEGRO, 7, 2)
+                if n == 0:
+                    punto(r, 24 + s * 5 - 1, 19, CREMA, 2, 1)
         v(r, r.poli((23, 19 - alza), (25, 19 - alza), (27, 25 - alza), (21, 25 - alza)), PIEL, (-1, -1), (1, 1))
         if f:
             colmillos(r, r.poli((17, 26 - alza), (31, 26 - alza), (29, 30 - alza), (19, 30 - alza)), 6, 2, False)
         else:
-            punto(r, 19, 28, NEGRO, 10, 1)
+            punto(r, 19, 28 - alza, NEGRO, 10, 1)
         v(r, r.capsula((29, 28 - alza), (38, 30 - alza), 1.2), MADERA, None, None)
-        punto(r, 39, 29 - alza, ORO if f else ROJO, 2, 3)
+        punto(r, 39, 29 - alza, ORO if n else ROJO, 2, 3)
+        if n == 2:  # el humo de la calada
+            for x, y, g in ((41, 26, 2), (43, 22, 3), (41, 18, 2), (44, 15, 1)):
+                r.tinta(r.elipse(x, y, g * 0.7, g * 0.7), "a89a8e")
         v(r, r.poli((14, 11 - alza), (15, 5 - alza), (19, 2), (29, 2), (33, 5 - alza), (34, 11 - alza)), TINTA, (-1, -1), (1, 1))
         v(r, r.poli((9, 10 - alza), (38, 10 - alza), (42, 14 - alza), (24, 16 - alza), (5, 14 - alza)), FIELTRO, (-1, -2), (1, 1))
         r.tinta(r.poli((10, 11 - alza), (22, 11 - alza), (17, 13 - alza), (8, 13 - alza)), MENTA)
         for i in range(5):
-            a = (i - 2) * (0.2 + 0.06 * f)
-            x, y = 23.5 + math.sin(a) * 24, 63 - math.cos(a) * 24 - 2 * f
+            a = (i - 2) * (0.2 + 0.06 * f + 0.1 * lanza)
+            x, y = 23.5 + math.sin(a) * 24, 63 - math.cos(a) * 24 - 2 * f - 5 * lanza
             v(r, r.girada(x, y, 9, 13, a), PAPEL if f else GRANA, (-1, -1), (1, 1))
             if f:
                 r.palo(x, y, 2.6, "c", ROJO)
             else:
                 r.palo(x, y, 2.6, "d", ORO)
         for x in (10, 37):
-            v(r, r.elipse(x, 43, 3, 3), PIEL, (-1, -1), (1, 1))
+            v(r, r.elipse(x + (0 if not lanza else (-4 if x < 24 else 4)), 43 - 3 * lanza, 3, 3), PIEL, (-1, -1), (1, 1))
         cuadros.append(r)
     sale(cuadros, "poker")
 
 
 def jefe_trilero():
-    """Los tres cubiletes son iguales a la fuerza: hay que seguir con la vista al bueno."""
-    r = Retrato(40, 44)
-    v(r, r.poli((10, 6), (29, 6), (35, 36), (4, 36)), GRANA, (-3, -2), (1, 1))
-    v(r, r.elipse(19.5, 6, 9.5, 3), SANGRE, (-1, -1), (1, 1))
-    v(r, r.poli((9, 9), (30, 9), (31, 13), (8, 13)), LATON, (-1, -1), (1, 1))
-    v(r, r.caja(2, 36, 35, 6, 2), LATON, (-1, -2), (1, 1))
-    for x in range(6, 36, 5):
-        punto(r, x, 38, "a8642c", 2, 2)
-    for s in (-1, 1):
-        ojazo(r, 19.5 + s * 6, 22, 4.4, 4, NEGRO, 0, -s, ORO)
-    colmillos(r, r.poli((12, 29), (27, 29), (25, 32), (14, 32)), 6, 2)
-    sale([r], "trilero")
+    """Los tres cubiletes son iguales a la fuerza: hay que seguir con la vista al bueno.
+
+    40x56, con sitio arriba para levantarse: 0 quieto, 1 respira y parpadea, 2 levantado, con la bolita
+    debajo (solo lo hace el bueno, al enseñarse) y 3 pillado, viendo las estrellas."""
+    cuadros = []
+    for n in range(4):
+        r = Retrato(40, 56)
+        y = 12 + (0, 1, -9, -4)[n]
+        if n >= 2:
+            r.tinta(r.elipse(19.5, 50, 16, 4), "14101e")
+            v(r, r.elipse(19.5, 48, 4.5, 4.5), SANGRE, (-1, -1), (1, 1))
+            punto(r, 18, 45, BLANCO, 2, 1)
+        lado = 2 if n == 3 else 0  # pillado se ladea
+        v(r, r.poli((10 + lado, 6 + y), (29 + lado, 6 + y), (35, 36 + y), (4, 36 + y)), GRANA, (-3, -2), (1, 1))
+        v(r, r.elipse(19.5 + lado, 6 + y, 9.5, 3), SANGRE, (-1, -1), (1, 1))
+        v(r, r.poli((9 + lado, 9 + y), (30 + lado, 9 + y), (31 + lado, 13 + y), (8 + lado, 13 + y)), LATON, (-1, -1), (1, 1))
+        base = 12 if n == 1 else y
+        v(r, r.caja(2, 36 + base, 35, 6, 2), LATON, (-1, -2), (1, 1))
+        for x in range(6, 36, 5):
+            punto(r, x, 38 + base, "a8642c", 2, 2)
+        for s in (-1, 1):
+            x = round(19.5 + lado * 0.5 + s * 6)
+            if n == 3:
+                r.tinta(r.elipse(x, 22 + y, 4.4, 4), CREMA)
+                for i in range(-2, 3):
+                    punto(r, x + i, 22 + y + i, NEGRO)
+                    punto(r, x + i, 22 + y - i, NEGRO)
+            elif n == 1:
+                punto(r, x - 4, 22 + y, NEGRO, 8, 2)
+                punto(r, x - 3, 24 + y, ORO, 6, 1)
+            else:
+                ojazo(r, 19.5 + s * 6, 22 + y, 4.4, 4, NEGRO, 0, -s, ORO)
+        if n == 3:
+            r.tinta(r.elipse(20, 31 + y, 4, 3), NEGRO)
+            r.tinta(r.elipse(20, 32 + y, 2.4, 1.4), ROJO)
+            for x, yy in ((5, 9), (33, 7), (20, 3)):
+                punto(r, x, yy, ORO, 1, 3)
+                punto(r, x - 1, yy + 1, ORO, 3, 1)
+        else:
+            colmillos(r, r.poli((12, 29 + y), (27, 29 + y), (25, 32 + y), (14, 32 + y)), 6, 2)
+        cuadros.append(r)
+    sale(cuadros, "trilero")
 
 
 if __name__ == "__main__":

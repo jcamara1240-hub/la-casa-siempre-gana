@@ -505,7 +505,7 @@ func _pintar_focos(l: Node2D, horda) -> void:
 		var p := Vector2(320.0 + cos(_t * (0.5 + i * 0.13) + fase) * 250.0,
 				160.0 + sin(_t * (0.8 + i * 0.17) + fase * 1.7) * 85.0)
 		var tam := Vector2(170, 118)
-		if i == 0 and horda != null and is_instance_valid(horda.jefe):
+		if i == 0 and horda != null and is_instance_valid(horda.jefe) and not horda.jefe.oculto():
 			p = horda.jefe.position + Vector2(0, 8)
 			tam = Vector2(210, 150)
 		l.draw_texture_rect(tex_luz, Rect2(p - tam * 0.5, tam), false, Color(color if i != 1 else Color.WHITE, fuerza))
@@ -525,6 +525,8 @@ func _pintar_luces_horda(l: Node2D, horda) -> void:
 		if e.muerto:
 			continue
 		if e is Jefe:
+			if e.oculto():
+				continue
 			var enfado: bool = e.enfadado()
 			var late := 0.5 + 0.5 * sin(_t * (9.0 if enfado else 4.0))
 			var r := 86.0 + 14.0 * late
@@ -638,7 +640,7 @@ func _pintar_sombras(l: Node2D) -> void:
 			var alto: float = float(tex.get_height()) / e.vframes * absf(e.scale.y)
 			var r: float = e.radio
 			var ancho: float = maxf(r * 2.2, 8.0)
-			var pie: float = alto * 0.5 - 2.0
+			var pie: float = alto * 0.5 - 2.0 + e.offset.y * absf(e.scale.y)
 			var color := COLOR_SOMBRA
 			color.a *= e.modulate.a
 			if VUELAN.has(e.tipo):
@@ -646,6 +648,9 @@ func _pintar_sombras(l: Node2D) -> void:
 				ancho *= 0.75
 				color.a *= 0.7
 			_sombra(l, e.position + Vector2(0, pie), ancho, maxf(3.0, ancho * 0.32), color)
+			if e is Jefe:
+				for doble: Vector2 in e.dobles():
+					_sombra(l, doble + Vector2(0, pie), ancho, maxf(3.0, ancho * 0.32), color)
 			if e.rango > 0 and not e.muerto:
 				# El aro del rango en el suelo: dorado y doble el élite, azul el raro.
 				var pulso := 0.5 + 0.5 * sin(_t * 6.0 + e.position.y)
@@ -746,6 +751,8 @@ func _caja_etiqueta(e, texto: String) -> Rect2:
 	var ancho := Juego.fuente.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 	var x := clampf(roundf(e.position.x - ancho * 0.5), 2.0, 638.0 - ancho)
 	var y := roundf(e.position.y - alto * 0.5 - 2.0 - sube)
+	if y < 48.0:  # pegado a la pared de arriba, el marcador la taparía: va por debajo
+		y = roundf(e.position.y + alto * 0.5 + 10.0)
 	return Rect2(x - 1.0, y - 7.0, ancho + 2.0, 8.0)
 
 

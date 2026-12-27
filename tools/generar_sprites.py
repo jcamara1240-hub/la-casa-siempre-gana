@@ -1,7 +1,8 @@
 """Genera todos los gráficos del juego a partir de texto y unas pocas reglas.
 
 Uso:  python tools/generar_sprites.py
-Los personajes salen de generar_personajes.py y generar_enemigos.py; los retratos, de generar_retratos.py.
+Los personajes salen de generar_personajes.py y generar_enemigos.py; los retratos, de generar_retratos.py;
+las puertas, las mesas, la explosión, el tajo y la onda, de generar_mobiliario.py.
 Necesita Pillow. Escribe en assets/ y se puede relanzar siempre que cambie algo.
 """
 import math
@@ -398,21 +399,6 @@ def proyectiles():
         ".....kcsk.....", ".....kcsk.....", "......kk......", "..............",
     ], 14), "efectos/cuchilla.png")
 
-    frames = []
-    for f in range(6):
-        img = lienzo(48, 48)
-        r_ext = 6 + f * 3.1
-        r_int = max(0, r_ext - (9 - f))
-        for y in range(48):
-            for x in range(48):
-                d = math.hypot(x - 23.5, y - 23.5)
-                d2 = d + 1.4 * math.sin(math.atan2(y - 23.5, x - 23.5) * 7 + f)
-                if r_int <= d2 <= r_ext:
-                    t = (d2 - r_int) / max(1, r_ext - r_int)
-                    pon(img, x, y, "c" if f < 2 and t < .5 else ("y" if t < .55 else ("o" if t < .8 else "R")))
-        frames.append(img)
-    guardar(hoja(frames), "efectos/explosion.png")
-
     llena = [
         ".kk..kk..", "kRRkkRRk.", "kRcRRRRk.", "kRRRRRRk.", ".kRRRRk..", "..kRRk...", "...kk....",
     ]
@@ -459,22 +445,6 @@ def efectos_punchy():
             pon(img, 3, 3, "c")
         frames.append(img)
     guardar(hoja(frames), "efectos/mina.png")
-
-    # El tajo de la botella: apunta a +X y barre de arriba abajo.
-    frames = []
-    for f in range(4):
-        img = lienzo(32, 32)
-        desde, hasta, grueso = [(-75, -10, 3.5), (-75, 75, 5.5), (-20, 75, 4.0), (35, 75, 2.0)][f]
-        for y in range(32):
-            for x in range(32):
-                dx, dy = x - 15.5, y - 15.5
-                r = math.hypot(dx, dy)
-                a = math.degrees(math.atan2(dy, dx))
-                if desde <= a <= hasta and 14.5 - grueso <= r <= 14.5:
-                    borde = r < 14.5 - grueso + 1.0 or a > hasta - 12
-                    pon(img, x, y, "s" if borde and f else "c")
-        frames.append(img)
-    guardar(hoja(frames), "efectos/barrido.png")
 
     # Fogonazo: centrado en la celda y con el lóbulo largo hacia +X (se gira con el disparo).
     frames = []
@@ -539,16 +509,6 @@ def efectos_punchy():
     for claro, oscuro in (("R", "r"), ("G", "g"), ("B", "b"), ("y", "o")):
         frames.append(sprite([".kkk", "k" + "c" + claro + "k", "k" + claro + oscuro + "k", "kkk."], 4))
     guardar(hoja(frames), "efectos/ficha_rota.png")
-
-    onda = lienzo(64, 64)
-    for y in range(64):
-        for x in range(64):
-            r = math.hypot(x - 31.5, y - 31.5)
-            if 28.6 <= r <= 31.6:
-                pon(onda, x, y, "c")
-            elif 25.8 <= r < 27.2:
-                onda.putpixel((x, y), rgba("c")[:3] + (110,))
-    guardar(onda, "efectos/onda.png")
 
 
 def efectos_ronda2():
@@ -625,41 +585,6 @@ def efectos_ronda2():
 
 
 def objetos_punchy():
-    """La mesa de póker que se vuelca y el icono del órdago."""
-    frames = []
-    # De pie: el tapete visto desde arriba, con unas fichas y un naipe.
-    img = lienzo(32, 24)
-    rect(img, 2, 3, 28, 13, "o"); rect(img, 1, 4, 30, 11, "o")
-    rect(img, 3, 4, 26, 11, "G"); rect(img, 2, 5, 28, 9, "G")
-    rect(img, 3, 13, 26, 1, "g")
-    for x, y in ((7, 6), (9, 7), (22, 10)):
-        rect(img, x, y, 2, 2, "R" if x != 9 else "B")
-    rect(img, 14, 6, 3, 4, "c"); pon(img, 15, 7, "R")
-    rect(img, 1, 15, 30, 3, "r"); rect(img, 2, 15, 28, 1, "o")  # el canto
-    rect(img, 4, 18, 2, 4, "r"); rect(img, 26, 18, 2, 4, "r")  # las patas
-    frames.append(contorno(img))
-    # Volcada: de canto, como un parapeto; se ve la madera de abajo y las patas hacia ti.
-    img = lienzo(32, 24)
-    rect(img, 1, 6, 30, 2, "G"); rect(img, 2, 5, 28, 1, "G")
-    rect(img, 1, 8, 30, 10, "o")
-    for x in range(5, 30, 6):
-        rect(img, x, 8, 1, 10, "r")  # las tablas
-    rect(img, 1, 17, 30, 1, "r")
-    rect(img, 5, 14, 3, 7, "r"); rect(img, 5, 14, 1, 7, "o"); rect(img, 24, 14, 3, 7, "r"); rect(img, 24, 14, 1, 7, "o")
-    rect(img, 5, 21, 3, 1, "y"); rect(img, 24, 21, 3, 1, "y")  # contera de latón
-    frames.append(contorno(img))
-    # Rota: dos trozos, astillas y fichas por el suelo.
-    img = lienzo(32, 24)
-    for x0, y0, ancho, alto in ((2, 11, 11, 7), (17, 12, 12, 6)):
-        rect(img, x0, y0, ancho, alto, "o"); rect(img, x0, y0, ancho, 1, "G")
-        rect(img, x0 + 3, y0 + 1, 1, alto - 1, "r")
-    for x, y in ((13, 12), (14, 14), (16, 11), (12, 9), (29, 10)):
-        pon(img, x, y, "o")
-    rect(img, 6, 18, 2, 3, "r"); rect(img, 22, 18, 2, 2, "r")
-    frames.append(contorno(img))
-    for x, y, c in ((10, 21, "R"), (19, 21, "B"), (27, 20, "y")):
-        rect(frames[2], x, y, 2, 1, c)
-    guardar(hoja(frames), "objetos/mesa.png")
     guardar(icono_ordago(), "objetos/ordago.png")
 
 
@@ -679,84 +604,6 @@ def objetos():
                 pon(alt, i + 1, j + 1, punto); pon(alt, i, j + 2, dibujo); pon(alt, i + 2, j + 2, dibujo)
         rect(alt, 6, 9, 4, 4, borde); rect(alt, 7, 10, 2, 2, punto)
         guardar(alt, f"objetos/carta_suelo_{n}.png")
-
-    columna = lienzo(16, 24)
-    for n, y in enumerate(range(16, -1, -4)):
-        rect(columna, 1, y + 2, 14, 6, "k")
-        rect(columna, 2, y + 3, 12, 3, "R" if n % 2 else "G")
-        rect(columna, 2, y + 6, 12, 1, "r" if n % 2 else "g")
-        for i in range(3, 14, 4):
-            rect(columna, i, y + 3, 2, 3, "c")
-    guardar(columna, "baldosas/columna.png")
-
-
-# ---------------------------------------------------------------- baldosas
-ESTILOS = {"normal": ("d", "k", "p"), "tienda": ("g", "k", "G"), "jefe": ("d", "k", "r"), "tesoro": ("p", "d", "v"),
-           "apuestas": ("r", "k", "y")}
-
-
-def baldosas():
-    azar = random.Random(7)
-    columnas = []
-    for nombre, (base, sombra, luz) in ESTILOS.items():
-        fila = []
-        for variante in range(4):
-            t = lienzo(16, 16)
-            rect(t, 0, 0, 16, 16, base)
-            # Solo una marca en las esquinas: una rejilla entera taparía a los enemigos.
-            for x, y in ((0, 0), (1, 0), (15, 0), (0, 1), (0, 15)):
-                pon(t, x, y, sombra)
-            for _ in range(2 + variante * 2):
-                pon(t, azar.randrange(1, 14), azar.randrange(1, 14), luz if azar.random() < .45 else sombra)
-            if variante == 3:
-                x, y = 4, 3
-                for _ in range(8):
-                    pon(t, x, y, sombra)
-                    x += azar.choice((0, 1)); y += 1
-            fila.append(t)
-        columnas.append(hoja(fila))
-    img = lienzo(64, 16 * len(columnas))
-    for j, c in enumerate(columnas):
-        img.alpha_composite(c, (0, j * 16))
-    guardar(img, "baldosas/suelos.png")
-
-    tapa = lienzo(16, 16)
-    rect(tapa, 0, 0, 16, 16, "p")
-    rect(tapa, 0, 15, 16, 1, "d")
-    for x, y in ((3, 4), (11, 9), (7, 12)):
-        pon(tapa, x, y, "v")
-    guardar(tapa, "baldosas/muro_tapa.png")
-
-    cara = lienzo(16, 16)
-    rect(cara, 0, 0, 16, 16, "v")
-    rect(cara, 0, 7, 16, 1, "p"); rect(cara, 0, 15, 16, 1, "k")
-    rect(cara, 5, 0, 1, 7, "p"); rect(cara, 13, 8, 1, 7, "p")
-    for x in range(0, 16):
-        pon(cara, x, 0, "s" if x % 5 == 0 else "v")
-    guardar(cara, "baldosas/muro_cara.png")
-
-    colores = {"normal": ("s", "v"), "tesoro": ("y", "o"), "tienda": ("m", "G"), "jefe": ("R", "r")}
-    filas = []
-    for tipo in ("normal", "tesoro", "tienda", "jefe"):
-        claro, oscuro = colores[tipo]
-        fr = []
-        for cerrada in (False, True):
-            arriba = lienzo(32, 32)
-            rect(arriba, 0, 0, 32, 32, "k")
-            rect(arriba, 0, 0, 3, 32, claro); rect(arriba, 29, 0, 3, 32, claro)
-            rect(arriba, 3, 0, 26, 3, claro)
-            rect(arriba, 3, 3, 1, 29, oscuro); rect(arriba, 28, 3, 1, 29, oscuro)
-            if cerrada:
-                rect(arriba, 4, 3, 24, 29, "r" if tipo != "jefe" else "d")
-                for x in (8, 15, 22):
-                    rect(arriba, x, 3, 2, 29, "y")
-                rect(arriba, 4, 15, 24, 3, "y")
-            fr.append(arriba)
-        filas.append(hoja(fr))
-    img = lienzo(64, 32 * 4)
-    for j, f in enumerate(filas):
-        img.alpha_composite(f, (0, j * 32))
-    guardar(img, "baldosas/puertas.png")
 
 
 # ---------------------------------------------------------------- cartas
@@ -1059,7 +906,7 @@ def main():
     crear_fuente("pixel", 1)
     crear_fuente("pixel2", 2)
     rodillos()
-    proyectiles(); objetos(); baldosas(); cartas(); pasivos(); eventos(); icono_app()
+    proyectiles(); objetos(); cartas(); pasivos(); eventos(); icono_app()
     efectos_punchy(); objetos_punchy(); efectos_ronda2()
     sala_apuestas()
 

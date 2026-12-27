@@ -65,6 +65,8 @@
 - **Para quien empieza:** al elegir carta y en la tienda se ve en cuánto se queda el daño (`Combo.mejor_con`); la pausa enseña el mapa con leyenda y los objetos (`ResumenPausa`); balas enemigas con el centro claro y aro rosa.
 - **En el navegador (`PantallaWeb`):** la P también pausa (el Esc a pantalla completa es del navegador), salir de pantalla completa pausa solo, la pausa tiene el botón de pantalla completa y el juego llena el hueco aunque la escala no sea entera.
 - **Pantalla de carga de la web:** `web/carga.html` (la usa `html/custom_html_shell`), con la portada, el título en el idioma del navegador y ocho cartas que se van poniendo. La monta `tools/generar_carga.py`; si cambia la versión de Godot, hay que renovar `web/fuentes/plantilla.html`.
+- **Dibujos de todas las salas:** `tools/generar_mobiliario.py` hace puertas, mesas (póker, dados y ruleta, una fila cada una), columnas, explosión, tajo y onda. Tienda, tesoro, encuentro y apuestas tienen suelo propio (`assets/pisos/sala_*.png`, de `generar_pisos.py`).
+- **El Trilero Mayor:** mientras mezcla y mientras eliges, nada delata al bueno (`Jefe.oculto`, `dobles`): ni foco, ni sombra, ni tus cartas le apuntan. Antes se sabía siempre cuál era.
 - **Fila llena (`CambioCarta`):** pantalla propia con la que sale, la que entra y el daño. En solitario, los paneles (elegir carta, cambiar carta, encuentros) ya se manejan también con el teclado: antes solo con ratón o mando, y con la fila llena el juego parecía colgado.
 - **Letreros:** `Jugo._hueco_de_letrero` no los deja salirse por los lados ni pisarse.
 - **Viaje rápido:** desde el mapa de la pausa se va a cualquier sala ya pisada si aquí las puertas están abiertas (`Main.salas_a_mano`, `_viajar_a`). El invitado online no: las salas las lleva el anfitrión.
@@ -77,7 +79,7 @@
 - **Monedas que seguían como antes del recorte:** codicia (ahora agranda la bolsa), trileros, tratos y el premio por pillar una trampa.
 - **Guardado a prueba de cortes:** la partida y el progreso se escriben aparte y se cambian de nombre al acabar.
 - **La última apuesta ya no tiene trampas**: gana la carta más alta y punto.
-- `Red.VERSION` 2.9-1: con la 2.8 no se puede jugar en línea.
+- `Red.VERSION` 2.9-2: con la 2.8 no se puede jugar en línea.
 
 ## Lo que falta
 El detalle, en `docs/hoja_de_ruta_pendientes.md`:

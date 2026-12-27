@@ -16,7 +16,7 @@ func _configurar() -> void:
 	vida_base = 340.0
 	vel = 30.0
 	texture = load("res://assets/personajes/poker.png")
-	hframes = 2
+	hframes = 4  # cara de póker, enseñando la mano, dando una calada y lanzando
 
 
 func _comportamiento(delta: float, horda: Horda) -> void:
@@ -24,7 +24,7 @@ func _comportamiento(delta: float, horda: Horda) -> void:
 	_reloj -= delta * ritmo
 	match _estado:
 		Estado.ESPERAR:
-			frame = 0
+			frame = 2 if fmod(_t, 2.4) > 1.7 else 0
 			position += (Sala.CENTRO + Vector2(0, -60) - position).limit_length(vel * delta)
 			if _reloj <= 0.0:
 				_estado = Estado.AVISAR
@@ -46,7 +46,7 @@ func _comportamiento(delta: float, horda: Horda) -> void:
 					_muros = 4 if enfadado() else 3
 					_muro_t = 0.0
 		Estado.MUROS:
-			frame = 0
+			frame = 3 if _muro_t > 0.6 else 1
 			_muro_t -= delta * ritmo
 			if _muro_t <= 0.0 and _muros > 0:
 				_muros -= 1

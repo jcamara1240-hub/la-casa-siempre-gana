@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bbjfm53kdxasi"
-path="res://.godot/imported/suelos.png-bd507d9942471ed1f52dff22b72c96d3.ctex"
+uid="uid://dfobjflyvaun3"
+path="res://.godot/imported/sala_tienda.png-70b0d3d2f54f27e61e40aebb3a5037de.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/baldosas/suelos.png"
-dest_files=["res://.godot/imported/suelos.png-bd507d9942471ed1f52dff22b72c96d3.ctex"]
+source_file="res://assets/pisos/sala_tienda.png"
+dest_files=["res://.godot/imported/sala_tienda.png-70b0d3d2f54f27e61e40aebb3a5037de.ctex"]
 
 [params]
 

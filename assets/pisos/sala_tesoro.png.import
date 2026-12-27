@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dcodrlccgj026"
-path="res://.godot/imported/muro_cara.png-a36d7167435b3c4777b7a2bf2be0f35e.ctex"
+uid="uid://c4f602k12617o"
+path="res://.godot/imported/sala_tesoro.png-fbedf747634260783bff764bc482d66f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/baldosas/muro_cara.png"
-dest_files=["res://.godot/imported/muro_cara.png-a36d7167435b3c4777b7a2bf2be0f35e.ctex"]
+source_file="res://assets/pisos/sala_tesoro.png"
+dest_files=["res://.godot/imported/sala_tesoro.png-fbedf747634260783bff764bc482d66f.ctex"]
 
 [params]
 

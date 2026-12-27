@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2q4qayxpdlo6"
-path="res://.godot/imported/muro_tapa.png-1f3872aa9518bc9d679de11b5d2095d8.ctex"
+uid="uid://c02hjk1rsmiik"
+path="res://.godot/imported/sala_apuestas.png-4ba5ac8ed133835a771b352a893958b5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/baldosas/muro_tapa.png"
-dest_files=["res://.godot/imported/muro_tapa.png-1f3872aa9518bc9d679de11b5d2095d8.ctex"]
+source_file="res://assets/pisos/sala_apuestas.png"
+dest_files=["res://.godot/imported/sala_apuestas.png-4ba5ac8ed133835a771b352a893958b5.ctex"]
 
 [params]
 

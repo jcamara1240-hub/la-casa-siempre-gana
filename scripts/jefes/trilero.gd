@@ -3,6 +3,7 @@ extends Jefe
 ## El Trilero Mayor: mezcla tres copas y tienes que PISAR la buena para que sea vulnerable.
 
 enum Estado { ENSENAR, MEZCLA, ELEGIR, VULNERABLE }
+enum Cara { QUIETO, RESPIRA, LEVANTADO, PILLADO }
 const HUECOS := [Vector2(170, 130), Vector2(320, 130), Vector2(470, 130)]
 const RADIO_PISAR := 24.0
 
@@ -14,6 +15,7 @@ var _cruces := 0
 var _a := 0
 var _b := 1
 var _bala_t := 0.0
+var _pista: Label  # qué hay que hacer, en medio: no señala a ninguna
 
 
 func _configurar() -> void:
@@ -22,12 +24,51 @@ func _configurar() -> void:
 	radio = 18.0
 	hace_contacto = false
 	texture = load("res://assets/personajes/trilero.png")
+	_vestir(self)
 	for i in 2:
 		var c := Sprite2D.new()
 		c.texture = texture
+		_vestir(c)
 		c.top_level = true
 		add_child(c)
 		_copas.append(c)
+	_pista = Label.new()
+	_pista.top_level = true
+	_pista.position = Vector2(120, 176)
+	_pista.size = Vector2(400, 9)
+	_pista.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pista.add_theme_color_override("font_color", Color8(247, 198, 74))
+	add_child(_pista)
+
+
+## El dibujo tiene sitio de sobra por arriba, para levantarse: la base sigue donde estaba.
+func _vestir(s: Sprite2D) -> void:
+	s.hframes = Cara.size()
+	s.offset = Vector2(0, -6)
+
+
+## Las tres respiran a la vez: solo se distingue la buena cuando enseña la bolita o la han pillado.
+func _poner_caras() -> void:
+	var cara := Cara.RESPIRA if fmod(_t, 1.6) > 1.25 and _estado != Estado.MEZCLA else Cara.QUIETO
+	for c in _copas:
+		c.frame = cara
+	match _estado:
+		Estado.ENSENAR: frame = Cara.LEVANTADO if _reloj > 0.25 else Cara.QUIETO
+		Estado.VULNERABLE: frame = Cara.PILLADO
+		_: frame = cara
+
+
+## Mientras mezcla y mientras eliges, nada dice cuál es: ni el foco ni tus cartas, que no le apuntan.
+func oculto() -> bool:
+	return _estado == Estado.MEZCLA or _estado == Estado.ELEGIR
+
+
+func activo() -> bool:
+	return super.activo() and not oculto()
+
+
+func dobles() -> Array:
+	return _copas.map(func(c): return c.global_position)
 
 
 func _pos(copa: int) -> Vector2:
@@ -80,6 +121,8 @@ func _comportamiento(delta: float, horda: Horda) -> void:
 			if _reloj <= 0.0:
 				modulate = Color.WHITE
 				_reiniciar()
+	_poner_caras()
+	_pista.text = Idioma.t("PISA EL CUBILETE BUENO") if _estado == Estado.ELEGIR else ""
 
 
 func _cruzar() -> void:
@@ -116,7 +159,7 @@ func _mirar_pisada(horda: Horda) -> void:
 func _mirar_pisada_de(horda: Horda, yo: Vector2) -> void:
 	if yo.distance_to(_pos(0)) < RADIO_PISAR:
 		_estado = Estado.VULNERABLE
-		_reloj = 4.0
+		_reloj = 5.0  # mientras se escondía no le has podido hacer nada
 		_letrero.text = Idioma.t("¡PILLADO!")
 		Sonido.tocar("ganar")
 		return

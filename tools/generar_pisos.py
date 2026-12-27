@@ -1,8 +1,8 @@
 """El decorado de cada piso y la portada, en pixel art y con el azar fijo (sale siempre igual).
 
-Cada piso son tres imágenes en assets/pisos/: el suelo (608x256), el marco con los muros (640x304, con
-el centro transparente) y la columna (16x24). Los suelos son oscuros y de poco contraste a propósito:
-encima van enemigos y balas. Lo que se mueve (peces, agua, lava, luciérnagas) lo pinta scripts/decorado.gd.
+Cada piso son dos imágenes en assets/pisos/: el suelo (608x256) y el marco con los muros (640x304, con
+el centro transparente); las columnas, en generar_mobiliario.py. Los suelos son oscuros y de poco
+contraste a propósito: encima van enemigos y balas. Las salas especiales tienen el suyo (sala_*.png). Lo que se mueve (peces, agua, lava, luciérnagas) lo pinta scripts/decorado.gd.
 
 Uso:  python tools/generar_pisos.py
 """
@@ -156,10 +156,6 @@ def piso1():
                 m.rect(px + 4 + r * 4, 13, 3, 6, "f7ecd2")
             m.rect(px + 3, 22, 14, 3, "d63d4f"); m.rect(px + 19, 10, 2, 7, "a89a8e"); m.rect(px + 18, 8, 4, 3, "d63d4f")
     marco("4a1c44", "f0813c", "2c1230", muro).guardar("1_marco.png")
-    k = Lienzo(16, 24)
-    k.rect(1, 0, 14, 4, "f7c64a"); k.rect(1, 3, 14, 1, "f0813c"); k.rect(3, 4, 10, 16, "8f2340"); k.rect(4, 4, 2, 16, "d63d4f")
-    k.rect(11, 4, 2, 16, "5a1a34"); k.rect(1, 20, 14, 4, "f7c64a"); k.rect(1, 22, 14, 2, "a8642c")
-    borde_negro(k).guardar("1_columna.png")
 
 
 def borde_negro(k):
@@ -209,12 +205,6 @@ def piso2():
             m.rect(px - 3, 3, 6, 28, "1c2c44"); m.rect(px - 3, 3, 1, 28, "4a7a9a")
         m.rect(16, 3, 608, 3, "2a4a68"); m.rect(16, 3, 608, 1, "6fc3e8"); m.rect(16, 29, 608, 2, "1c2c44")
     marco("0e4a6a", "6fc3e8", "13263c", muro).guardar("2_marco.png")
-    k = Lienzo(16, 24)  # un tubo de cristal con agua y burbujas
-    k.rect(1, 0, 14, 3, "4a7a9a"); k.rect(2, 3, 12, 17, "16688a"); k.rect(3, 3, 2, 17, "8fd8ff"); k.rect(12, 3, 1, 17, "0e4a6a")
-    for bx, by in ((7, 6), (9, 10), (6, 14), (10, 16)):
-        k.rect(bx, by, 2, 2, "c8f0ff")
-    k.rect(1, 20, 14, 4, "4a7a9a"); k.rect(1, 22, 14, 2, "2a4a68")
-    borde_negro(k).guardar("2_columna.png")
 
 
 # ---------------------------------------------------------------- 3: el invernadero
@@ -267,12 +257,6 @@ def piso3():
                   (az.randrange(3, 636), az.randrange(290, 300))][lado]
         m.rect(px, py, 2, 2, az.choice(["2f8a4b", "256a40", "1f5c3a", "4aa050"]))
     m.guardar("3_marco.png")
-    k = Lienzo(16, 24)  # un macetón con una palmera
-    k.rect(3, 15, 10, 8, "a8583a"); k.rect(3, 15, 10, 2, "c8794a"); k.rect(11, 17, 2, 6, "7d4630")
-    k.rect(7, 7, 2, 8, "7d5a30")
-    for x0, y0, x1, y1 in ((8, 7, 1, 3), (8, 7, 15, 3), (8, 7, 2, 9), (8, 7, 14, 9), (8, 7, 6, 0), (8, 7, 11, 0)):
-        k.linea(x0, y0, x1, y1, "2f8a4b"); k.linea(x0, y0 + 1, x1, y1 + 1, "4aa050")
-    borde_negro(k).guardar("3_columna.png")
 
 
 # ---------------------------------------------------------------- 4: la cámara del oro
@@ -317,12 +301,6 @@ def piso4():
             m.rect(az.randrange(18, 620), 29 - int(abs(az.gauss(0, 1.2))), 3, 2, az.choice(["f7c64a", "f0a83c", "c88a2c"]))
         m.rect(16, 3, 608, 2, "f7c64a")
     marco("4a4650", "f7c64a", "2c2830", muro).guardar("4_marco.png")
-    k = Lienzo(16, 24)
-    k.rect(0, 0, 16, 4, "f7c64a"); k.rect(0, 0, 16, 1, "fff0b0"); k.rect(3, 4, 10, 16, "e0a83c")
-    for px in (4, 7, 10):
-        k.rect(px, 4, 1, 16, "a8702c"); k.rect(px + 1, 4, 1, 16, "fff0b0")
-    k.rect(0, 20, 16, 4, "f7c64a"); k.rect(0, 23, 16, 1, "a8702c")
-    borde_negro(k).guardar("4_columna.png")
 
 
 # ---------------------------------------------------------------- 5: el sótano del Dueño
@@ -374,12 +352,6 @@ def piso5():
             for t in (-2, 0, 2):
                 m.pon(px + t, 19, "14080c")
     marco("2a1218", "d63d4f", "180a10", muro).guardar("5_marco.png")
-    k = Lienzo(16, 24)
-    k.rect(1, 0, 14, 4, "7a4a4e"); k.rect(1, 0, 14, 1, "b07468"); k.rect(3, 4, 10, 16, "4a2c34"); k.rect(4, 4, 2, 16, "7a4a4e")
-    for px, py in ((6, 6), (7, 7), (7, 8), (8, 9), (8, 10), (7, 11), (9, 12), (9, 13), (8, 14), (8, 15), (9, 16)):
-        k.rect(px, py, 2, 1, "ff9a3c")
-    k.rect(1, 20, 14, 4, "7a4a4e"); k.rect(1, 23, 14, 1, "3a2228")
-    borde_negro(k).guardar("5_columna.png")
 
 
 def palo(s, cx, cy, cual):
@@ -499,6 +471,132 @@ def guante():
     borde_negro(l).guardar("guante.png")
 
 
+# ---------------------------------------------------------------- las salas especiales
+def _luz_de_sala(s, claro, oscuro):
+    """Un poco más vivo en medio y más apagado hacia las paredes, a tramas."""
+    y, x = rejilla()
+    d = np.hypot((x - AN / 2) / (AN / 2), (y - AL / 2) / (AL / 2))
+    t = tramado(d)
+    for base, tono in ((claro, 0), (oscuro, 1)):
+        zona = (np.clip(0.62 - d, 0, 1) * 0.9 if tono == 0 else np.clip(d - 0.72, 0, 1) * 1.1) > t
+        s.mascara(zona, base, 46 if tono == 0 else 96)
+
+
+def _cenefa(s, oro, sombra):
+    """El borde tejido de la moqueta: dos hilos de oro y rombos."""
+    for m, color in ((7, sombra), (8, oro), (15, sombra), (16, oro)):
+        s.rect(m, m, AN - 2 * m, 1, color); s.rect(m, AL - 1 - m, AN - 2 * m, 1, color)
+        s.rect(m, m, 1, AL - 2 * m, color); s.rect(AN - 1 - m, m, 1, AL - 2 * m, color)
+    for x in range(20, AN - 16, 12):
+        for y in (12, AL - 13):
+            s.pon(x, y, oro); s.pon(x - 1, y, sombra); s.pon(x + 1, y, sombra); s.pon(x, y - 1, sombra); s.pon(x, y + 1, sombra)
+    for y in range(24, AL - 20, 12):
+        for x in (12, AN - 13):
+            s.pon(x, y, oro); s.pon(x - 1, y, sombra); s.pon(x + 1, y, sombra); s.pon(x, y - 1, sombra); s.pon(x, y + 1, sombra)
+
+
+PALOS = {
+    "p": ["...#...", "..###..", ".#####.", "#######", "#######", ".#.#.#.", "...#...", "..###.."],
+    "c": [".##.##.", "#######", "#######", "#######", ".#####.", "..###..", "...#..."],
+    "d": ["...#...", "..###..", ".#####.", "#######", ".#####.", "..###..", "...#..."],
+    "t": ["..###..", "..###..", "##.#.##", "#######", "##.#.##", "...#...", "..###.."],
+}
+
+
+def _palo(s, x, y, cual, color, alfa=255):
+    for j, fila in enumerate(PALOS[cual]):
+        for i, ch in enumerate(fila):
+            if ch == "#":
+                s.pon(x + i - 3, y + j - 3, color, alfa)
+
+
+def sala_tienda():
+    """Moqueta de tienda buena: ojivas trenzadas en dos verdes y una flor de oro en cada cruce."""
+    s = Lienzo(AN, AL, "173f38")
+    y, x = rejilla()
+    onda = np.sin(y * math.tau / 48.0) * 10.0
+    for signo in (1, -1):
+        d = np.abs(((x + signo * onda + 16) % 32) - 16)
+        s.mascara(d < 2.6, "1f5448"); s.mascara(d < 1.0, "2a6a58")
+    celda = ((x // 32 + (y + 12) // 24) % 2) == 0
+    s.mascara(celda & ((x + y) % 4 == 0), "1b4940")
+    for j in range(0, AL // 24 + 2):
+        for i in range(0, AN // 32 + 2):
+            if (i + j) % 2 == 0:
+                px, py = i * 32, j * 24
+                for dx, dy in ((0, -3), (0, 3), (-3, 0), (3, 0)):
+                    s.pon(px + dx, py + dy, "8a7a3c"); s.pon(px + dx // 3 * 2, py + dy // 3 * 2, "6a6a3c")
+                s.pon(px, py, "c8a048")
+    _luz_de_sala(s, "4a9a7c", "0c2422")
+    _cenefa(s, "a08840", "0f2e2a")
+    s.guardar("sala_tienda.png")
+
+
+def sala_evento():
+    """El reservado: noche azul con rayos déco que salen del centro y los cuatro palos bordados."""
+    s = Lienzo(AN, AL, "18294a")
+    y, x = rejilla()
+    dx, dy = x - AN / 2, (y - AL / 2) * 1.25
+    d, ang = np.hypot(dx, dy), np.arctan2(dy, dx)
+    s.mascara((np.floor(ang * 24 / math.pi).astype(int) % 2 == 0) & (d > 74), "1d3156")
+    for r, color in ((74, "2c4a7a"), (78, "14223e"), (124, "24406c"), (170, "24406c"), (216, "24406c"), (262, "24406c")):
+        s.mascara(np.abs(d - r) < 1.0, color)
+    s.mascara(d < 73, "152542")
+    for i in range(16):
+        a = i * math.tau / 16
+        for r, cual in ((101, "pcdt"[i % 4]), (193, "dtpc"[i % 4])):
+            _palo(s, round(AN / 2 + math.cos(a) * r), round(AL / 2 + math.sin(a) * r / 1.25), cual, "35588c")
+    az = random.Random(15)
+    for _ in range(90):
+        px, py = az.randrange(20, AN - 20), az.randrange(20, AL - 20)
+        s.pon(px, py, az.choice(["5a7ab0", "8a9ac0", "c8a048"]), 170)
+    _luz_de_sala(s, "4a78b8", "0a1022")
+    _cenefa(s, "6a86b8", "0e1830")
+    s.guardar("sala_evento.png")
+
+
+def sala_tesoro():
+    """Mármol morado en damero, con vetas y taraceas de oro en las esquinas de cada losa."""
+    s = Lienzo(AN, AL, "33234f")
+    y, x = rejilla()
+    s.mascara(((x // 32 + y // 32) % 2) == 0, "2b1d44")
+    for semilla, color in ((41, "44306a"), (57, "3c2a5e")):
+        veta = np.abs(ruido(AN, AL, 34, semilla) - 0.5)
+        s.mascara((veta < 0.012) & (tramado(veta) < 0.8), color)
+    s.mascara((x % 32 == 0) | (y % 32 == 0), "20153a")
+    s.mascara(((x % 32 == 1) & (y % 32 > 0)) | ((y % 32 == 1) & (x % 32 > 0)), "42305f")
+    for j in range(AL // 32 + 1):
+        for i in range(AN // 32 + 1):
+            if (i + j) % 2:
+                for a in range(-3, 4):
+                    k = 3 - abs(a)
+                    s.rect(i * 32 + a, j * 32 - k, 1, 2 * k + 1, "7a5a34" if k else "5a4030")
+                s.pon(i * 32, j * 32, "e0b050"); s.pon(i * 32 - 1, j * 32 - 1, "b08840")
+    _luz_de_sala(s, "8a68c0", "150c28")
+    _cenefa(s, "b08840", "20153a")
+    s.guardar("sala_tesoro.png")
+
+
+def sala_apuestas():
+    """La sala de juego: granate con ruletas tejidas y un palo en cada hueco."""
+    s = Lienzo(AN, AL, "431427")
+    y, x = rejilla()
+    cx, cy = (x % 64) - 32, (y % 64) - 32
+    d, ang = np.hypot(cx, cy), np.arctan2(cy, cx)
+    s.mascara(d < 28, "4f1a2e")
+    s.mascara((d < 26) & (d > 17) & (np.floor(ang * 8 / math.pi).astype(int) % 2 == 0), "34101f")
+    for r, color in ((28, "7a4030"), (17, "6a3430"), (6, "7a4030")):
+        s.mascara(np.abs(d - r) < 0.8, color)
+    s.mascara(d < 2.4, "b88038")
+    for j in range(AL // 64 + 1):
+        for i in range(AN // 64 + 1):
+            _palo(s, i * 64, j * 64, "cpdt"[(i + 2 * j) % 4], "8a2c40" if (i + 2 * j) % 2 == 0 else "240a18")
+    _luz_de_sala(s, "b84858", "1c0812")
+    _cenefa(s, "a87838", "2a0c1a")
+    s.guardar("sala_apuestas.png")
+
+
 if __name__ == "__main__":
     piso1(); piso2(); piso3(); piso4(); piso5()
+    sala_tienda(); sala_evento(); sala_tesoro(); sala_apuestas()
     causticas(); pez(); portada(); guante()

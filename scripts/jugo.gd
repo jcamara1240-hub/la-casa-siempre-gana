@@ -682,8 +682,8 @@ func onda(pos: Vector2) -> void:
 		return
 	for i in 2:
 		var p := _nueva(_tex_onda, 1, pos, 0.42 + i * 0.12)
-		p.escala = 0.2
-		p.escala_fin = 6.5 - i * 2.0
+		p.escala = 0.1
+		p.escala_fin = 3.25 - i
 		p.desvanece = 0.25
 		_brillo.particulas.append(p)
 	if _amb != null:

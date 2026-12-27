@@ -521,6 +521,18 @@ func _correr() -> void:
 	J.cartas = fila_antes
 	J.cartas_cambiadas.emit()
 
+	# ---- el Trilero Mayor: mientras elige, nada dice cuál es el bueno
+	var trilero = load("res://scripts/jefe.gd").crear("trilero")
+	trilero._configurar()
+	trilero._nacer = 0.0
+	_ok(trilero.activo(), "al enseñarse, se le puede dar")
+	for estado in [1, 2]:  # MEZCLA, ELEGIR
+		trilero._estado = estado
+		trilero._poner_caras()
+		_ok(trilero.oculto() and not trilero.activo() and trilero.dobles().size() == 2
+				and trilero._copas.all(func(c): return c.frame == trilero.frame), "las tres copas, iguales")
+	trilero.free()
+
 	# ---- el mapa de la pausa: solo lo pisado y lo de al lado; y los objetos, sin salirse de su panel
 	var plano := {Vector2i(0, 0): {"visitada": true}, Vector2i(1, 0): {"visitada": false},
 		Vector2i(2, 0): {"visitada": false}}
