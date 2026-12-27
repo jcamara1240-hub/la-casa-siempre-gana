@@ -948,6 +948,8 @@ func _actualizar_combate(delta: float) -> void:
 		if _trampas.cuela_oleada():
 			_colar_oleada()
 			return
+		if Juego.ensayo and _ensayo.retiene_pelea():
+			return
 		_terminar_combate()
 	elif (_oleadas.is_empty() and _por_nacer.is_empty() and vivos <= (COOP_ULTIMOS if Juego.coop else ULTIMOS)
 			and _horda.jefe == null):

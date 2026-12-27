@@ -21,6 +21,7 @@ const ANDAR := 90.0  # lo que hay que moverse para pasar del primer paso
 const RESPIRO := 0.9  # entre un paso y el siguiente: que se vea lo que ha pasado
 const LEER := 2.0  # antes de que entre el guante: que dé tiempo a leer qué hay que hacer
 const BALAS_ORDAGO := 26
+const MUNECOS_ORDAGO := ["ficha", "ficha", "ficha", "ficha"]
 const VIDA_MUNECO := 2.2
 
 var p  # main.gd (sin tipo: no tiene class_name)
@@ -84,9 +85,10 @@ func _ir_a(paso: Paso) -> void:
 		Paso.PELEA:
 			_soltar(["ficha", "ficha", "dado", "ficha", "dado", "ficha", "ficha", "dado"])
 		Paso.ORDAGO:
-			Juego.ordagos = maxi(Juego.ordagos, 1)
+			if Juego.ordagos < 1:  # los gastó antes de tiempo
+				Juego.ganar_ordagos(1)
 			Juego.ordagos_lanzados = 0
-			_soltar(["ficha", "ficha", "ficha", "ficha"], true)
+			_soltar(MUNECOS_ORDAGO, true)
 			_lanzar_balas()
 		Paso.TRAMPA:
 			Juego.trampas_pilladas = 0
@@ -111,6 +113,11 @@ func _soltar(tipos: Array, quietos := false) -> void:
 		if quietos:
 			e.vel = 0.0
 	p._arrancar_filas()
+
+
+## El órdago solo se lanza peleando: hasta que lo pruebes, la pelea no se acaba aunque no quede nadie.
+func retiene_pelea() -> bool:
+	return visible and _paso == Paso.ORDAGO and not _hecho
 
 
 func _parar_pelea() -> void:
@@ -140,6 +147,8 @@ func _physics_process(delta: float) -> void:
 	if (_paso == Paso.ORDAGO and Juego.ordagos_lanzados == 0
 			and p._ataques.balas_enemigas_cerca(p.jugador.position, 700.0) < 8):
 		_lanzar_balas()  # si las deja pasar todas, vienen otras: hay que probarlo
+	if retiene_pelea() and p._horda.enemigos.is_empty():
+		_soltar(MUNECOS_ORDAGO, true)  # y si las cartas acaban con los muñecos, también
 	if _paso == Paso.TRAMPA and _t > LEER:
 		p._trampas.ensenar()
 	if _cumplido():

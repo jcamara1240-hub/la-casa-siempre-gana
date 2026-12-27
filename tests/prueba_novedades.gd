@@ -243,6 +243,9 @@ func _ensayo() -> void:
 	m.jugador.position += Vector2(60, 0)
 	await _esperar(70)
 	_ok(e._paso == e.Paso.ATACAR and m._horda.enemigos.size() == 3, "moverse pasa a atacar, con tres muñecos")
+	m.lanzar_ordago()
+	m.lanzar_ordago()
+	_ok(J.ordagos == 0, "se gastan los dos órdagos antes de tiempo")
 	var t := 0
 	while e._paso == e.Paso.ATACAR and t < 3000:
 		await physics_frame
@@ -265,6 +268,13 @@ func _ensayo() -> void:
 	_ok(e._paso == e.Paso.ORDAGO, "se gana la pelea (%.1f s)" % (t / 60.0))
 	await _esperar(5)
 	_ok(m._ataques.balas_enemigas_cerca(m.jugador.position, 700.0) > 10, "llegan balas")
+	_ok(J.ordagos == 1, "y uno de regalo, que no quedaban")
+	t = 0
+	for vez in 3:  # las cartas tumban a los muñecos antes de que se lance: la pelea tiene que seguir
+		for enemigo in m._horda.enemigos.duplicate():
+			m._horda.danar(enemigo, 9999.0, Vector2.ZERO)
+		await _esperar(200)
+	_ok(m.en_combate and not m._horda.enemigos.is_empty() and e._paso == e.Paso.ORDAGO, "sin muñecos, vienen otros")
 	m.lanzar_ordago()
 	await _esperar(70)
 	_ok(e._paso == e.Paso.TRAMPA and J.vida == J.vida_max, "el órdago las borra, y no se ha perdido vida")
