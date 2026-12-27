@@ -877,18 +877,6 @@ def objetos():
     r.tinta(r.elipse(15.5, 7, 11, 3), "5c4280")
     r.tinta(r.elipse(14, 6.4, 7, 1.6), "8c68b4")
     guardar(imagen(r), OBJ / "pedestal.png")
-    # Trampilla: escalera de caracol hacia lo oscuro
-    r = _lienzo(36, 36)
-    v(r, r.caja(1, 1, 34, 34, 3), LATON, (-2, -2), (1, 1))
-    r.tinta(r.caja(5, 5, 26, 26, 1), "0c0812")
-    for i, c in enumerate(("7a5aa0", "5c4280", "4a3466", "352650", "241a38", "180f28")):
-        y = 6 + i * 4
-        x = 6 + i * 1.6
-        r.tinta(r.caja(x, y, 24 - i * 3.2, 3), c)
-        r.tinta(r.caja(x, y, 24 - i * 3.2, 1), "b48cdc" if i == 0 else c)
-    for x, y in ((3, 3), (32, 3), (3, 32), (32, 32)):
-        r.tinta(r.elipse(x, y, 0.8, 0.8), "a8642c")
-    guardar(imagen(r), OBJ / "trampilla.png")
     # Los montones del Bote: seis tamaños
     cuadros = []
     torres = [[(12, 2, 0)], [(8, 3, 0), (17, 2, 2)], [(7, 4, 0), (17, 3, 2), (12, 2, 1)], [(6, 4, 0), (18, 5, 2), (12, 3, 1)],

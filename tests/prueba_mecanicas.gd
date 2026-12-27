@@ -521,6 +521,15 @@ func _correr() -> void:
 	J.cartas = fila_antes
 	J.cartas_cambiadas.emit()
 
+	# ---- cada jefe, su arena
+	var decorado = load("res://scripts/decorado.gd").new()
+	for id in PersonajesDB.JEFES:
+		_ok(ResourceLoader.exists("res://assets/pisos/arena_%s.png" % id), "hay arena de " + id)
+		decorado.poner_arena(id)
+		_ok(decorado._bombillas_arena.size() % 4 == 0 and (id == "trilero") == decorado._bombillas_arena.is_empty(),
+				"las bombillas de " + id)
+	decorado.free()
+
 	# ---- el Trilero Mayor: mientras elige, nada dice cuál es el bueno
 	var trilero = load("res://scripts/jefe.gd").crear("trilero")
 	trilero._configurar()

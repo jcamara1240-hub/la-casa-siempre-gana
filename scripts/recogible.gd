@@ -53,6 +53,8 @@ func _physics_process(delta: float) -> void:
 		_mover_moneda(delta)
 	if clase == Clase.EVENTO and vframes == 4:  # los puestos: una columna para cada uno y cuatro fotogramas
 		frame = frame % hframes + int(_t * 4.0) % 4 * hframes
+	if clase == Clase.TRAMPILLA:
+		frame = int(_t * 7.0) % hframes
 	if clase == Clase.TRAMPILLA and not _armada:
 		_armada = not tocando()
 		return

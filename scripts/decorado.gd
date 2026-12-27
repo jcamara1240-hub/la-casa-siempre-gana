@@ -5,12 +5,30 @@ extends Node2D
 ## Solo es aspecto. Lo crea la sala, debajo de las mesas y de todo lo que se pelea.
 ## No nombra a Juego (ver sala.gd).
 
+## Las filas de decoracion.png (tools/generar_decoracion.py).
+enum Cosa { PALMERA, CANDELABRO, CORDON, LAMPARA, ESCAFANDRA, TOPIARIO, TESORO, BRASERO }
+
 const PISOS := 5
 const ANCHO := 640.0
 const SUELO := Rect2(16, 32, 608, 256)
 const MAQUINAS := [68, 100, 164, 196, 228, 396, 428, 460, 524, 556]
 const COLOR_PECES := [Color8(240, 129, 60), Color8(247, 198, 74), Color8(214, 61, 79), Color8(232, 160, 190),
 	Color8(143, 216, 255)]
+# Por dónde corren las bombillas de cada arena: un aro [centro, radio, achatado] o un marco [caja, esquina].
+# El Trilero no tiene: en su callejón no hay luz, y nada debe señalar un cubilete.
+const AROS := {
+	"pez": [Vector2(320, 160), 121.0, 1.0], "tragaperras": [Rect2(80, 50, 480, 220), 12.0],
+	"ruleta": [Vector2(320, 160), 92.0, 1.0], "baccarat": [Vector2(320, 160), 210.0, 0.571],
+	"blackjack": [Vector2(320, 124), 69.0, 1.0], "dados": [Vector2(320, 160), 63.0, 1.0],
+	"revolver": [Vector2(320, 160), 121.0, 1.0], "bingo": [Rect2(50, 48, 540, 224), 8.0],
+	"cajero": [Vector2(320, 160), 98.0, 1.0], "coctelero": [Vector2(320, 160), 119.0, 1.0],
+	"poker": [Rect2(38, 54, 564, 212), 104.0], "dueno": [Vector2(320, 160), 112.0, 1.0],
+}
+const COLOR_AROS := {
+	"pez": Color8(111, 195, 232), "bingo": Color8(232, 110, 200), "coctelero": Color8(232, 110, 200),
+	"cajero": Color8(108, 207, 148), "revolver": Color8(240, 160, 90), "baccarat": Color8(143, 216, 255),
+}
+const PASO_BOMBILLA := 11.0
 const LUCES_MAQUINA := [Color8(247, 198, 74), Color8(111, 195, 232), Color8(232, 110, 200), Color8(108, 207, 148)]
 
 var piso := 1
@@ -18,9 +36,16 @@ var con_suelo := true  # el agua y la lava, solo donde se ve el suelo del piso
 var puerta_arriba := false
 var tranquilo := false  # sin sacudida o con ella suave (accesibilidad): todo va despacio
 
+var cosas: Array = []  # [Cosa, dónde pisa]
+var furia := false  # el jefe se ha enfadado: las bombillas, rojas y corriendo
+var ganada := false  # vencido: todas encendidas, en oro
 var tendero := Vector2.ZERO  # en la tienda, dónde está quien despacha
 
 var _t := 0.0
+var _bombillas_arena: PackedVector2Array = []
+var _color_arena := Color.WHITE
+var _carrera := 0.0
+var _tex_cosas: Texture2D
 var _cosas: Array = []  # partículas: {"p", "v", "f"}
 var _causticas: Texture2D
 var _lava: Texture2D
@@ -32,6 +57,7 @@ func _ready() -> void:
 	_causticas = load("res://assets/pisos/causticas.png")
 	_lava = load("res://assets/pisos/5_lava.png")
 	_pez = load("res://assets/pisos/pez.png")
+	_tex_cosas = load("res://assets/objetos/decoracion.png")
 	_tendero = load("res://assets/encuentros/tendero.png")
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 
@@ -48,7 +74,67 @@ func preparar(nuevo: int, suelo: bool, arriba: bool) -> void:
 	queue_redraw()
 
 
+## Reparte las bombillas por el aro o el marco de la arena de ese jefe ("" = no hay arena).
+func poner_arena(jefe: String) -> void:
+	furia = false
+	ganada = false
+	_bombillas_arena = []
+	if not AROS.has(jefe):
+		return
+	_color_arena = COLOR_AROS.get(jefe, Color8(247, 198, 74))
+	var linea: PackedVector2Array = []
+	var forma: Array = AROS[jefe]
+	if forma[0] is Vector2:
+		for i in 361:
+			linea.append(forma[0] + Vector2.RIGHT.rotated(TAU * i / 360.0) * float(forma[1]) * Vector2(1.0, forma[2]))
+	else:
+		var caja: Rect2 = forma[0].grow(-float(forma[1]))
+		var esquinas := [caja.end, Vector2(caja.position.x, caja.end.y), caja.position,
+				Vector2(caja.end.x, caja.position.y)]
+		for k in 4:
+			for i in 24:
+				linea.append(esquinas[k] + Vector2.RIGHT.rotated(PI * 0.5 * (k + i / 23.0)) * float(forma[1]))
+		linea.append(linea[0])
+	var largo := 0.0
+	for i in linea.size() - 1:
+		largo += linea[i].distance_to(linea[i + 1])
+	var cuantas := roundi(largo / PASO_BOMBILLA / 4.0) * 4  # múltiplo de 4: la carrera cierra sin saltos
+	var paso := largo / cuantas
+	var falta := 0.0
+	for i in linea.size() - 1:
+		var tramo := linea[i].distance_to(linea[i + 1])
+		while falta < tramo and _bombillas_arena.size() < cuantas:
+			_bombillas_arena.append(linea[i].lerp(linea[i + 1], falta / tramo).round())
+			falta += paso
+		falta -= tramo
+
+
+## Las bombillas de la arena: corren alrededor; con el jefe enfadado, en rojo y al doble.
+func _arena() -> void:
+	var color := Color8(255, 210, 90) if ganada else (Color8(255, 70, 70) if furia else _color_arena)
+	for i in _bombillas_arena.size():
+		var p := _bombillas_arena[i]
+		if not SUELO.has_point(p):
+			continue
+		var encendida := posmod(i - int(_carrera), 4) == 0 or (ganada and posmod(i + int(_t * 3.0), 2) == 0)
+		if encendida:
+			draw_circle(p, 4.0, Color(color, 0.13))
+			draw_rect(Rect2(p - Vector2.ONE, Vector2(2, 2)), Color(color, 0.85))
+		else:
+			draw_rect(Rect2(p - Vector2.ONE, Vector2(2, 2)), Color(color.darkened(0.65), 0.8))
+
+
+func _pintar_cosas() -> void:
+	for i in cosas.size():
+		var cuadro := int(_t * 6.0 + i * 1.7) % 4
+		if cosas[i][0] in [Cosa.PALMERA, Cosa.CORDON, Cosa.LAMPARA, Cosa.TOPIARIO]:
+			cuadro = int(_t * 1.8 + i * 1.7) % 4  # lo que no es fuego ni aire, despacio
+		draw_texture_rect_region(_tex_cosas, Rect2(cosas[i][1] - Vector2(16, 42), Vector2(32, 44)),
+				Rect2(cuadro * 32, int(cosas[i][0]) * 44, 32, 44))
+
+
 func _process(delta: float) -> void:
+	_carrera = fposmod(_carrera + delta * (14.0 if furia and not ganada else 6.0) * (0.3 if tranquilo else 1.0), 4.0)
 	_t += delta * (0.3 if tranquilo else 1.0)
 	queue_redraw()
 
@@ -60,6 +146,8 @@ func _draw() -> void:
 		3: _invernadero()
 		4: _oro()
 		5: _sotano()
+	_arena()
+	_pintar_cosas()
 	if tendero != Vector2.ZERO:
 		var ciclo := fmod(_t, 3.6)  # respira y, de vez en cuando, parpadea
 		var cuadro := 3 if ciclo > 3.45 else (1 if fmod(_t, 1.2) > 0.6 else 0)

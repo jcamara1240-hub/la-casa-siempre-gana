@@ -34,10 +34,12 @@ const C_COLOR := 3
 const C_COLOR_PROPIO := 4
 const C_Z := 5
 const C_MATERIAL := 6
-const C_TIPO := 7  # desde aquí, según el tipo
+const C_SUELTO := 7  # no se mueve con su padre (top_level): las copas del Trilero
+const C_TIPO := 8  # desde aquí, según el tipo
 
 ## El tipo de cada casilla: las comunes (C_VISIBLE...) y, detrás, las de cada tipo de nodo.
-const FORMA_COMUN := [TYPE_BOOL, TYPE_FLOAT, TYPE_VECTOR2, TYPE_COLOR, TYPE_COLOR, TYPE_INT, TYPE_INT]
+const FORMA_COMUN := [TYPE_BOOL, TYPE_FLOAT, TYPE_VECTOR2, TYPE_COLOR, TYPE_COLOR, TYPE_INT, TYPE_INT,
+	TYPE_BOOL]
 const FORMA_TIPO := {
 	Tipo.GRUPO: [],
 	Tipo.SPRITE: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_BOOL, TYPE_VECTOR2, TYPE_BOOL, TYPE_INT],
@@ -145,7 +147,8 @@ func _tipo_de(n: Node) -> int:
 
 
 func _casillas(n: CanvasItem, tipo: int) -> Array:
-	var c: Array = [n.visible, n.rotation, n.scale, n.modulate, n.self_modulate, n.z_index, _material_de(n)]
+	var c: Array = [n.visible, n.rotation, n.scale, n.modulate, n.self_modulate, n.z_index, _material_de(n),
+			n.top_level]
 	match tipo:
 		Tipo.SPRITE:
 			var s: Sprite2D = n
@@ -379,6 +382,7 @@ func _poner(n: CanvasItem, tipo: int, casilla: int, v: Variant) -> void:
 		C_MATERIAL:
 			if MATERIALES.has(v):
 				n.material = _material_numero(v)
+		C_SUELTO: n.top_level = v
 		_: _poner_de_tipo(n, tipo, casilla - C_TIPO, v)
 
 

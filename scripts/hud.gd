@@ -354,6 +354,11 @@ func _mirar_fiebre(delta: float) -> void:
 	_chispa(p, Vector2(randf_range(-6.0, 6.0), randf_range(-38.0, -18.0)), randf_range(0.3, 0.55), color)
 
 
+## Vida del jefe de 0 a 1, o -1 si no hay (con el invitado, la que manda el anfitrión).
+func vida_jefe() -> float:
+	return _vida_jefe() if _hay_jefe() else -1.0
+
+
 func _mirar_jefe(delta: float) -> void:
 	_jefe_golpe_t = maxf(_jefe_golpe_t - delta, 0.0)
 	if not _hay_jefe():

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://plmijthh3ry3"
-path="res://.godot/imported/trampilla.png-a325c35a78ba6d57bf3334de98e90304.ctex"
+uid="uid://dex46xvkpbnax"
+path="res://.godot/imported/arena_cajero.png-4bd7c6336c81ed1b0e6125036f6b915e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/objetos/trampilla.png"
-dest_files=["res://.godot/imported/trampilla.png-a325c35a78ba6d57bf3334de98e90304.ctex"]
+source_file="res://assets/pisos/arena_cajero.png"
+dest_files=["res://.godot/imported/arena_cajero.png-4bd7c6336c81ed1b0e6125036f6b915e.ctex"]
 
 [params]
 

@@ -811,6 +811,9 @@ func _physics_process(delta: float) -> void:
 	if get_tree().paused:
 		return
 	Juego.tiempo_partida += delta
+	if actual.get("tipo") == TIPO.JEFE:
+		var vida_jefe := _hud.vida_jefe()
+		_sala.animar_arena(vida_jefe >= 0.0 and vida_jefe < 0.5, vida_jefe < 0.0 and actual.get("limpia", false))
 	if Red.espejo:
 		return  # el invitado no lleva la partida: la ve
 	Juego.enfriar_fiebre(delta)
@@ -1581,13 +1584,18 @@ func _al_dar_porrazo(posicion: Vector2) -> void:
 
 func _efecto_muerte(posicion: Vector2, grande: bool) -> void:
 	var fx := Sprite2D.new()
-	fx.texture = load("res://assets/efectos/explosion.png")
+	fx.texture = load("res://assets/efectos/%s.png" % ("explosion" if grande else "muerte"))
 	fx.hframes = 6
-	fx.position = posicion
-	fx.scale = Vector2.ONE * (2.0 if grande else 0.35)
+	fx.position = posicion.round()
+	if grande:
+		fx.scale = Vector2.ONE * 2.0
+	else:
+		fx.vframes = 2
+		fx.frame = 6 * (randi() % 2)
+		fx.flip_h = randf() < 0.5
 	_efectos.add_child(fx)
 	var tw := fx.create_tween()
-	tw.tween_property(fx, "frame", 5, 0.5 if grande else 0.2)
+	tw.tween_property(fx, "frame", fx.frame + 5, 0.5 if grande else 0.28)
 	tw.tween_callback(fx.queue_free)
 
 
@@ -1737,6 +1745,7 @@ func _al_golpear_mesa(posicion: Vector2) -> void:
 func _ajustar_mesas() -> void:
 	_sala.refuerzo_mesas = Juego.stat_equipo("mesas")
 	_sala.dano_mesas = 6.0 + (Juego.piso - 1) * 5.0
+	_sala.jefe = Juego.jefe_del_piso()  # la arena es la suya
 
 
 ## La ayuda de volcar la mesa cuando tienes una de pie al lado (con teclado o mando; en el móvil, rodando).
@@ -1834,11 +1843,18 @@ func _crear_recogible(clase: int, ruta: String, posicion: Vector2) -> Recogible:
 	return r
 
 
+## La salida del piso: el montacargas del centro de la sala, con su luz.
+func _crear_montacargas() -> void:
+	var r := _crear_recogible(Recogible.Clase.TRAMPILLA, "res://assets/objetos/montacargas.png", Sala.CENTRO)
+	r.hframes = 4
+	_sala.luces.append([Sala.CENTRO, Vector2(150, 120), Color(0.75, 0.55, 1.0, 0.34), 0.0, 0.0])
+
+
 ## Entre jefe y jefe del desfile: dos corazones y, en el suelo, una carta (de tres) o uno de dos
 ## objetos. Coger una cosa retira las demás. En pareja, un lado para cada uno. Tras el último, solo
 ## la salida.
 func _crear_respiro() -> void:
-	_crear_recogible(Recogible.Clase.TRAMPILLA, "res://assets/objetos/trampilla.png", Sala.CENTRO)
+	_crear_montacargas()
 	if Juego.ronda >= Juego.orden_jefes.size():
 		return
 	Juego.curar_equipo(CURA_DESFILE)
@@ -1848,7 +1864,7 @@ func _crear_respiro() -> void:
 
 ## Antes del primer jefe: una carta y un objeto, los dos. Con solo las cartas iniciales no se llega.
 func _crear_antesala() -> void:
-	_crear_recogible(Recogible.Clase.TRAMPILLA, "res://assets/objetos/trampilla.png", Sala.CENTRO)
+	_crear_montacargas()
 	_poner_respiro(2)
 	mostrar_cartel(Idioma.t("DESFILE DE JEFES"), Idioma.t("INVITA LA CASA: UNA CARTA Y UN OBJETO."))
 
@@ -1880,7 +1896,7 @@ func _cerrar_respiro(cogido: Recogible) -> void:
 
 
 func _crear_salida_jefe(recien_ganado := false) -> void:
-	_crear_recogible(Recogible.Clase.TRAMPILLA, "res://assets/objetos/trampilla.png", Sala.CENTRO)
+	_crear_montacargas()
 	# Un premio para cada uno (en pareja, a un lado y al otro de la trampilla).
 	for i in _indices_botin():
 		if recien_ganado or not actual.get(Juego.clave("premio_cogido", i), true):

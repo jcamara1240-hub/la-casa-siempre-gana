@@ -49,8 +49,7 @@ func _matar_jefe() -> void:
 			if is_instance_valid(e) and e.vida > 0.0:
 				e.vida = 0.1
 				e._nacer = 0.0
-				m._horda.golpear(e, 9999.0, Vector2.ZERO) if m._horda.has_method("golpear") \
-						else e.aplicar_golpe(9999.0, Vector2.ZERO)
+				m._horda.danar(e, 9999.0, Vector2.ZERO)  # como pega el juego: también al Trilero escondido
 		await physics_frame
 		if not m.en_combate:
 			break

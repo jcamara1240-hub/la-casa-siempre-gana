@@ -55,6 +55,15 @@ const SUELOS_PROPIOS := {
 	GeneradorMazmorra.Tipo.TIENDA: "sala_tienda", GeneradorMazmorra.Tipo.EVENTO: "sala_evento",
 	GeneradorMazmorra.Tipo.TESORO: "sala_tesoro", GeneradorMazmorra.Tipo.APUESTAS: "sala_apuestas",
 }
+# Lo que hay en las esquinas de cada piso (fila de decoracion.png) y la luz que da, si da.
+const COSA_PISO := [Decorado.Cosa.LAMPARA, Decorado.Cosa.ESCAFANDRA, Decorado.Cosa.TOPIARIO, Decorado.Cosa.TESORO,
+	Decorado.Cosa.BRASERO]
+const LUZ_COSA := {
+	Decorado.Cosa.LAMPARA: Color(1.0, 0.75, 0.45, 0.34), Decorado.Cosa.ESCAFANDRA: Color(0.5, 0.85, 1.0, 0.16),
+	Decorado.Cosa.CANDELABRO: Color(1.0, 0.78, 0.4, 0.34), Decorado.Cosa.TESORO: Color(1.0, 0.85, 0.45, 0.2),
+	Decorado.Cosa.BRASERO: Color(1.0, 0.5, 0.2, 0.42),
+}
+const ESQUINAS := [Vector2(36, 76), Vector2(604, 76), Vector2(36, 284), Vector2(604, 284)]  # los pies
 # El rótulo de neón de las salas especiales: celda de adornos.png y color.
 const ROTULOS := {
 	GeneradorMazmorra.Tipo.TIENDA: [12, Color(0.42, 0.95, 0.6)],
@@ -80,6 +89,7 @@ var dano_mesas := 6.0
 var refuerzo_mesas := 0.0
 # Para el ambiente (lo lee el jugo): cambia en cada construir, y el piso lo pone ambientar().
 var version := 0
+var jefe := ""  # quién manda en la sala del jefe: cada uno tiene su arena
 var piso := 1
 var luces: Array = []  # [posición, radio, color, parpadeo 0..1, fase]
 var rotulo: Array = []  # [celda, posición, color] o vacío
@@ -89,11 +99,12 @@ var _datos: Dictionary
 var _vecinas: Dictionary
 var _puertas_abiertas := true
 var _cuerpos_puerta: Dictionary = {}
-var _esquinas: Array = []  # [celda, posición] en el suelo, solo en salas sin pelea
+var _cosas: Array = []  # [Decorado.Cosa, dónde pisa]: decoración animada que no choca
 var _alfombras: Array = []  # [Rect2, fondo, borde, redonda]
 var _manchas: Array = []  # [posición, radio, alfa]
 var _motas: Array = []  # [posición, color]
 var _cortinas: Color = Color.TRANSPARENT
+var _tex_cortina: Texture2D = load("res://assets/objetos/cortina.png")
 var _decorado: Decorado
 var _suelo_piso: Texture2D
 var _marco: Texture2D
@@ -174,6 +185,8 @@ func _preparar_decorado() -> void:
 	_columna = load("res://assets/pisos/%d_columna.png" % n)
 	_decorado.tranquilo = tranquilo
 	_decorado.tendero = _sitio_tendero()
+	_decorado.cosas = _cosas
+	_decorado.poner_arena(jefe if _suelo_propio().begins_with("arena") else "")
 	_decorado.preparar(n, _suelo_propio() == "", _vecinas.has(Vector2i.UP))
 
 
@@ -188,7 +201,16 @@ func _sitio_tendero() -> Vector2:
 
 ## El suelo de las salas que tienen el suyo, sea cual sea el piso ("" si es el del piso).
 func _suelo_propio() -> String:
+	if tipo_sala() == GeneradorMazmorra.Tipo.JEFE and jefe != "":
+		return "arena_" + jefe
 	return SUELOS_PROPIOS.get(tipo_sala(), "")
+
+
+## La arena, según va la pelea: tranquila, con el jefe enfadado o ya ganada.
+func animar_arena(furia: bool, ganada: bool) -> void:
+	if _decorado != null:
+		_decorado.furia = furia
+		_decorado.ganada = ganada
 
 
 func tipo_sala() -> int:
@@ -411,7 +433,7 @@ func _preparar_adornos() -> void:
 	var t := GeneradorMazmorra.Tipo
 	luces.clear()
 	rotulo = []
-	_esquinas.clear()
+	_cosas.clear()
 	_alfombras.clear()
 	_manchas.clear()
 	_motas.clear()
@@ -442,29 +464,38 @@ func _preparar_adornos() -> void:
 	var fondo: Color = estilo.alfombra[0]
 	var borde: Color = estilo.alfombra[1]
 	var oro := Color8(247, 198, 74)
+	var cosa: int = COSA_PISO[escenario(piso) - 1]
+	var vela := Decorado.Cosa.CANDELABRO
+	var palma := Decorado.Cosa.PALMERA
 	match tipo:
-		t.NORMAL, t.INICIO:
-			pass  # el suelo del piso ya tiene su dibujo
+		t.NORMAL:  # el suelo del piso ya tiene su dibujo; en dos esquinas, lo suyo
+			var primera := azar.randi() % 4
+			var puestas := [-1, -1, -1, -1]
+			puestas[primera] = cosa
+			puestas[(primera + 1 + azar.randi() % 3) % 4] = cosa
+			_en_esquinas(puestas)
+		t.INICIO:
+			if escenario(piso) in [2, 5]:  # ni bajo el agua ni junto a la lava hay palmeras
+				palma = cosa
+			_en_esquinas([cosa, cosa, palma, palma])
 		t.JEFE:
-			if escenario(piso) != 5:  # en el sótano, el sello de la casa ya está en el suelo
-				_alfombras.append([Rect2(300, 168, 40, 120), fondo, oro, false])
-				_alfombras.append([Rect2(262, 62, 116, 112), fondo, oro, true])
+			_en_esquinas([vela, vela, -1, -1])
 			for x in [276.0, 364.0]:
 				luces.append([Vector2(x, 30), Vector2(110, 120), Color(1.0, 0.3, 0.3, 0.3), 0.2, azar.randf() * TAU])
 			luces.append([Vector2(320, 118), Vector2(150, 110), Color(1.0, 0.45, 0.4, 0.16), 0.0, 0.0])
-			# Dos focos bajos a los lados: la arena no se queda en negro fuera de la alfombra.
+			# Dos focos bajos a los lados: la arena no se queda en negro.
 			for x in [150.0, 490.0]:
 				luces.append([Vector2(x, 214), Vector2(200, 120), Color(luz, 0.09), 0.05, azar.randf() * TAU])
 		t.TIENDA:
 			_alfombras.append([Rect2(48, 100, 544, 72), Color8(20, 60, 52), oro, false])
 			luces.append([Vector2(320, 132), Vector2(600, 110), Color(1.0, 0.95, 0.8, 0.16), 0.0, 0.0])
-			_esquinas = [[9, Vector2(40, 54)], [9, Vector2(600, 54)], [9, Vector2(40, 270)], [9, Vector2(600, 270)]]
+			_en_esquinas([palma, palma, palma, palma])
 		t.TESORO:
 			_alfombras.append([Rect2(224, 120, 192, 80), Color8(84, 44, 34), oro, false])
 			for x in [274.0, 366.0]:
 				luces.append([Vector2(x, 160), Vector2(96, 72), Color(1.0, 0.85, 0.45, 0.28), 0.0, 0.0])
-			_esquinas = [[10, Vector2(214, 114)], [10, Vector2(426, 114)], [10, Vector2(214, 198)],
-					[10, Vector2(426, 198)]]
+			_cosas = [[Decorado.Cosa.CORDON, Vector2(244, 116)], [Decorado.Cosa.CORDON, Vector2(396, 116)]]
+			_en_esquinas([vela, vela, Decorado.Cosa.TESORO, Decorado.Cosa.TESORO])
 		t.APUESTAS:
 			# Pasillo rojo hasta la ruleta, alfombra delante de la tragaperras y mucho neón rosa.
 			_alfombras.append([Rect2(132, 82, 88, 40), Color8(84, 24, 46), oro, false])
@@ -473,14 +504,13 @@ func _preparar_adornos() -> void:
 			luces.append([Vector2(176, 64), Vector2(110, 80), Color(1.0, 0.4, 0.8, 0.26), 0.25, azar.randf() * TAU])
 			luces.append([Vector2(472, 96), Vector2(120, 80), Color(1.0, 0.9, 0.6, 0.22), 0.0, 0.0])
 			luces.append([Vector2(320, 232), Vector2(160, 70), Color(1.0, 0.45, 0.85, 0.12), 0.1, azar.randf() * TAU])
-			_esquinas = [[10, Vector2(40, 270)], [10, Vector2(600, 270)], [9, Vector2(40, 54)], [9, Vector2(600, 54)]]
+			_en_esquinas([palma, palma, cosa, cosa])
 		t.EVENTO:
 			_alfombras.append([Rect2(272, 116, 96, 88), Color8(30, 40, 80), Color8(111, 195, 232), true])
 			luces.append([Vector2(320, 160), Vector2(130, 100), Color(0.6, 0.85, 1.0, 0.22), 0.0, 0.0])
-			_esquinas = [[11, Vector2(40, 54)], [11, Vector2(600, 54)]]
+			_en_esquinas([vela, vela, vela, vela])
 		_:
 			_alfombras.append([Rect2(264, 128, 112, 64), fondo, borde, false])
-			_esquinas = [[9, Vector2(40, 54)], [9, Vector2(600, 54)]]
 	var desgaste: int = estilo.desgaste + (6 if tipo == t.NORMAL else 0)
 	for _i in desgaste:
 		var p := Vector2(azar.randf_range(INTERIOR.position.x + 8, INTERIOR.end.x - 8),
@@ -495,10 +525,20 @@ func _preparar_adornos() -> void:
 		_motas.append([p, Color(colores_ficha[azar.randi() % colores_ficha.size()], 0.32)])
 
 
+## Una cosa en cada esquina (-1, nada): arriba izquierda, arriba derecha y las dos de abajo.
+func _en_esquinas(cuales: Array) -> void:
+	for i in cuales.size():
+		if cuales[i] >= 0:
+			_cosas.append([cuales[i], ESQUINAS[i]])
+	for c in _cosas:
+		if LUZ_COSA.has(c[0]):
+			luces.append([c[1] - Vector2(0, 26), Vector2(120, 96), LUZ_COSA[c[0]], 0.35, c[1].x + c[1].y])
+
+
 func _draw() -> void:
 	if _datos.is_empty():
 		return
-	draw_texture(_suelo_piso, INTERIOR.position, _estilo().suelo if _suelo_propio() != "" else Color.WHITE)
+	draw_texture(_suelo_piso, INTERIOR.position, _estilo().suelo if SUELOS_PROPIOS.has(tipo_sala()) else Color.WHITE)
 	_dibujar_suelo()
 	draw_texture(_marco, Vector2.ZERO)
 	_dibujar_sombras()
@@ -575,28 +615,25 @@ func _dibujar_sombras() -> void:
 						COLOR_SOMBRA)
 			_:
 				_elipse(m.centro + Vector2(0, 8), 15.0, 4.0, Color(COLOR_SOMBRA, 0.25))
-	if _adornos == null:
-		return
-	for e in _esquinas:
-		_elipse(e[1] + Vector2(0, 7), 7.0, 2.5, COLOR_SOMBRA)
-		draw_texture_rect_region(_adornos, Rect2(e[1] - Vector2(8, 8), Vector2(16, 16)), Rect2(e[0] * 16, 0, 16, 16))
+	for c in _cosas:
+		_elipse(c[1], 14.0, 4.0, COLOR_SOMBRA)
 
 
 ## Las cortinas de las salas especiales, en la cara del muro de arriba.
 func _dibujar_pared() -> void:
 	if _cortinas.a > 0.0:
-		var centro_x := 320.0
-		for x in [centro_x - 52.0, centro_x + 32.0, 100.0, 520.0]:
-			_cortina(x, _cortinas)
+		for x in [268.0, 100.0, 512.0]:
+			_cortina(x, false)
+		for x in [372.0, 156.0, 568.0]:
+			_cortina(x, true)
 
 
-func _cortina(x: float, color: Color) -> void:
-	var oscuro := color.darkened(0.45)
-	for i in 10:
-		var alto := 13.0 if i % 2 == 0 else 12.0
-		draw_rect(Rect2(x + i * 2, 16, 2, alto), color if i % 2 == 0 else oscuro)
-	draw_rect(Rect2(x, 16, 20, 1), oscuro.darkened(0.4))
-	draw_rect(Rect2(x + 1, 24, 18, 1), Color8(247, 198, 74))
+## Media cortina recogida: la tela se tiñe, el oro no. Al revés, la otra media.
+func _cortina(x: float, volteada: bool) -> void:
+	draw_set_transform(Vector2(x, 0), 0.0, Vector2(-1, 1) if volteada else Vector2.ONE)
+	draw_texture_rect_region(_tex_cortina, Rect2(0, 0, 28, 32), Rect2(0, 0, 28, 32), _cortinas)
+	draw_texture_rect_region(_tex_cortina, Rect2(0, 0, 28, 32), Rect2(28, 0, 28, 32))
+	draw_set_transform(Vector2.ZERO)
 
 
 ## El rótulo apagado (cristal oscuro sobre su placa); el jugo le pone la luz encima.

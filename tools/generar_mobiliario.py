@@ -401,6 +401,51 @@ def explosion():
     return cuadros
 
 
+def muerte():
+    """Un enemigo que cae: estrella blanca, nube que se abre en bolas y polvo. Dos variantes, 40x40."""
+    cuadros = []
+    for variante in (0, 1):
+        az = random.Random(50 + variante)
+        bolas = [(i * math.tau / 9 + az.uniform(-0.25, 0.25), az.uniform(0.8, 1.15), az.uniform(3.4, 5.4)) for i in range(9)]
+        for f in range(6):
+            q = Lienzo(40, 40)
+            if f == 0:
+                for y in range(40):
+                    for x in range(40):
+                        u, v = abs(x - 19.5), abs(y - 19.5)
+                        if variante:
+                            u, v = abs(u - v) * 0.71, (u + v) * 0.71
+                        m = min(u, v) * 4.2 + max(u, v)
+                        if m < 14:
+                            q.pon(x, y, "ffffff" if m < 8 else "ffe9a8")
+                cuadros.append(q)
+                continue
+            lejos = (0, 4.5, 8.0, 10.5, 12.5, 14.0)[f]
+            mengua = (0, 1.05, 0.85, 0.62, 0.38, 0.2)[f]
+            capas = []
+            for a, k, r in bolas:
+                capas.append((19.5 + math.cos(a) * lejos * k, 19.5 + math.sin(a) * lejos * k - f * 0.5, r * mengua))
+            if f == 1:
+                capas.append((19.5, 19.5, 6.0))
+            for paso, tono in enumerate(("5c3f5e", "9c6a6c", "d8a27c")):
+                for x0, y0, r in capas:
+                    r2 = r * (1.0, 0.8, 0.45)[paso]
+                    x1, y1 = x0 - paso * r * 0.12, y0 - paso * r * 0.16
+                    for y in range(int(y1 - r2) - 1, int(y1 + r2) + 2):
+                        for x in range(int(x1 - r2) - 1, int(x1 + r2) + 2):
+                            if (x - x1) ** 2 + (y - y1) ** 2 <= r2 * r2 and not (f >= 4 and (x + y) % 2):
+                                q.pon(x, y, tono if f < 3 else ("4c3a56", "6e5268", "8a6a74")[paso])
+            if f < 4:
+                q.borde("2a1c36")
+            for a, k, _ in bolas[::2]:  # las chispas, por delante de la nube
+                d = lejos * k + 4
+                x, y = round(19.5 + math.cos(a + 0.35) * d), round(19.5 + math.sin(a + 0.35) * d)
+                if f < 5:
+                    q.rect(x, y, 2 if f < 3 else 1, 2 if f < 3 else 1, "f7c64a" if f < 3 else "f0813c")
+            cuadros.append(q)
+    return cuadros
+
+
 def barrido():
     """El tajo, hacia +X y de arriba abajo: filo blanco por fuera, oro por dentro y la cola en punta."""
     cuadros = []
@@ -448,5 +493,6 @@ if __name__ == "__main__":
         guardar([columna(p)], f"pisos/{p}_columna.png")
     guardar([f(t) for t in TAPETES for f in (mesa_de_pie, mesa_volcada, mesa_rota)], "objetos/mesa.png", 3)
     guardar(explosion(), "efectos/explosion.png")
+    guardar(muerte(), "efectos/muerte.png", 6)
     guardar(barrido(), "efectos/barrido.png")
     guardar([onda()], "efectos/onda.png")
